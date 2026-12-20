@@ -47,3 +47,19 @@ The verifier covers structural consistency and the single-file static
 profile. It depends on per-case agent review for semantic decisions,
 including translation quality, provider behavior and scope. There is
 no automatic approval of source rights, semantic equivalence or splits.
+
+## B01 repairs after the VM checkpoint
+
+`revision.py --profile <revision-profile.json> integrate` seals the merged first
+review. `repair_b01.py --review-root <review directory>
+--prior-manifest-sha256 <manifest hash>` creates the case-specific JSON patches
+from that snapshot. Then `revision.py --profile <revision-profile.json> revise`
+applies them into a new, sealed `revised-payload`; `verify` checks its bindings.
+Run these commands on the VM with the existing pinned environment and
+`jsonpatch==1.33`. Existing inputs and sealed outputs are never replaced.
+
+The revised payload is input for fresh reviewers. Its `training_ready` and
+`benchmark_allowed` flags remain false. It has no accepted records, assigned
+splits, final approval, or claim that a repaired row passed a second review.
+Every retained final row and applicable task view still needs a fresh semantic
+review tied to the final hashes.
