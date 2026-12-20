@@ -15,7 +15,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 
-PROFILE = "magi.pending-writer.e01.1"
+PROFILE = "magi.pending-writer.e01.2"
 TF_SHA = "dbfef0be43ba2117481be510d3b83a2d8cdfa6ae7ec69c5aeb04b3947956ff7e"
 AWS_SHA = "6d6a1e9d5392bca741afea107fb4dfc7043a8f433ad7bb9f6822dde1cbeec031"
 BANK_SHA = "e791a9d6d338c2e7eceadad2d2cc9ea4ad6881a63425dc28c200e343f951e3f8"
@@ -77,6 +77,7 @@ class Writer:
         self.addresses = {}
         self.helpers = {}
         self.extra_bindings = {}
+        self.lookups = {}
 
     def expr(self, value):
         if isinstance(value, list):
@@ -110,6 +111,7 @@ class Writer:
         if node["type"] == "ec2.vpc" and props == {"default": True}:
             self.blocks.append(f'data "aws_vpc" "{name}" {{\n default = true\n}}')
             self.references[(name, "id")] = f"data.aws_vpc.{name}.id"
+            self.lookups[f"data.aws_vpc.{name}"] = {"owner": name, "selector": {"default": True}, "returns": "id"}
         elif node["type"] == "ec2.vpc" and set(props) == {"name"} and isinstance(props["name"], str):
             self.blocks.append(f'''data "aws_vpc" "{name}" {{
  filter {{
@@ -118,6 +120,8 @@ class Writer:
  }}
 }}''')
             self.references[(name, "id")] = f"data.aws_vpc.{name}.id"
+            self.lookups[f"data.aws_vpc.{name}"] = {"owner": name,
+                "selector": {"tag:Name": props["name"]}, "returns": "id"}
         elif node["type"] in {"ec2.vpc", "ec2.security_group"} and set(props) == {"id"}:
             self.references[(name, "id")] = self.expr(props["id"])
         else:
@@ -154,6 +158,11 @@ class Writer:
  }}
 }}''')
             ami = f"data.aws_ami.{name}.id"
+            self.lookups[f"data.aws_ami.{name}"] = {"owner": name, "returns": "id",
+                "selector": {"owners": ["amazon"], "most_recent": True,
+                    "filters": {"name": image["name_pattern"],
+                                "virtualization-type": image["virtualization_type"]}},
+                "region": self.gold["region"], "bound_property": "image_id"}
         else:
             ami = self.expr(image)
         body = ["ami = " + ami]
@@ -176,6 +185,8 @@ data "aws_security_group" "{name}_binding" {{
 }}''')
             self.helpers[subnet_address] = {"owner": name, "property": "implementation_subnet_binding"}
             self.helpers[groups_address] = {"owner": name, "property": "existing_security_groups"}
+            self.lookups[subnet_address] = {"owner": name, "selector": {"id": subnet}, "returns": "vpc_id"}
+            self.lookups[groups_address] = {"owner": name, "selector": {"ids": groups}, "returns": "vpc_id"}
             self.extra_bindings[name] = "The caller supplies a subnet in the same VPC as every requested security group."
             body.append("subnet_id = " + subnet)
             body.append('lifecycle {\n precondition {\n condition = alltrue([for group in ' +
@@ -302,6 +313,7 @@ data "aws_security_group" "{name}_binding" {{
                     for key, value in self.references.items()}, "helpers": self.helpers,
                 "provider": "hashicorp/aws = 6.36.0", "region": self.gold["region"],
                 "additional_implementation_inputs": self.extra_bindings,
+                "lookups": self.lookups,
                 "named_vpc_lookup_policy": "Name tag exact match; lookup failure requires correcting the binding, never creating a replacement VPC."},
             "decisions": ["No value defaults are introduced for symbolic inputs.",
                 "A missing fixed region uses the caller's normal AWS provider configuration.",

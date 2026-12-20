@@ -48,6 +48,28 @@ class PendingWriterTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             Writer(blueprint([first, second])).build()
 
+    def test_ami_lookup_is_fully_bound_in_the_plan(self):
+        gold = blueprint([instance(image_id={"distribution": "Amazon Linux 2",
+            "most_recent": True, "name_pattern": "amzn2-ami-hvm-*-x86_64-gp2",
+            "owner": "Amazon", "virtualization_type": "hvm"})])
+        gold["region"] = "ap-south-1"
+        code, plan = Writer(gold).build()
+        self.assertIn('ami = data.aws_ami.server.id', code)
+        lookup = plan['bindings']['lookups']['data.aws_ami.server']
+        self.assertEqual(lookup['selector'], {'owners': ['amazon'], 'most_recent': True,
+            'filters': {'name': 'amzn2-ami-hvm-*-x86_64-gp2', 'virtualization-type': 'hvm'}})
+        self.assertEqual(lookup['region'], 'ap-south-1')
+        self.assertEqual(lookup['bound_property'], 'image_id')
+        self.assertEqual(lookup['owner'], 'server')
+
+    def test_named_and_default_vpc_lookups_have_distinct_plan_selectors(self):
+        for props, selector in [({'name': 'existing'}, {'tag:Name': 'existing'}),
+                                ({'default': True}, {'default': True})]:
+            node = {'id': 'network', 'operation': 'reference', 'type': 'ec2.vpc',
+                    'depends_on': [], 'properties': props}
+            _, plan = Writer(blueprint([node])).build()
+            self.assertEqual(plan['bindings']['lookups']['data.aws_vpc.network']['selector'], selector)
+
 
 if __name__ == "__main__":
     unittest.main()
