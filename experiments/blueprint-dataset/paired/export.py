@@ -465,4 +465,6 @@ Private review only. Upstream grants and benchmark exclusions need verification 
 if __name__ == "__main__":
     import sys
 
-    build(job / sys.argv[1])
+    if sys.argv[1:] != ["dataset"]:
+        raise SystemExit("Usage: export.py dataset")
+    build(job / "dataset")

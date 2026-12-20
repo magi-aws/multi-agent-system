@@ -120,7 +120,7 @@ def package():
     meta = root / "metadata"
     report = read(meta / "dataset-audit.json")
     run = read(meta / "construction-recheck-manifest.json")
-    archive = job / "pilot-20261220-a01.zip"
+    archive = job / (job.name + ".zip")
     content = tree(root)
     with zipfile.ZipFile(archive, "x", zipfile.ZIP_DEFLATED) as z:
         for path in content:

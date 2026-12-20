@@ -1,4 +1,4 @@
-import csv, json, sys
+import csv, json, os, re, sys
 from pathlib import Path
 from labels import pairs
 from native import filehash, fmt, check, tools, sha
@@ -7,7 +7,12 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import blueprint_data as bp
 
 bank = Path("/home/ubuntu/magi-dataset-input/source-bank")
-job = Path("/home/ubuntu/magi-dataset-artifacts/pilot-20261220-a01")
+run_name = os.environ.get("MAGI_CREATOR_RUN", "")
+if not re.fullmatch(r"creator-[A-Za-z0-9_-]+", run_name):
+    raise RuntimeError("Set MAGI_CREATOR_RUN to a fresh creator- prefixed run name")
+job = Path("/home/ubuntu/magi-dataset-artifacts") / run_name
+if job.is_symlink() or (job / "ready-for-review.json").exists():
+    raise RuntimeError("Refusing redirected or sealed creator job")
 manifest = bank / "content-manifest.json"
 assert (
     filehash(manifest)

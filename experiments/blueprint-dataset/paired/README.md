@@ -7,3 +7,43 @@ Run from this folder with Python assertions enabled. The profile pins this VM's 
 3. Run /tmp/av/bin/python verify.py to check serialized records, task availability, file hashes and ZIP round trip, then seal pending handoff files. Record hashes exclude the line terminator. No reviewer verdicts are created.
 
 Inputs use turn and file IDs. Native identifiers are implementation bindings. The source graph is used only after author inspection, with explicit external context added for provider region, lookup, defaults, backend and IAM template context. No format translation or general equivalence checker is claimed. Provisional grouping conservatively combines related projects by resource type. Coverage is intentionally narrow and output-name variants share templates.
+
+## Reviewing a sealed pilot
+
+The legacy creator commands above require an explicitly named, fresh
+`MAGI_CREATOR_RUN=creator-<batch>` under the VM artifact directory. They
+refuse the historical pilot name. Use `review_run.py` for review. It imports
+the contract and pinned native hash helper only, never the creator pipeline.
+
+Run with the pinned Python environment, assertions enabled and bytecode
+writes disabled. Supply `--profile /absolute/path/to/profile.json` and an
+action. Keep the profile, worker scripts, data and artifacts outside Git.
+The profile has absolute paths `bank`, `pilot`, `output`, hashes `bank_pin`
+for content-manifest.json and `pilot_pin` for ready-for-review.json, plus
+an `assignments` object. Use a fresh review-prefixed sibling directory of
+the pilot. List sorted halves of the pilot IDs under `review_a` and
+`review_b`. List nonoverlapping bank source IDs under `annotate_a` and
+`annotate_b`. The review profile covers the 68-row pilot, three pending
+task views and at least 12 distinct additional bank families per author.
+
+1. Run `audit` to validate immutable inputs, teacher Git blobs, native
+   profiles, per-project proof logs, views and assignments. It runs no IaC.
+2. Reviewers deliver checklist-based JSONL under review-shards. Annotators
+   deliver records.jsonl, alignment.jsonl and context.jsonl under their
+   own candidate-shards subdirectories. Use source and language to form
+   candidate IDs. Preserve the supplied instruction and request separated
+   by two newlines. Review and annotate in separate agent contexts.
+3. Run the `annotate_a` and `annotate_b` actions once each to materialize
+   the corresponding immutable review snapshots. Optional preliminary
+   review files are review-shards/check_a.jsonl and check_b.jsonl.
+4. Commit source changes before `package`. Packaging regenerates and
+   compares both snapshots, checks hashes and external references,
+   replays proposed lineage patches in temporary directories, checks
+   the exported CSV, files, views and ZIP, and writes result.json. It
+   refuses existing outputs. All releases remain gated. Retain progress
+   and the per-worker private traces alongside the exported dataset.
+
+The verifier covers structural consistency and the single-file static
+profile. It depends on per-case agent review for semantic decisions,
+including translation quality, provider behavior and scope. There is
+no automatic approval of source rights, semantic equivalence or splits.
