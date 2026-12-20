@@ -14,12 +14,16 @@ import subprocess
 import sys
 from datetime import UTC, datetime
 from importlib.metadata import version
+from importlib.util import find_spec
 from pathlib import Path
+from zipfile import ZipFile
 
 
 PROFILE = "magi.cfn-baseline-adoption.d02.1"
 BANK_SHA = "e791a9d6d338c2e7eceadad2d2cc9ea4ad6881a63425dc28c200e343f951e3f8"
-LINT_SHA = "b5fdf28b132b112fc7b86835aea4ee75805bc16b694693fb7e9459d43e720dcc"
+LINT_SHA = "4ee078865a356158c62934d2b3773dd0ca5e51e3239c0fc1836f2fb44cc50444"
+WHEEL_SHA = "d6fcce9b2bc368c4fb35b1d055eb787b538c9187bd4e8cc418dd942bbf79fe13"
+WHEEL_URL = "https://files.pythonhosted.org/packages/6f/9a/f3d856f934022b66ac63bb11be3f0ec66187ea9250b67e8e1689766b08f7/cfn_lint-1.64.0-py3-none-any.whl"
 MESSAGES = {
     "en": (
         "Create the AWS CloudFormation stack described by the attached template `{filename}`. "
@@ -55,6 +59,31 @@ def save(path, value):
     path.parent.mkdir(parents=True, exist_ok=True)
     with path.open("xb") as handle:
         handle.write(encode(value) + b"\n")
+
+
+def verify_lint_package(wheel):
+    """A moved venv changes its console-script hash; verify actual package bytes."""
+    if file_sha(wheel) != WHEEL_SHA:
+        raise ValueError("Official cfn-lint wheel pin mismatch")
+    spec = find_spec("cfnlint")
+    if spec is None or spec.origin is None:
+        raise ValueError("cfn-lint package is unavailable")
+    installed = Path(spec.origin).resolve().parent.parent
+    manifest = {}
+    with ZipFile(wheel) as archive:
+        for name in archive.namelist():
+            if not name.startswith("cfnlint/") or name.endswith("/"):
+                continue
+            target = installed / name
+            if target.is_symlink() or not target.resolve().is_relative_to(installed):
+                raise ValueError("Unexpected installed package path")
+            expected = sha(archive.read(name))
+            if file_sha(target) != expected:
+                raise ValueError("Installed cfn-lint file differs from official wheel: " + name)
+            manifest[name] = expected
+    if not manifest:
+        raise ValueError("Official wheel has no package files")
+    return manifest
 
 
 def make(seed, observed, native_context, language):
@@ -128,7 +157,8 @@ def run(args):
     parser_versions = {name: version(name) for name in ["python-hcl2", "PyYAML", "jsonschema"]}
     if parser_versions != {"python-hcl2": "8.2.0", "PyYAML": "6.0.4", "jsonschema": "4.26.0"}:
         raise ValueError("Parser version mismatch")
-    lint = Path("/tmp/av/bin/cfn-lint")
+    lint = Path("/tmp/b01/bin/cfn-lint")
+    native_package_files = verify_lint_package(args.tool_wheel)
     if file_sha(lint) != LINT_SHA:
         raise ValueError("cfn-lint entrypoint pin mismatch")
     lint_version = subprocess.check_output([str(lint), "--version"], text=True).strip()
@@ -159,9 +189,12 @@ def run(args):
         "parent_catalogue_sha256": sha(encode(CATALOGUE)), "script_sha256": file_sha(Path(__file__)),
         "lint_entrypoint_sha256": LINT_SHA, "lint_version": lint_version,
         "driver_interpreter_sha256": file_sha(Path(sys.executable)), "parser_versions": parser_versions,
+        "official_wheel_url": WHEEL_URL, "official_wheel_sha256": WHEEL_SHA,
+        "package_files_sha256": sha(encode(native_package_files)),
         "scope": "Static lint only. No application code or AWS API operation is executed.",
         "real_home_preserved": True, "semantic_review": "PENDING", "training_ready": False}
     save(args.output / "profile.json", profile)
+    save(args.output / "native-tool-package-files.json", native_package_files)
     records, outcomes = [], []
     for seed, pair in compiled:
         sid = seed["id"]
@@ -208,6 +241,8 @@ def run(args):
         print(json.dumps({"source": sid, "native": status, "synthetic_rows": 2, "semantic_review": "PENDING"}), flush=True)
     if file_sha(lint) != LINT_SHA:
         raise ValueError("Native entrypoint changed during this run")
+    if verify_lint_package(args.tool_wheel) != native_package_files:
+        raise ValueError("Native package changed during this run")
     (args.output / "records.jsonl").write_bytes(b"".join(encode(row) + b"\n" for row in records))
     save(args.output / "summary.json", {"version": PROFILE, "sources": len(seeds), "candidates": len(records),
         "native_pass_projects": sum(item["status"] == "PASS" for item in outcomes), "native_outcomes": outcomes,
@@ -218,7 +253,7 @@ def run(args):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    for name in ["bank", "output", "cache"]:
+    for name in ["bank", "output", "cache", "tool-wheel"]:
         parser.add_argument("--" + name, type=Path, required=True)
     run(parser.parse_args())
 
