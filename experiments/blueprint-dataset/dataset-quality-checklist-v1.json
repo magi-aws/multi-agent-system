@@ -1,0 +1,369 @@
+{
+  "schema": "magi.dataset-quality-checklist.v1",
+  "purpose": "Specification for dataset-builder/verifier agents; not evidence that checks ran",
+  "status_values": [
+    "PASS",
+    "FAIL",
+    "PENDING",
+    "NOT_APPLICABLE"
+  ],
+  "native_status_values": [
+    "PASS",
+    "FAIL",
+    "NOT_RUN",
+    "NOT_APPLICABLE"
+  ],
+  "required_per_record_review_fields": [
+    "record_id",
+    "record_revision",
+    "input_sha256",
+    "blueprint_sha256",
+    "reference_code_hashes",
+    "task_view_hashes",
+    "reviewer",
+    "review_run",
+    "review_context",
+    "human_review",
+    "checks",
+    "verdict",
+    "issues",
+    "reviewed_at",
+    "task_availability"
+  ],
+  "check_result_fields": [
+    "check_id",
+    "status",
+    "applicable",
+    "reason",
+    "evidence"
+  ],
+  "acceptance": {
+    "all_applicable_checks_pass": true,
+    "not_applicable_requires_reason": true,
+    "all_retained_records_semantically_reviewed": true,
+    "final_double_check_after_repairs_required": true,
+    "changed_content_invalidates_previous_verdict": true,
+    "machine_review_is_human_gold": false,
+    "full_release_ready_rows_require_approved_native_and_semantic_code_targets": true,
+    "intake_only_or_withheld_generation_is_partial_release": true,
+    "formal_benchmark_allowed_before_full_review_and_freeze": false,
+    "student_training_allowed_before_model_selection": false
+  },
+  "operational_volume_targets": {
+    "pilot_candidates_min": 64,
+    "pilot_candidates_max": 128,
+    "expanded_accepted_records_goal": 1000,
+    "independent_groups_goal": 50,
+    "architecture_categories_goal": 8,
+    "validation_groups_goal": 10,
+    "test_groups_goal": 10,
+    "targets_are_not_proof_of_statistical_sufficiency": true,
+    "missing_targets_require_partial_scope_and_gap_report": true
+  },
+  "primary_task_views": [
+    "requirements_to_blueprint",
+    "requirements_to_code",
+    "blueprint_to_code"
+  ],
+  "diagnostic_pipeline": "requirements_to_actual_predicted_blueprint_to_code; no gold substitution",
+  "preview_exposed_families": [
+    "bridge-v1:isolated_vpc",
+    "bridge-v1:private_versioned_bucket"
+  ],
+  "required_release_artifacts": [
+    "index.csv",
+    "blueprint_summary.csv",
+    "metadata/records.jsonl",
+    "metadata/source-alignment.jsonl",
+    "metadata/source-context-audit.json",
+    "metadata/case-review.jsonl",
+    "metadata/dataset-audit.json",
+    "metadata/dataset-audit.md",
+    "metadata/construction-recheck-manifest.json",
+    "metadata/final-double-check.json",
+    "metadata/frozen-manifest.json",
+    "metadata/content-manifest.json"
+  ],
+  "checks": [
+    {
+      "id": "SRC01",
+      "scope": "source",
+      "criterion": "Pin revision và kiểm request/code hash; giữ bản gốc bất biến.",
+      "required_evidence": "Source manifest, raw source hashes, revision URLs",
+      "blocking": true
+    },
+    {
+      "id": "SRC02",
+      "scope": "source",
+      "criterion": "Giữ license/NOTICE/attribution và trạng thái xác minh quyền; không coi dataset-declared thành upstream-verified.",
+      "required_evidence": "Per-source provenance, retained grant/NOTICE",
+      "blocking": true
+    },
+    {
+      "id": "SRC03",
+      "scope": "source",
+      "criterion": "Đúng origin: original-pair, code-only synthetic, translation, authored hoặc repaired reference; upstream request có thể synthetic.",
+      "required_evidence": "Origin/lineage per record and source",
+      "blocking": true
+    },
+    {
+      "id": "SRC04",
+      "scope": "source",
+      "criterion": "Giữ benchmark/dev/eval exclusions và phát hiện bản sao/derived code trước train.",
+      "required_evidence": "Registry roles, exact and near-duplicate exclusion report",
+      "blocking": true
+    },
+    {
+      "id": "G01",
+      "scope": "record",
+      "criterion": "Yêu cầu là authority; reference code ẩn không tự thành user facts hoặc observed attached files.",
+      "required_evidence": "Original request, visible input and fact-level justification",
+      "blocking": true
+    },
+    {
+      "id": "G02",
+      "scope": "record",
+      "criterion": "Đối chiếu unmet requirements và extra code behavior; mismatch có repair lineage hoặc quarantine.",
+      "required_evidence": "Source-alignment audit with paths, quotes and repair diff",
+      "blocking": true
+    },
+    {
+      "id": "G03",
+      "scope": "record",
+      "criterion": "Chỉ dùng attached baseline làm desired khi user chấp nhận; tách observed, desired và proposals.",
+      "required_evidence": "Conversation evidence and baseline-adoption decision",
+      "blocking": true
+    },
+    {
+      "id": "G04",
+      "scope": "record",
+      "criterion": "Canonical resource/property/types/units và cross-format bindings nhất quán; context unsupported được báo rõ.",
+      "required_evidence": "Versioned contract, property catalogue, mapping tests, unsupported list",
+      "blocking": true
+    },
+    {
+      "id": "G05",
+      "scope": "record",
+      "criterion": "Chỉ bắt literal resource/parameter ID khi user yêu cầu; implementation binding không giả thành user fact.",
+      "required_evidence": "Identifier/binding policy and explicit user quote when required",
+      "blocking": true
+    },
+    {
+      "id": "G06",
+      "scope": "record",
+      "criterion": "Giữ references, relations, multiplicity và parameter policy; không lấp unknown bằng random/default.",
+      "required_evidence": "Resource graph, references, typed values and supporting input",
+      "blocking": true
+    },
+    {
+      "id": "I01",
+      "scope": "record",
+      "criterion": "Đạt schema thật và JSON contract; output malformed bị quarantine, không sửa theo gold để giả thành công.",
+      "required_evidence": "Schema/tool version, raw completion and validation result",
+      "blocking": true
+    },
+    {
+      "id": "I02",
+      "scope": "record",
+      "criterion": "Mọi evidence dùng JSON pointer hợp lệ và quote nguyên văn ở đúng visible user turn/file.",
+      "required_evidence": "Pointer/source/quote validation and checked source hash",
+      "blocking": true
+    },
+    {
+      "id": "I03",
+      "scope": "record",
+      "criterion": "Quote chứng minh đúng nghĩa/value của fact, không chỉ lexical match ở vị trí không liên quan.",
+      "required_evidence": "Semantic verdict for each fact, including observed code facts",
+      "blocking": true
+    },
+    {
+      "id": "I04",
+      "scope": "record",
+      "criterion": "Correction/follow-up cập nhật đúng field, giữ quyết định khác; không đòi lại thông tin đã có.",
+      "required_evidence": "Chronological conversation-state review",
+      "blocking": true
+    },
+    {
+      "id": "I05",
+      "scope": "record",
+      "criterion": "Mâu thuẫn chưa rút lại giữ đủ giá trị và evidence riêng, block đúng field.",
+      "required_evidence": "Conflict values, two or more grounded evidence entries, question",
+      "blocking": true
+    },
+    {
+      "id": "I06",
+      "scope": "record",
+      "criterion": "Assistant suggestion chưa xác nhận vẫn là proposal, không mở generation.",
+      "required_evidence": "Proposal/desired separation and user confirmation evidence",
+      "blocking": true
+    },
+    {
+      "id": "I07",
+      "scope": "record",
+      "criterion": "Câu hỏi cần thiết và đúng field; không bắt fixed region hoặc literal của parameter được phép trong mọi ca.",
+      "required_evidence": "Clarification/readiness review under the request policy",
+      "blocking": true
+    },
+    {
+      "id": "I08",
+      "scope": "record",
+      "criterion": "ready đúng với intent/resources/format/questions/conflicts và region policy; khác training_ready.",
+      "required_evidence": "Recomputed readiness plus semantic completeness verdict",
+      "blocking": true
+    },
+    {
+      "id": "C01",
+      "scope": "generation",
+      "criterion": "Review source context ngoài prototype IR: backend/defaults/provider/output/policies/metadata có tác động.",
+      "required_evidence": "Per-source context flags and explicit resolution; not aggregate flags only",
+      "blocking": true
+    },
+    {
+      "id": "C02",
+      "scope": "generation",
+      "criterion": "Reference đúng artifact scope, đủ files/resources/data/parameters được yêu cầu; không giả fragment là project hoàn chỉnh.",
+      "required_evidence": "Project manifest, dependency check and source-to-target lineage",
+      "blocking": true
+    },
+    {
+      "id": "C03",
+      "scope": "generation",
+      "criterion": "Code thực hiện đúng yêu cầu + blueprint, không chỉ giống text hoặc parse được.",
+      "required_evidence": "Property/relation/multiplicity/parameter/region semantic checks",
+      "blocking": true
+    },
+    {
+      "id": "C04",
+      "scope": "generation",
+      "criterion": "Edit giữ mọi baseline context ngoài phần được sửa, gồm variables/provider/terraform/outputs và resource attrs.",
+      "required_evidence": "Full parsed baseline/target comparison and justified allowed diff",
+      "blocking": true
+    },
+    {
+      "id": "C05",
+      "scope": "generation",
+      "criterion": "Không extra resources, duplicate/orphan helpers, destructive defaults hay thay đổi ngoài phạm vi; unmodeled settings phải được review.",
+      "required_evidence": "Explicit behavior audit, helper ownership, unmodeled-settings decisions",
+      "blocking": true
+    },
+    {
+      "id": "C06",
+      "scope": "generation",
+      "criterion": "Native checks trên VM hoặc Kaggle với trusted pinned tools/providers, không AWS plan/apply. Cached proof chỉ dùng cho đúng code/context/tool hashes.",
+      "required_evidence": "Actual native logs, exits, project/context/tool hashes; PASS/FAIL/NOT_RUN/N/A",
+      "blocking": true
+    },
+    {
+      "id": "V01",
+      "scope": "task_view",
+      "criterion": "Cả ba hướng có input đúng: req-only không thấy gold BP/reference code; BP-to-code thấy gold BP và attachments hợp lệ.",
+      "required_evidence": "Materialized view-content leak audit using actual serialized inputs",
+      "blocking": true
+    },
+    {
+      "id": "V02",
+      "scope": "task_view",
+      "criterion": "Create/modify blocked cases có target needs_clarification/files={} và câu hỏi đúng; không có code vật lý, không bỏ hard negatives. Inspect-only writer N/A phải được chốt theo gold trước benchmark, không bịa clarification.",
+      "required_evidence": "Blocked-view targets and missing-code N/A justification",
+      "blocking": true
+    },
+    {
+      "id": "V03",
+      "scope": "task_view",
+      "criterion": "IDs và nội dung CSV/input/BP/plan/code/review/JSONL khớp đúng revision; plan chỉ là quyết định/checks ngắn.",
+      "required_evidence": "Index/path/ID/roundtrip cross-view consistency checks",
+      "blocking": true
+    },
+    {
+      "id": "R01",
+      "scope": "review",
+      "criterion": "Mọi record và task view áp dụng được review semantic riêng; spot-check hoặc machine PASS chung không đủ.",
+      "required_evidence": "One case verdict with evidence per retained record/view",
+      "blocking": true
+    },
+    {
+      "id": "R02",
+      "scope": "review",
+      "criterion": "Repair tạo revision mới với diff/reason; verdict cũ không áp dụng cho nội dung đã đổi.",
+      "required_evidence": "Repair ledger, old/new hashes and subsequent review",
+      "blocking": true
+    },
+    {
+      "id": "R03",
+      "scope": "final",
+      "criterion": "Double-check mọi record/task view giữ lại sau sửa, bằng context mới hoặc reviewer khác với creator.",
+      "required_evidence": "Content-bound final-double-check.json with reviewer/run/context",
+      "blocking": true
+    },
+    {
+      "id": "R04",
+      "scope": "final",
+      "criterion": "Không đổi PENDING/NOT_RUN thành PASS; N/A có căn cứ; agent/machine review không gọi là human gold.",
+      "required_evidence": "Check statuses, applicability reasons and honest reviewer metadata",
+      "blocking": true
+    },
+    {
+      "id": "D01",
+      "scope": "split",
+      "criterion": "Nhóm source/template, translations/paraphrases, equivalent graphs/code, paired formats và descendants trước split.",
+      "required_evidence": "Group membership and exact/semantic duplicate report",
+      "blocking": true
+    },
+    {
+      "id": "D02",
+      "scope": "split",
+      "criterion": "Không group overlap giữa train/validation/test; kiểm serialized views sau split thay vì chỉ seed list.",
+      "required_evidence": "Frozen split membership and zero-overlap checks",
+      "blocking": true
+    },
+    {
+      "id": "D03",
+      "scope": "split",
+      "criterion": "Hai preview-exposed families chỉ thuộc dev/train; evaluation-reserved sources không thành training data.",
+      "required_evidence": "Exposure/exclusion ledger and frozen split verification",
+      "blocking": true
+    },
+    {
+      "id": "D04",
+      "scope": "split",
+      "criterion": "Có coverage theo format/language/scenario/resource/architecture/entry point, ready/blocked và code edit ở các split.",
+      "required_evidence": "Coverage matrix and declared remaining gaps",
+      "blocking": true
+    },
+    {
+      "id": "D05",
+      "scope": "split",
+      "criterion": "Báo số accepted, independent groups và uncertainty đúng; không đếm rename/paraphrase là nguồn độc lập để đạt target.",
+      "required_evidence": "Counts, group definitions, partial/full scope declaration",
+      "blocking": true
+    },
+    {
+      "id": "F01",
+      "scope": "release",
+      "criterion": "Freeze đúng nội dung sau final check: hash toàn bộ files/views/splits/tools/prompts và reviewer decisions.",
+      "required_evidence": "frozen-manifest.json and matching final review hashes",
+      "blocking": true
+    },
+    {
+      "id": "F02",
+      "scope": "release",
+      "criterion": "Source/task qua Git branch riêng; data artifact ngoài Git kéo về local, export Kaggle private CSV/folders/ZIP bằng credential local, sạch Secrets/weights/cache.",
+      "required_evidence": "Allowlisted artifact tree, private metadata, content manifest",
+      "blocking": true
+    },
+    {
+      "id": "F03",
+      "scope": "release",
+      "criterion": "Tải lại bản publish và kiểm mọi nội dung/hash/row/path/attribution; xử lý Kaggle auto-expanded ZIP.",
+      "required_evidence": "Actual download verification report for the published asset/version",
+      "blocking": true
+    },
+    {
+      "id": "F04",
+      "scope": "release",
+      "criterion": "Card và báo cáo phân biệt source bank, candidates, accepted, partial và full; full ba hướng chỉ khi ready rows có reference đã duyệt.",
+      "required_evidence": "Dataset card, audit summary, withholding reasons and release gate result",
+      "blocking": true
+    }
+  ]
+}

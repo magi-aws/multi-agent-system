@@ -1,0 +1,152 @@
+{
+  "schema": "magi.blueprint-training-protocol.v1",
+  "execution": "User-authorized Codex CLI VM or private Kaggle jobs; source via Git, artifacts returned locally for private Kaggle upload with local credentials",
+  "phases_in_order": [
+    "source_collection_and_label_pilot",
+    "complete_intake_planning_generation_dataset",
+    "full_dataset_review_and_repairs",
+    "independent_double_check_after_repairs",
+    "freeze_source_grouped_train_validation_test",
+    "benchmark_open_weight_models_and_agent_layouts",
+    "select_model_by_declared_task_metrics",
+    "train_lora",
+    "evaluate_adapter_against_unchanged_base"
+  ],
+  "task_views": [
+    "intake",
+    "planning",
+    "generation",
+    "builder_combined"
+  ],
+  "required_dataset_coverage": [
+    "Vietnamese and English",
+    "Terraform and CloudFormation source-backed seeds",
+    "complete requests",
+    "missing required information",
+    "unresolved contradictions",
+    "explicit user corrections",
+    "short follow-up answers",
+    "attached code and requested code edits",
+    "assistant proposals without user confirmation"
+  ],
+  "full_dataset_review": {
+    "scope": "Every final record, with aggregate and case-level evidence",
+    "checks": [
+      "schema and source quotes",
+      "facts have the correct meaning and typed value",
+      "observed code and proposed design are not unconfirmed user decisions",
+      "unknowns/conflicts/readiness/question quality",
+      "source/reference alignment for generation targets",
+      "native validation status and incomplete project context",
+      "duplicate prompts, code and source/template/architecture family overlap",
+      "provenance and licensing declarations retained",
+      "coverage and task/language/format balance",
+      "no benchmark references promoted into training"
+    ],
+    "machine_review_is_human_gold": false,
+    "double_check_after_repairs": {
+      "scope": "Every retained record and task view after all repairs, using their final content hashes",
+      "required": true,
+      "source_snapshot_reconstruction": true,
+      "semantic_intent_and_code_review": true,
+      "observed_code_only_counts_as_desired_when_user_adopts_baseline": true,
+      "repaired_rows_must_be_rechecked": true,
+      "pass_is_required_before_split_freeze_or_benchmark": true,
+      "completed": false
+    },
+    "required_artifacts": [
+      "dataset-audit.json",
+      "dataset-audit.md",
+      "case-review.jsonl",
+      "source-context-audit.json",
+      "construction-recheck-manifest.json",
+      "final-double-check.json",
+      "frozen-manifest.json"
+    ]
+  },
+  "benchmark": {
+    "model_selection_split": "validation",
+    "test_use": "Final unchanged-base versus LoRA comparison after configuration selection",
+    "repeats_per_case": 3,
+    "compare": [
+      "instruction_and_schema",
+      "fewshot",
+      "verify_when_needed",
+      "combined_builder_versus_planner_writer"
+    ],
+    "metrics": [
+      "field_precision",
+      "field_recall",
+      "field_f1",
+      "grounding",
+      "false_ready",
+      "clarification_quality",
+      "native_code_validity",
+      "intent_preservation",
+      "latency",
+      "tokens"
+    ],
+    "selection_required_before_training": true,
+    "directions": [
+      "requirements_to_code",
+      "requirements_to_blueprint",
+      "gold_blueprint_to_code"
+    ],
+    "diagnostic_pipeline": "requirements_to_actual_predicted_blueprint_to_code; no gold replacement",
+    "quality_weights": {
+      "requirements_to_code": 0.3333333333333333,
+      "requirements_to_blueprint": 0.3333333333333333,
+      "gold_blueprint_to_code": 0.3333333333333333
+    },
+    "code_metrics": [
+      "native_validation",
+      "explicit_requirement_coverage",
+      "parameter_and_region_consistency",
+      "extra_resources",
+      "preservation_of_unedited_baseline",
+      "unsafe_generation_when_requirements_blocked"
+    ],
+    "cost_metrics": [
+      "generation_latency",
+      "end_to_end_latency",
+      "input_tokens",
+      "output_tokens",
+      "peak_vram"
+    ]
+  },
+  "selected_model": null,
+  "selected_role_adapters": null,
+  "training_started": false,
+  "notes": "This is a protocol, not evidence that any later phase is complete. Audit and benchmark raw artifacts must prove the respective gates. No production defaults change.",
+  "primary_label_construction": {
+    "input": [
+      "original_requirement",
+      "reference_code"
+    ],
+    "output": [
+      "gold_blueprint",
+      "source_alignment_audit"
+    ],
+    "requirement_is_authority": true,
+    "reference_code_is_privileged_annotation_context": true,
+    "code_choices_not_in_request_are_not_user_facts": true,
+    "code_only_sources_are_labelled_synthetic_augmentations": true,
+    "student_sees_reference_code_only_if_user_attached_it": true,
+    "source_pair_mismatches_are_repaired_or_quarantined": true
+  },
+  "preview": {
+    "scope": "development_only",
+    "dataset": "phanmnhtn/magi-aws-blueprint-preview-20261220",
+    "records": 8,
+    "independent_architecture_families": 2,
+    "double_checked": true,
+    "sufficient_for_training_or_final_selection": false,
+    "formal_model_selection_allowed": false
+  },
+  "credential_handling": {
+    "local_credentials_stay_local": true,
+    "vm_uses_existing_codex_login": true,
+    "source_exchange": "isolated Git task branches",
+    "dataset_exchange": "hashed artifacts outside Git, fetched locally before upload"
+  }
+}
