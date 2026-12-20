@@ -146,12 +146,24 @@ def run(args):
     csv_paths = ["input", "blueprint", "plan", "code", "review", "native_proof", "teacher_reference"]
     top_index = [{key: "pending-writer-e01/" + value if key in csv_paths else value for key, value in row.items()} for row in index]
     csv_write(args.output / "pending-writer-index.csv", top_index)
-    shutil.copyfile(args.progress / "case-status.csv", args.output / "checkpoint-case-status.csv")
+    with (args.progress / "case-status.csv").open(encoding="utf-8-sig") as handle:
+        case_status = list(csv.DictReader(handle))
+    added_ids = {row["id"] for row in rows}
+    if not added_ids.issubset({row["id"] for row in case_status}):
+        raise ValueError("Supplement IDs are absent from the construction index")
+    for case in case_status:
+        case.setdefault("writer_candidate_stage", "D01" if case["new_writer_proposal"] == "True" else "")
+        if case["id"] in added_ids:
+            case.update(new_writer_proposal="True", sealed_writer_has_code="True",
+                writer_semantic_review="PENDING", writer_candidate_stage="E01")
+    csv_write(args.output / "checkpoint-case-status.csv", case_status)
     shutil.copyfile(args.progress / "source-provenance.csv", args.output / "source-provenance-status.csv")
     save(args.output / "pending-writer-status.json", {
         "candidate_ids_in_construction": 204, "f01_available_scope_reviewed_ids": 116,
         "new_intake_pending_ids": 88, "d01_previous_writer_candidates_pending": 28,
         "e01_new_code_target_ids": 16, "e01_native_pass_projects": 8,
+        "all_writer_proposals_pending": sum(case["new_writer_proposal"] == "True" for case in case_status),
+        "sealed_writer_code_targets_pending": sum(case["sealed_writer_has_code"] == "True" for case in case_status),
         "source_code_and_grant_evidence": 71, "source_evidence_pending": 7,
         "training_ready": False, "formal_benchmark_allowed": False,
         "note": "The primary index and F01 review tables retain 116 reviewed available-scope cases. The E01 supplement is pending."})
@@ -167,6 +179,23 @@ def run(args):
             "checkpoint-case-status.csv lists all 204 construction IDs; source-provenance-status.csv tracks 71 matched source/grant "
             "evidence records and seven pending sources. The original F01 files and its 116-case tables remain unchanged. "
             "Nothing is approved for training or formal benchmarking.\n")
+    previous_manifest = (args.previous / "publication-manifest.json").read_bytes()
+    current_files = {path.name: sha(path.read_bytes()) for path in args.output.iterdir()
+        if path.is_file() and path.name not in {"publication-manifest.json", "dataset-metadata.json"}}
+    table_counts = {}
+    for path in args.output.glob("*.csv"):
+        with path.open(encoding="utf-8-sig") as handle:
+            table_counts[path.name] = len(list(csv.DictReader(handle)))
+    save(args.output / "publication-manifest.json", {
+        "version": "magi.pending-supplement.publication.1", "files": current_files,
+        "previous_publication_manifest_sha256": sha(previous_manifest),
+        "publication_tool_sha256": sha(Path(__file__).read_bytes()),
+        "f01_archive_sha256": sha((args.output / "paired-final-f01.zip").read_bytes()),
+        "e01_construction_manifest_sha256": construction_pin,
+        "e01_sealed_files_preserved": len(manifest), "e01_published_manifest_files": len(extended),
+        "top_csv_rows": table_counts, "f01_final_review_available_scope": "PASS",
+        "e01_semantic_review": "PENDING", "training_ready": False,
+        "formal_benchmark_allowed": False, "archive_entries": "flat; Kaggle supplies each archive filename stem"})
     print(json.dumps({"e01_original_files_unchanged": len(manifest), "pending_packet_files": len(extended),
         "pending_rows": len(index), "formal_benchmark_allowed": False, "training_ready": False}))
 
