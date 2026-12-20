@@ -45,3 +45,27 @@ def submit(stage,name,pin,reviewer,notes):
             checks=[dict(check_id=k,applicable=True,status=n.get('statuses',{}).get(k,verdict),reason=n[k],
                 evidence=[r['id']+'#'+p for p in paths]) for k,paths in [('grounding',['student','gold/evidence']),('alignment',['alignment','source_sha256','files']),('state',['gold','views'])]]))
     write_lines(WORK/'decisions'/stage/(name+'.jsonl'),result)
+
+# Only human-readable, independently supplied reasons for each semantic check.
+# The remaining checks depend on source, proof, serialization or repair verification.
+SEMANTIC = 'G01 G02 G03 G04 G05 G06 I03 I07 I08 C01 C02 C03 C05'.split()
+
+def submit_final(stage,name,pin,reviewer,notes):
+    """Provide normal notes plus semantic={check_id:[status,reason]} on every ID."""
+    rows=load(stage,name,pin)
+    details=[]
+    for row in rows:
+        n=notes[row['id']]
+        checks=n['semantic']
+        assert set(checks)==set(SEMANTIC)
+        for key,(status,reason) in checks.items():
+            assert status in ('PASS','PENDING','FAIL','NOT_APPLICABLE') and len(reason.strip())>=15
+            if key in ('C02','C03','C05') and not row['files']:
+                assert status==('PENDING' if row['gold']['ready'] else 'NOT_APPLICABLE')
+            else:
+                assert status!='NOT_APPLICABLE'
+                if status!='PASS':
+                    assert n['issues'] and any(v[0]!='PASS' for t,v in n['views'].items() if t in row['views'])
+        details.append(dict(id=row['id'],reviewer=reviewer,record_sha256=sha(encode(row)),semantic=checks))
+    submit(stage,name,pin,reviewer,notes)
+    write_lines(WORK/'decisions'/stage/(name+'.semantic.jsonl'),details)
