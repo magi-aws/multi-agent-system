@@ -9,8 +9,11 @@ Không sửa app/engine production hoặc tự chọn model/train trong task nà
 B01 có 116 candidate từ 34 nguồn: 32 cặp Terraform gốc và 2 nguồn CFN code-only,
 EN58/VI58. Bản revision 2 sửa 51 row, giữ nguyên mọi input và 42 target-code
 projects. Có 28 row intake ready chưa có target code; writer views của chúng
-được withheld. Có 44 row blocked và 2 row inspect-only. Ba final reviewer đã
-được giao 34/34/48 row; chỉ dùng verdict/hash đã thực sự bàn giao.
+được withheld. Có 44 row blocked và 2 row inspect-only. F01 đã bàn giao đủ
+116 verdict PASS cho phạm vi nội dung hiện có: 288 serialized task view PASS,
+56 writer PENDING, 4 N/A. Source final review là
+`64b126eede16f55352f7957f2d6fdc83a271c1a2`; gói đã kiểm 761 file. Global gates
+vẫn có 27 PASS/13 PENDING, fully accepted 0. Chỉ dùng đúng verdict/hash này.
 
 1. Xử lý các issue còn lại trong final review sang revision mới, rồi fresh
    double-check lại mọi row/view giữ lại. Không mở rộng lỗi đã biết.
