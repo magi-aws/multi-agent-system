@@ -63,3 +63,30 @@ The revised payload is input for fresh reviewers. Its `training_ready` and
 splits, final approval, or claim that a repaired row passed a second review.
 Every retained final row and applicable task view still needs a fresh semantic
 review tied to the final hashes.
+
+## B01 independent final review
+
+`final_review.py` is specific to the two pinned B01 manifests. Run from this
+directory with the existing B01 interpreter and its installed dependencies.
+The inputs outside Git include the original bank, pilot, both snapshots and
+`final-review-f01/` with progress, review-context.json and three fresh
+reviewer JSONL files. The coordinator records the completed shard hashes in
+review-context.json. A decision binds to raw JSONL bytes excluding the LF.
+Check, export once from a clean source commit, then verify the folder and ZIP.
+
+```bash
+/tmp/b01/bin/python -B -m unittest test_final_review test_revision test_review_run
+/tmp/b01/bin/python -B final_review.py check --review-root "$REVIEW_ROOT"
+/tmp/b01/bin/python -B final_review.py export --review-root "$REVIEW_ROOT"
+/tmp/b01/bin/python -B final_review.py verify --review-root "$REVIEW_ROOT"
+```
+
+The review root contains `first-review/` and `revised-payload/`. The packet
+preserves the sealed record and view lines and files, archiving the former
+pending decision and both snapshot manifests under `metadata/history/`.
+Current semantic outcomes are in the packet index and final review files.
+A scope PASS permits private inspection only. Ready intake without a project
+has withheld writers. Rights, benchmark exclusions, independent grouping,
+splits, freeze and publication have separate gates. Changed data requires
+new pins and fresh reviews. The exporter refuses unresolved content and
+existing destinations. It does not run native tools or publish data.
