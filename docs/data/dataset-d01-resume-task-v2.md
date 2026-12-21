@@ -39,7 +39,7 @@ and merged it into the current source branch. Do not reset or regenerate it.
 
 Use the persistent interpreter
 `/home/ubuntu/magi-dataset-tools/python-v1/bin/python`. Its bootstrap receipt
-is `/home/ubuntu/magi-dataset-artifacts/python-tools-bootstrap-20261221/result.json`.
+is `/home/ubuntu/magi-dataset-artifacts/python-tools-bootstrap-20261221-b02/result.json`.
 The paired requirements pin python-hcl2 8.2.0, PyYAML 6.0.4, jsonschema 4.26.0,
 jsonpatch 1.33 and cfn-lint 1.64.0. Do not assume `/tmp/b01` still exists.
 
