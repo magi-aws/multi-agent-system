@@ -63,6 +63,14 @@ one permitted resume started at 11:11:55 UTC, PID 4782. At 11:16 UTC it remained
 WORKER_RUNNING and had actually spawned three worker contexts. Its reported
 tasks were two further pilot reviews and an IaCGen semantic-lead review.
 
+G04 subsequently exited at 11:27:53 UTC with exit 1 and a workspace-credit
+error. Recovery verified 130 files and source commit
+`955cbad6ed79ab685b531eb715fc698ec699a60f`. It added 16 ready TF and 16 blocked
+CFN first-stage records (96 views), with eight static TF proofs. Neither new
+shard had submitted initial decisions at recovery; these 32 are outside v8.
+Its further I01 triage and internal family observations also remain partial,
+without global clearance. The source is merged into the controller branch.
+
 Additional controller updates were stored using `codex queue`. Live consumption
 by the running `codex exec` was **not confirmed**; do not report queue success
 as acknowledgement. Do not use `queue --resume` to create another model run
