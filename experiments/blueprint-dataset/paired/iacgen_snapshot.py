@@ -8,7 +8,7 @@ import io
 import json
 from pathlib import Path, PurePosixPath
 import tarfile
-import requests
+from urllib.request import Request, urlopen
 
 REVISION = "f2c609a104e4d2d81fd55c8a81d3510dfd5a65fb"
 CSV_PATH = "Data/iac_with_difficulty_levels.csv"
@@ -52,9 +52,8 @@ def collect(root, app_reference):
     if cache.exists():
         archive_bytes = cache.read_bytes()
     else:
-        response = requests.get(url, timeout=(15, 60))
-        response.raise_for_status()
-        archive_bytes = response.content
+        with urlopen(Request(url, headers={"User-Agent": "MAGI-evaluation-snapshot/1"}), timeout=60) as response:
+            archive_bytes = response.read(5_000_001)
         write_exact(cache, archive_bytes)
     if len(archive_bytes) > 5_000_000:
         raise ValueError("Unexpected snapshot size")
