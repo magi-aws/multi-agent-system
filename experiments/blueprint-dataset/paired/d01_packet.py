@@ -282,8 +282,11 @@ def export(root,commit,allow_pending_final=False):
             for f in ['records.jsonl','catalogue.json','manifest.json']:
                 rel=Path(stage)/name/f
                 put(root/'history'/rel,(WORK/rel).read_bytes())
-    for p in (WORK/'decisions').rglob('*.jsonl'):
-        put(meta/p.relative_to(WORK),p.read_bytes())
+    # Follow-on review shards share the workspace but have independent manifests.
+    for stage in ('first','integrated','final'):
+        for p in (WORK/'decisions'/stage).glob('*.jsonl'):
+            if p.name.split('.')[0] in FIRST:
+                put(meta/p.relative_to(WORK),p.read_bytes())
     for rel in ['rev_a1/e01.jsonl','rev_b1/e01.jsonl','rev_wc1/n01.jsonl','rev_wc1/semantic.jsonl','duplicates.json','assignments.json','writer/run.json','a/run.json','b/run.json']:
         put(meta/'history'/rel,(WORK/rel).read_bytes())
     for p in (WORK/'writer/attempts').rglob('*.json'):
@@ -352,6 +355,7 @@ def verify(root):
     byid={r['id']:r for r in idx}
     summaries=csv_rows('blueprint_summary.csv')
     assert len(idx)==len(byid)==len(summaries)==204
+    assert len({r['id'] for r in summaries})==len(summaries)
     assert all(r['blueprint']==byid[r['id']]['blueprint'] for r in summaries)
     assert {r['id'] for r in summaries}==set(byid)
     check_manifest(root/'history/F01','metadata/content-manifest.json',F_PIN)
@@ -364,7 +368,9 @@ def verify(root):
         for stage,pin in [('first',FIRST[name]),('integrated',INTEGRATED[name]),('final',INTEGRATED[name])]:
             check_manifest(root/'history'/stage/name,'manifest.json',pin)
     first={r['id']:r for name in FIRST for r in lines(root/'history/first'/name/'records.jsonl')}
-    for delta in lines(metadata/'repair-ledger.jsonl'):
+    deltas=lines(metadata/'repair-ledger.jsonl')
+    assert len(deltas)==len(d01) and {d['id'] for d in deltas}==set(d01)
+    for delta in deltas:
         i=delta['id']
         assert digest(first[i])==delta['before_sha256']
         assert digest(jsonpatch.apply_patch(first[i],delta['patch']))==delta['after_sha256']==digest(d01[i])
@@ -396,7 +402,11 @@ def verify(root):
         case=read(root/x['review'])
         assert case['record_id']==i
         if i in d01:
-            assert len(case['checks'])==28 and case['record_sha256']==digest(r)
+            assert [c['check_id'] for c in case['checks']]==ROW_KEYS and case['record_sha256']==digest(r)
+            assert x['review_status']==case['verdict']
+            for task in TASKS:
+                assert x[task]==case['task_availability'][task]['status']
+            assert read(metadata/'final-double-check.json')['outcomes'][i]['decision_sha256']==digest(case)
             if files:
                 proof=read(root/x['native'])
                 assert proof['binding']==r['native'] and proof['log']==read(BASE/r['native']['evidence'])
@@ -462,5 +472,13 @@ if __name__=='__main__':
     commit=subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip()
     assert not subprocess.check_output(['git','status','--porcelain'])
     label='paired-d01-partial' if args.allow_pending_final else 'paired-d01'
-    result=finish(OUT/label,commit,args.allow_pending_final)
+    import tempfile
+    assert not (OUT/label).exists() and not (OUT/(label+'.zip')).exists()
+    with tempfile.TemporaryDirectory(dir=OUT) as tmp:
+        stage=Path(tmp)/label
+        result=finish(stage,commit,args.allow_pending_final)
+        stage.rename(OUT/label)
+        archive=OUT/(label+'.zip')
+        stage.with_suffix('.zip').rename(archive)
+        result['zip']=str(archive)
     save(OUT/(label+'-result.json'),dict(result,source_commit=commit))

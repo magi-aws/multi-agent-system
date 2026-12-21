@@ -136,6 +136,13 @@ def make(seed, observed, native_context, language):
         "review_status": "PENDING", "training_ready": False}
 
 
+def lint_command():
+    # Entry point in cfn_lint-1.64.0.dist-info/entry_points.txt.
+    # -I excludes the project directory and user packages from imports.
+    return [sys.executable, "-I", "-B", "-c",
+            "import sys; sys.argv[0]='cfn-lint'; from cfnlint.runner import main; sys.exit(main())"]
+
+
 def run(args):
     from expansion import CATALOGUE, inspect_cfn
     import blueprint_data as bp
@@ -157,9 +164,7 @@ def run(args):
     if parser_versions != {"python-hcl2": "8.2.0", "PyYAML": "6.0.4", "jsonschema": "4.26.0"}:
         raise ValueError("Parser version mismatch")
     native_package_files = verify_lint_package(args.tool_wheel)
-    # The verified distribution exposes this console entry point and has no
-    # cfnlint.__main__ module. Invoke its trusted runner without a venv wrapper.
-    lint = [sys.executable, "-c", "from cfnlint.runner import main\nraise SystemExit(main())"]
+    lint = lint_command()
     lint_version = subprocess.check_output([*lint, "--version"], text=True).strip()
     if lint_version != "cfn-lint 1.64.0":
         raise ValueError("cfn-lint version mismatch")
@@ -186,8 +191,7 @@ def run(args):
     env.update(AWS_SHARED_CREDENTIALS_FILE=str(empty), AWS_CONFIG_FILE=str(empty), AWS_EC2_METADATA_DISABLED="true")
     profile = {"version": PROFILE, "source_bank_manifest_sha256": BANK_SHA,
         "parent_catalogue_sha256": sha(encode(CATALOGUE)), "script_sha256": file_sha(Path(__file__)),
-        "lint_entrypoint": "cfnlint.runner:main",
-        "lint_module_sha256": native_package_files["cfnlint/runner.py"], "lint_version": lint_version,
+        "lint_module_sha256": native_package_files["cfnlint/runner/__init__.py"], "lint_version": lint_version,
         "driver_interpreter_sha256": file_sha(Path(sys.executable)), "parser_versions": parser_versions,
         "official_wheel_url": WHEEL_URL, "official_wheel_sha256": WHEEL_SHA,
         "package_files_sha256": sha(encode(native_package_files)),
