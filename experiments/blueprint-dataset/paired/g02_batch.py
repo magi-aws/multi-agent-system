@@ -62,7 +62,7 @@ def verify_log(p,rows,profile):
 def native(rows,stage,name):
     """New context only. Use verified CFN runner in an isolated directory."""
     dest=WORK/stage/(name+'-proofs')
-    dest.mkdir(exist_ok=False)
+    dest.mkdir(parents=True,exist_ok=False)
     package=cfn.verify_lint_package(WHEEL)
     assert digest(package)==read(D02/'profile.json')['package_files_sha256']
     profile=dict(version=PROFILE,wheel_sha256=h(WHEEL),package_sha256=digest(package),

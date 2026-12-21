@@ -54,3 +54,23 @@ Outputs:
         self.assertNotEqual(initial,proof_context(pair,{}))
         pair[0]['plan']['checks']=[]
         with self.assertRaises(AssertionError):proof_context(pair,{})
+
+class EvidenceBinding(unittest.TestCase):
+    def test_edited_plan_or_output_breaks_proof(self):
+        from g02_batch import verify_log, digest, sha, cfn
+        pair=AdoptionRevision().pair()
+        ctx=proof_context(pair,{})
+        proof=dict(context=ctx,context_sha256=digest(ctx),command=[*cfn.lint_command(),'--format','json','adopt.yaml'],
+                   stdout='[]',stderr='',stdout_sha256=sha(b'[]'),stderr_sha256=sha(b''),exit=0,status='PASS')
+        verify_log(proof,pair,{})
+        for key,value in [('stdout','[1]'),('exit',1),('command',['cfn-lint','other.yaml'])]:
+            with self.assertRaises(AssertionError):
+                verify_log(dict(proof,**{key:value}),pair,{})
+        for row in pair:row['plan']['checks']=[]
+        with self.assertRaises(AssertionError):verify_log(proof,pair,{})
+
+    def test_descendants_inherit_exclusions(self):
+        from g02_holds import hold
+        h=hold('example',dict(disposition='exclude_template_and_descendants',observation='same template'),dict(evidence='matched'))
+        self.assertFalse(h['eligible'])
+        self.assertEqual(h['disposition'],'exclude_template_and_descendants')
