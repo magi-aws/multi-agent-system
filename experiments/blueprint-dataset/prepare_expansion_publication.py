@@ -245,7 +245,25 @@ selection precedes LoRA, and the final test groups stay untouched.
         shutil.copyfile(args.source / (name + ".zip"), args.output / (name + ".zip"))
     for name, content in top.items():
         (args.output / name).write_bytes(content)
-    shutil.copyfile(args.metadata, args.output / "dataset-metadata.json")
+    metadata = json.loads(args.metadata.read_bytes())
+    metadata["description"] = (
+        "Private REVIEWED PARTIAL CORPUS: 232 unique candidate IDs from 78 sources; "
+        "144 ready code targets, 62 blocked conversations and 26 inspections. "
+        "644 applicable task views passed agent semantic review; 52 inspection writer views are N/A. "
+        "D01 contains 204 current IDs with preserved F01 history. D02 adds 28 bilingual "
+        "CloudFormation baseline-adoption descendants and zero independent groups. "
+        "Browse index.csv for input -> blueprint -> plan -> code by ID; "
+        "blueprint_summary.csv and review-status.csv expose readiness and all three task decisions. "
+        "All 2,907 sealed packet files and original archives are preserved unchanged. "
+        "Source dispositions exclude five CFN lineages and quarantine two TF lineages. "
+        "71 sources have matched code/pinned grant evidence; seven grants remain unresolved. "
+        "0 fully accepted, 0 audited independent groups, no frozen split; "
+        "training_ready=false and formal_benchmark_allowed=false. "
+        "Source overlap, grouped coverage and release gates remain pending. "
+        "No model selected or LoRA trained. Native checks are static; no AWS deployment. "
+        "See README.md and dataset-audit.json for scope and source attribution."
+    )
+    (args.output / "dataset-metadata.json").write_bytes(json_bytes(metadata))
     manifest = dict(files={p.name: sha(p.read_bytes()) for p in args.output.iterdir() if p.name != "dataset-metadata.json"},
         publication_tool_sha256=sha(Path(__file__).read_bytes()), packet_pins={name: dict(zip(
             ("zip_sha256", "content_manifest_sha256", "sealed_files"), pins)) for name, pins in PACKETS.items()},
