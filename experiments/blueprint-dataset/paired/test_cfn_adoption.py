@@ -1,10 +1,16 @@
 import copy
 import unittest
 
-from cfn_adoption import make
+from cfn_adoption import make, lint_command
+import subprocess
 
 
 class CfnAdoptionTest(unittest.TestCase):
+    def test_wheel_console_entrypoint(self):
+        command = lint_command()
+        self.assertIn("-I", command)
+        self.assertEqual(subprocess.check_output([*command, "--version"], text=True).strip(), "cfn-lint 1.64.0")
+
     def test_visible_adoption_preserves_observed_and_desired_separately(self):
         code = 'Resources:\n  Bucket:\n    Type: AWS::S3::Bucket\n'
         seed = {'id': 'cfn-example', 'source_format': 'cloudformation', 'files': {'main.yaml': code}}
