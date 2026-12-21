@@ -157,7 +157,9 @@ def run(args):
     if parser_versions != {"python-hcl2": "8.2.0", "PyYAML": "6.0.4", "jsonschema": "4.26.0"}:
         raise ValueError("Parser version mismatch")
     native_package_files = verify_lint_package(args.tool_wheel)
-    lint = [sys.executable, "-m", "cfnlint"]
+    # The verified distribution exposes this console entry point and has no
+    # cfnlint.__main__ module. Invoke its trusted runner without a venv wrapper.
+    lint = [sys.executable, "-c", "from cfnlint.runner import main\nraise SystemExit(main())"]
     lint_version = subprocess.check_output([*lint, "--version"], text=True).strip()
     if lint_version != "cfn-lint 1.64.0":
         raise ValueError("cfn-lint version mismatch")
@@ -184,7 +186,8 @@ def run(args):
     env.update(AWS_SHARED_CREDENTIALS_FILE=str(empty), AWS_CONFIG_FILE=str(empty), AWS_EC2_METADATA_DISABLED="true")
     profile = {"version": PROFILE, "source_bank_manifest_sha256": BANK_SHA,
         "parent_catalogue_sha256": sha(encode(CATALOGUE)), "script_sha256": file_sha(Path(__file__)),
-        "lint_module_sha256": native_package_files["cfnlint/__main__.py"], "lint_version": lint_version,
+        "lint_entrypoint": "cfnlint.runner:main",
+        "lint_module_sha256": native_package_files["cfnlint/runner.py"], "lint_version": lint_version,
         "driver_interpreter_sha256": file_sha(Path(sys.executable)), "parser_versions": parser_versions,
         "official_wheel_url": WHEEL_URL, "official_wheel_sha256": WHEEL_SHA,
         "package_files_sha256": sha(encode(native_package_files)),
