@@ -1,0 +1,2 @@
+-r requirements-native.txt
+jsonpatch==1.33

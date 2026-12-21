@@ -21,7 +21,6 @@ from zipfile import ZipFile
 
 PROFILE = "magi.cfn-baseline-adoption.d02.1"
 BANK_SHA = "e791a9d6d338c2e7eceadad2d2cc9ea4ad6881a63425dc28c200e343f951e3f8"
-LINT_SHA = "4ee078865a356158c62934d2b3773dd0ca5e51e3239c0fc1836f2fb44cc50444"
 WHEEL_SHA = "d6fcce9b2bc368c4fb35b1d055eb787b538c9187bd4e8cc418dd942bbf79fe13"
 WHEEL_URL = "https://files.pythonhosted.org/packages/6f/9a/f3d856f934022b66ac63bb11be3f0ec66187ea9250b67e8e1689766b08f7/cfn_lint-1.64.0-py3-none-any.whl"
 MESSAGES = {
@@ -157,11 +156,9 @@ def run(args):
     parser_versions = {name: version(name) for name in ["python-hcl2", "PyYAML", "jsonschema"]}
     if parser_versions != {"python-hcl2": "8.2.0", "PyYAML": "6.0.4", "jsonschema": "4.26.0"}:
         raise ValueError("Parser version mismatch")
-    lint = Path("/tmp/b01/bin/cfn-lint")
     native_package_files = verify_lint_package(args.tool_wheel)
-    if file_sha(lint) != LINT_SHA:
-        raise ValueError("cfn-lint entrypoint pin mismatch")
-    lint_version = subprocess.check_output([str(lint), "--version"], text=True).strip()
+    lint = [sys.executable, "-m", "cfnlint"]
+    lint_version = subprocess.check_output([*lint, "--version"], text=True).strip()
     if lint_version != "cfn-lint 1.64.0":
         raise ValueError("cfn-lint version mismatch")
     seeds = [seed for seed in map(json.loads, (bank / "seeds.jsonl").read_bytes().splitlines())
@@ -187,7 +184,7 @@ def run(args):
     env.update(AWS_SHARED_CREDENTIALS_FILE=str(empty), AWS_CONFIG_FILE=str(empty), AWS_EC2_METADATA_DISABLED="true")
     profile = {"version": PROFILE, "source_bank_manifest_sha256": BANK_SHA,
         "parent_catalogue_sha256": sha(encode(CATALOGUE)), "script_sha256": file_sha(Path(__file__)),
-        "lint_entrypoint_sha256": LINT_SHA, "lint_version": lint_version,
+        "lint_module_sha256": native_package_files["cfnlint/__main__.py"], "lint_version": lint_version,
         "driver_interpreter_sha256": file_sha(Path(sys.executable)), "parser_versions": parser_versions,
         "official_wheel_url": WHEEL_URL, "official_wheel_sha256": WHEEL_SHA,
         "package_files_sha256": sha(encode(native_package_files)),
@@ -204,7 +201,7 @@ def run(args):
         target = project / filename
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_bytes(code.encode())
-        command = [str(lint), "--format", "json", filename]
+        command = [*lint, "--format", "json", filename]
         started = datetime.now(UTC).isoformat()
         proc = subprocess.run(command, cwd=project, env=env, capture_output=True, timeout=120, check=False)
         context = {"profile_sha256": sha(encode(profile)), "project_sha256": {filename: sha(code.encode())},
@@ -239,8 +236,6 @@ def run(args):
             save(args.output / "blueprint" / (row["id"] + ".json"), row["gold"])
             save(args.output / "plan" / (row["id"] + ".json"), row["plan"])
         print(json.dumps({"source": sid, "native": status, "synthetic_rows": 2, "semantic_review": "PENDING"}), flush=True)
-    if file_sha(lint) != LINT_SHA:
-        raise ValueError("Native entrypoint changed during this run")
     if verify_lint_package(args.tool_wheel) != native_package_files:
         raise ValueError("Native package changed during this run")
     (args.output / "records.jsonl").write_bytes(b"".join(encode(row) + b"\n" for row in records))
