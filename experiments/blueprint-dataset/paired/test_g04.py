@@ -72,3 +72,13 @@ class FollowupScope(unittest.TestCase):
         r["alignment"]["parent_blueprint_delta"] = checked_delta(old, g)
         with self.assertRaises(AssertionError):
             validate_transition(p, r)
+
+
+class Coverage(unittest.TestCase):
+    def test_availability_is_not_equality(self):
+        from g04_coverage import measure
+        result = measure([dict(raw="a", parsed="x"), dict(raw="b", parsed="x")],
+                         [dict(id="one", raw="c", parsed="x"), dict(id="two", raw="d", error="invalid")])
+        self.assertEqual(result["raw"], dict(local_available=2, external_available=2, compared_pairs=4, equal_pairs=0))
+        self.assertEqual(result["parsed"], dict(local_available=2, external_available=1, compared_pairs=2, equal_pairs=2))
+        self.assertEqual(result["failed"], ["two"])
