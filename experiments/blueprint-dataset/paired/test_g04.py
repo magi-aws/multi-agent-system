@@ -82,3 +82,17 @@ class Coverage(unittest.TestCase):
         self.assertEqual(result["raw"], dict(local_available=2, external_available=2, compared_pairs=4, equal_pairs=0))
         self.assertEqual(result["parsed"], dict(local_available=2, external_available=1, compared_pairs=2, equal_pairs=2))
         self.assertEqual(result["failed"], ["two"])
+
+
+class GroupHolds(unittest.TestCase):
+    def test_only_program_equivalence_joins(self):
+        from g04_groups import reason_for_hold, propagate
+        weak = dict(reasons=["comparable", "fields"], request=.8, cross_format=True)
+        self.assertEqual(reason_for_hold(weak), "review_cross_format")
+        self.assertEqual(reason_for_hold(dict(weak, request=1)), "review_identical_request_shingles")
+        for reason in ["raw", "parsed", "intrinsic_normalized"]:
+            self.assertEqual(reason_for_hold(dict(weak, reasons=[reason])), "hold_exact_program")
+        prior = dict(a="a", b="a", c="c", d="d", e="e")
+        self.assertEqual(propagate(prior, [("c","d"), ("b","c")]),
+                         dict(a="a", b="a", c="a", d="a", e="e"))
+        self.assertEqual(prior["d"], "d")
