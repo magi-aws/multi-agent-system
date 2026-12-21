@@ -73,6 +73,20 @@ def verify(upload, download):
             raise ValueError("Downloaded case identity/readiness mismatch")
         if bool(row["code"]) != blueprint["ready"]:
             raise ValueError("Ready code target was lost")
+    extra_path_tables = {
+        "blueprint_summary.csv": ("blueprint",), "review-status.csv": ("review",),
+        "source-rights.csv": ("rights",), "iacgen-coverage.csv": ("path",),
+        "iacgen-parser-findings.csv": ("path",),
+    }
+    for name, fields in extra_path_tables.items():
+        if not (download / name).exists():
+            continue
+        for row in rows(name):
+            for field in fields:
+                path = download / row[field]
+                if not path.resolve().is_relative_to(download.resolve()) or not path.is_file():
+                    raise ValueError("Unresolved downloaded table path: " + name + ":" + field)
+                paths_checked += 1
     status = {task: dict(Counter(row[task] for row in index)) for task in
         ("requirements_to_blueprint", "requirements_to_code", "blueprint_to_code")}
     return dict(status="PASS", unique_candidates=len(index), ready_code_targets=sum(bool(r["code"]) for r in index),
