@@ -52,8 +52,16 @@ def verify(upload, download):
         if len(rows(name)) != count:
             raise ValueError("Downloaded table count mismatch: " + name)
     index = rows("index.csv")
-    if len(index) != 232 or len({r["id"] for r in index}) != 232:
+    expected_count = manifest["unique_candidates"]
+    if expected_count not in (232, 264) or len(index) != expected_count or len({r["id"] for r in index}) != expected_count:
         raise ValueError("Combined index mismatch")
+    inventory = manifest.get("index_inventory")
+    if inventory:
+        ids = json.dumps(sorted(r["id"] for r in index), ensure_ascii=False, sort_keys=True, allow_nan=False).encode()
+        if inventory["count"] != len(index) or inventory["ids_sha256"] != sha(ids):
+            raise ValueError("Reviewed candidate ID inventory changed")
+        if inventory["ready_code_targets"] != sum(bool(r["code"]) for r in index):
+            raise ValueError("Reviewed code target count changed")
     sources = {r["source"]: r["disposition"] for r in rows("source-dispositions.csv")}
     paths_checked = 0
     for row in index:
@@ -89,6 +97,8 @@ def verify(upload, download):
                 paths_checked += 1
     status = {task: dict(Counter(row[task] for row in index)) for task in
         ("requirements_to_blueprint", "requirements_to_code", "blueprint_to_code")}
+    if inventory and status != inventory["task_statuses"]:
+        raise ValueError("Reviewed task availability changed")
     return dict(status="PASS", unique_candidates=len(index), ready_code_targets=sum(bool(r["code"]) for r in index),
         sealed_files_compared=sealed_files, total_downloaded_files_compared=len(expected_download),
         csv_paths_checked=paths_checked, task_statuses=status,
