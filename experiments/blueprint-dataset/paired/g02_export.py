@@ -31,6 +31,18 @@ def proof_check(stage,name,rows):
     if not projects:return
     folder=WORK/stage/(name+'-proofs')
     profile=read(folder/'profile.json')
+    formats={r['gold']['output_format'] for r in rows if r['files']}
+    if formats=={'terraform'}:
+        import g04_native
+        for sid in projects:
+            pair=[r for r in rows if r['source']==sid and r['files']]
+            path=folder/(sid+'.json')
+            g04_native.verify(read(path),pair,profile)
+            for r in pair:
+                assert r['native_status']=='PASS' and r['native_proof']=='native/'+path.name
+                assert r['native_proof_sha256']==h(path)
+        return
+    assert formats=={'cloudformation'}
     assert profile['script_sha256']==h(HERE/'g02_batch.py')
     assert profile['environment_sha256']==h(HERE/'native_safe.py')
     assert profile['runner_sha256']==h(HERE/'cfn_adoption.py')
@@ -79,7 +91,9 @@ def case_checks(r,decision,delta,lic):
     if r['files'] and r['student']['files']:
         add('C04','PASS','Verified full attachment and response equality.' if r['files']==r['student']['files'] else 'Replayed scope patch on complete visible baseline and compared full output.')
     else:add('C04',NA,'There is no emitted baseline edit.')
-    if r['files']:add('C06','PASS','Verified bound cfn-lint, whole project, both input contexts and command logs.',r['native_proof'])
+    if r['files']:
+        tool='Terraform fmt/init (backend disabled)/validate' if g['output_format']=='terraform' else 'cfn-lint'
+        add('C06','PASS',f'Verified bound {tool}, whole project, both input contexts and command logs.',r['native_proof'])
     else:add('C06',NA,'Blocked requirement, no code emitted.')
     add('V01','PASS','Regenerated task inputs and compared actual serialized views against the allowed turn, file and blueprint sets.')
     if r['files']:add('V02',NA,'Ready with physical target.')
@@ -90,6 +104,15 @@ def case_checks(r,decision,delta,lic):
     add('R02','PASS',delta['reason'],'metadata/repair-ledger.jsonl#'+i)
     assert set(checks)==set(ROW_KEYS)
     return [checks[k] for k in ROW_KEYS]
+
+def check_contexts(record,initial,final):
+    a,b=(review['reviewer_runtime'] for review in (initial,final))
+    assert all(ctx['context_id'].strip() and ctx['source'].strip() for ctx in (a,b))
+    assert a['context_id']!=b['context_id']
+    assert b['context_id'] not in a.get('known_g02_vm_context_ids',[])
+    if 'creator_runtime' in record:
+        creator=record['creator_runtime']
+        assert creator['source'] and creator['context_id'] not in (a['context_id'],b['context_id'])
 
 def export_batch(root,name,initial_pin,final_pin):
     seeds,_=verify_inputs()
@@ -109,6 +132,14 @@ def export_batch(root,name,initial_pin,final_pin):
         i=r['id'];s=r['source'];g=r['gold'];u=r['student'];d=last[i]
         assert parent['id']==i and parent['source']==s and digest(seeds[s])==r['source_sha256']
         assert first[i]['reviewer']!=d['reviewer']
+        if name!='adopt':
+            check_contexts(r,first[i],d)
+            assert first[i]['verdict']=='PASS' or r['revision']>parent['revision']
+            assert d['verdict']=='PASS' and not d['issues']
+            assert all(v['serialized'] and v['status']=='PASS' for v in d['task_availability'].values())
+            for k,(status,reason) in d['semantic'].items():
+                assert status==(NA if not r['files'] and k in ('C02','C03','C05') else 'PASS')
+            assert all(c['status']=='PASS' for c in d['checks'])
         assert d['record_revision']==r['revision']
         assert digest(r['files'])==digest(parent['files']) or r['revision']>parent['revision']
         patch=checked_delta(parent,r)
@@ -153,7 +184,8 @@ def export_batch(root,name,initial_pin,final_pin):
     native=WORK/'g02_final'/(name+'-proofs')
     if native.exists():
         for f in native.glob('*.json'):put(root/'native'/f.name,f.read_bytes())
-        put(root/'native/package-files.json',(D02/'native-tool-package-files.json').read_bytes())
+        if any(r['files'] and r['gold']['output_format']=='cloudformation' for r in rows):
+            put(root/'native/package-files.json',(D02/'native-tool-package-files.json').read_bytes())
     if name=='adopt':
         for rel in [*read(D02/'content-manifest.json'),'content-manifest.json']:
             put(root/'history/controller'/rel,(D02/rel).read_bytes())
