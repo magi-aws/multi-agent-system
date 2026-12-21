@@ -1,4 +1,5 @@
 """Partial G02 case packets. Admission applies only to inspected task views."""
+from pathlib import Path
 from collections import Counter
 import csv
 import tempfile
@@ -9,7 +10,7 @@ from d01_packet import (put,table,seal,CHECKLIST,ROW_KEYS,rights,groups,NA)
 from d01_integrate import h,digest,verify_inputs,decisions,project_hash
 from d01_review import load,SEMANTIC
 from g02_holds import triage, TRIAGE_PIN
-from g02_batch import (verify_original,verify_log,D02_PIN,D02,ADOPT_PIN,PROFILE)
+from g02_batch import (validate_response,verify_original,verify_log,D02_PIN,D02,ADOPT_PIN,PROFILE)
 import g02_batch
 
 def checked(stage,name,pin):
@@ -45,6 +46,7 @@ def proof_check(stage,name,rows):
             assert r['native_proof']=='native/'+path.name
             assert r['plan'] and r['gold']['ready']
             if name=='adopt':
+                validate_response(r)
                 assert r['student']['files']==r['files']
                 assert r['catalog']['projection']['constraints']['response_contract']==r['plan']['bindings']['response_contract']
             elif r['student']['files']:
@@ -162,6 +164,34 @@ def export_batch(root,name,initial_pin,final_pin):
         outcomes=Counter(d['verdict'] for d in cases),task_decisions=Counter(v['status'] for d in cases for v in d['task_availability'].values()),
         original_d02_manifest=D02_PIN if name=='adopt' else None,first_pin=initial_pin,final_pin=final_pin,
         source_commit=subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip())
+    all_pass=all(case['verdict']=='PASS' for case in cases)
+    global_status={
+        'R01':('PASS' if all_pass else 'PENDING','Review history and per-direction outcomes under history/ and metadata/.'),
+        'R03':('PASS' if all_pass else 'PENDING','Final hash-bound reviews by a different reviewer.'),
+        'R04':('PASS','Machine-assisted review only. No human decisions inferred.'),
+        'D01':('PENDING','Source holds inherited. Resolve open semantic and project-family leads.'),
+        'D02':('PENDING','No split or leakage clearance.'),
+        'D03':('PENDING','Exclude preview exposure and benchmark lineages. IaCGen remains open.'),
+        'D04':('PENDING','No split-level coverage measured.'),
+        'D05':('PASS','Zero accepted. This supplement adds no independent groups.'),
+        'F01':('PENDING','No freeze. Content hashes are for private inspection.'),
+        'F02':('PENDING','Controller publication pending.'),
+        'F03':('PENDING','Download verification pending.'),
+        'F04':('PASS','Scope in README.md, index.csv, source holds and metadata/dataset-audit.json.')}
+    gates=[]
+    for spec in CHECKLIST['checks']:
+        code=spec['id']
+        if code in global_status:
+            status,reason=global_status[code]
+        else:
+            tallies=Counter(v['status'] for case in cases for v in case['checks'] if v['check_id']==code)
+            assert sum(tallies.values())==len(rows)
+            status=next(s for s in ['FAIL','PENDING','PASS',NA] if tallies[s])
+            reason='Per-case evidence in metadata/case-review.jsonl. '+str(dict(tallies))
+        gates.append(dict(check_id=code,status=status,reason=reason))
+    assert len(gates)==40
+    report['gates']=Counter(g['status'] for g in gates)
+    table(root/'gates.csv',gates)
     save(meta/'dataset-audit.json',report)
     save(meta/'checklist.json',CHECKLIST)
     put(root/'README.md',f"""# G02 private review supplement
