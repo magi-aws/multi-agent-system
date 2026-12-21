@@ -38,3 +38,37 @@ class Separation(unittest.TestCase):
             with self.assertRaises((AssertionError, KeyError)):
                 context(modified, {})
         self.assertNotEqual(original, context(pair, {"runner": "different"}))
+
+
+class FollowupScope(unittest.TestCase):
+    def test_only_open_field_changes(self):
+        from expansion import bp, checked_delta
+        from d01_integrate import digest
+        from g04_pilot import validate_transition
+        path = "/resources/0/properties/count"
+        student = {"files": {}, "file_sources": [], "conversation": [
+            dict(source_id="turn:0", role="user", content="Create AWS EC2 t3.small servers with Terraform. Ask how many.")]}
+        old = dict(version="magi.aws-blueprint.v1", intent="create", cloud="aws",
+                   region=None, output_format="terraform", constraints={}, conflicts=[], proposals=[],
+                   resources=[dict(id="web", operation="create", type="ec2.instance", depends_on=[],
+                                   properties=dict(count=None, instance_type="t3.small"))],
+                   observed_resources=[], ready=False, questions=[dict(path=path, blocking=True, question="How many?")],
+                   evidence=[dict(path="/resources/0", source="turn:0", quote="EC2 t3.small servers")])
+        p = dict(id="prefix", language="en", source="seed", student=student, gold=old)
+        r = dict(id="response", language="en", source="seed", parent_id="prefix",
+                 parent_record_sha256=digest(p), parent_input_sha256=digest(student), parent_gold_sha256=digest(old),
+                 student=deepcopy(student), gold=deepcopy(old), files={"main.tf": "example"}, plan={"count": 3})
+        r["student"]["conversation"].append(dict(role="user", source_id="turn:1", content="Three."))
+        g = r["gold"]
+        g.update(ready=True, questions=[])
+        g["resources"][0]["properties"]["count"] = 3
+        g["evidence"].append(dict(path=path, source="turn:1", quote="Three."))
+        r["alignment"] = dict(parent_blueprint_delta=checked_delta(old, g))
+        validate_transition(p, r)
+        r["alignment"]["parent_blueprint_delta"] = []
+        with self.assertRaises(AssertionError):
+            validate_transition(p, r)
+        g["resources"][0]["properties"]["instance_type"] = "t3.large"
+        r["alignment"]["parent_blueprint_delta"] = checked_delta(old, g)
+        with self.assertRaises(AssertionError):
+            validate_transition(p, r)
