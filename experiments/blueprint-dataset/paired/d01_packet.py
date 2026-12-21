@@ -18,6 +18,24 @@ CHECKLIST=read(HERE.parent/'dataset-quality-checklist-v1.json')
 ROW_KEYS=[c['id'] for c in CHECKLIST['checks']][:27]+['R02']
 NA='NOT_APPLICABLE'
 
+def pending_final(row,prior):
+    """Explicit missing-review coverage; never write a synthetic reviewer verdict."""
+    reason='Final independent review has not completed. Prior task-level evidence is retained separately.'
+    tasks={task:dict(status='PENDING' if task in row['views'] else NA,reason=reason,
+        serialized=task in row['views'],sha256=digest(row['views'][task]) if task in row['views'] else None)
+        for task in TASKS}
+    review=dict(record_id=row['id'],record_revision=row['revision'],record_sha256=digest(row),
+        input_sha256=digest(row['student']),blueprint_sha256=digest(row['gold']),
+        reference_code_hashes=project_hash(row),task_view_hashes={t:v['sha256'] for t,v in tasks.items()},
+        reviewer='NOT_REVIEWED',review_run='controller-pending-coverage',review_context='not-executed',
+        model=None,human_review=False,reviewed_at=None,verdict='PENDING',
+        issues=[dict(code='FINAL_REVIEW_MISSING',reason=reason)],checks=[],task_availability=tasks,
+        prior_available_decision_sha256=digest(prior),final_review_complete=False)
+    semantic={key:[NA if key in ('C02','C03','C05') and not row['files'] and not row['gold']['ready'] else 'PENDING',reason]
+        for key in SEMANTIC}
+    detail=dict(id=row['id'],record_sha256=digest(row),reviewer='NOT_REVIEWED',semantic=semantic)
+    return review,detail
+
 def put(path,data):
     path.parent.mkdir(parents=True,exist_ok=True)
     with path.open('xb') as f:f.write(data if isinstance(data,bytes) else data.encode())
@@ -142,7 +160,7 @@ def checked_case(row,review,details,seed,license_row,holds,change):
                 training_ready=False,accepted=False,semantic_notes=review['checks'],
                 plan_sha256=digest(row['plan']) if row['plan'] else None,alignment_sha256=digest(row['alignment']))
 
-def collect(seeds,lic,shapes):
+def collect(seeds,lic,shapes,allow_pending_final=False):
     result=[]
     hits=Counter(shapes['programs'][x['pair'][0]]['source'] for x in shapes['external_holds'])
     for name,pin in INTEGRATED.items():
@@ -151,12 +169,23 @@ def collect(seeds,lic,shapes):
         assert rows==assemble(name,seeds)==load('integrated',name,pin)
         initial=decisions('first',name,FIRST[name])
         middle=decisions('integrated',name,pin) if name in ['a','b'] else initial
-        final=decisions('final',name,pin)
-        details=lines(WORK/'decisions/final'/(name+'.semantic.jsonl'))
+        final_path=WORK/'decisions/final'/(name+'.jsonl')
+        semantic_path=WORK/'decisions/final'/(name+'.semantic.jsonl')
+        missing=not final_path.exists() and not semantic_path.exists()
+        if missing and allow_pending_final:
+            waiting=[pending_final(row,middle[row['id']]) for row in rows]
+            final={row['id']:review for row,(review,_) in zip(rows,waiting,strict=True)}
+            details=[detail for _,detail in waiting]
+        else:
+            final=decisions('final',name,pin)
+            details=lines(semantic_path)
         for old,row,detail in zip(before,rows,details,strict=True):
             i=row['id']
             assert row['source']==old['source'] and i==old['id']
-            assert final[i]['reviewer'] not in {initial[i]['reviewer'],middle[i]['reviewer'],'alpha','beta','writer','root'}
+            if missing:
+                assert allow_pending_final and final[i]['verdict']=='PENDING' and final[i]['reviewer']=='NOT_REVIEWED'
+            else:
+                assert final[i]['reviewer'] not in {initial[i]['reviewer'],middle[i]['reviewer'],'alpha','beta','writer','root'}
             assert initial[i]['verdict']==middle[i]['verdict']=='PASS'
             change=ledger(old,row)
             change.update(first_decision_sha256=digest(initial[i]),integrated_decision_sha256=digest(middle[i]) if middle is not initial else None)
@@ -195,6 +224,8 @@ def report(cases,shapes,lic,group):
                 sources=78,matched_grant_evidence=sum(x['grant_matched'] for x in lic.values()),
                 rights_unresolved=[s for s,v in lic.items() if not v['grant_matched']],
                 d01_reviewed=len(cases),available_semantic_scope=Counter(x['verdict'] for x in cases),
+                final_review_pending_ids=[x['record_id'] for x in cases if x.get('final_review_complete') is False],
+                final_review_complete_ids=sum(x.get('final_review_complete') is not False for x in cases),
                 d01_tasks=counts,d01_code_rows=sum(bool(x['reference_code_hashes']) for x in cases),
                 distinct_projects=len({digest(x['reference_code_hashes']) for x in cases if x['reference_code_hashes']}),
                 candidates_combined=204,combined_ready=116,combined_blocked=62,combined_inspect=26,
@@ -203,14 +234,14 @@ def report(cases,shapes,lic,group):
                 training_ready=False,formal_benchmark_allowed=False,frozen=False,published=False,
                 diagnostic=CHECKLIST['diagnostic_pipeline'],checks=gates,gate_counts=Counter(c['status'] for c in gates))
 
-def export(root,commit):
+def export(root,commit,allow_pending_final=False):
     assert not root.exists()
     seeds,old=verify_inputs()
     lic=rights(seeds)
     shapes=read(WORK/'shapes/audit.json')
     assert shapes['helper_sha256']==h(HERE/'d01_shapes.py')
     group=groups(seeds,shapes)
-    batch=collect(seeds,lic,shapes)
+    batch=collect(seeds,lic,shapes,allow_pending_final)
     current={r['id']:r for r,_,_ in batch}
     assert len(set(current)&set(old))==28
     allrows={**old,**current}
@@ -239,8 +270,9 @@ def export(root,commit):
     write_lines(meta/'source-alignment.jsonl',[dict(id=r['id'],source=r['source'],**r['alignment']) for r in current.values()])
     write_lines(meta/'repair-ledger.jsonl',[x for _,x,_ in batch])
     write_lines(meta/'task-verdicts.jsonl',[dict(id=k,task=t,**v) for k,c in cases.items() for t,v in c['task_availability'].items()])
-    save(meta/'final-double-check.json',dict(scope='D01 available tasks only',manifests=INTEGRATED,
+    save(meta/'final-double-check.json',dict(scope='D01 final-review coverage; missing reviews remain explicitly pending',manifests=INTEGRATED,
         outcomes={i:dict(reviewer=c['reviewer'],record_sha256=c['record_sha256'],views=c['task_view_hashes'],decision_sha256=digest(c),verdict=c['verdict']) for i,c in cases.items()},
+        complete=not audit['final_review_pending_ids'],pending_ids=audit['final_review_pending_ids'],
         approval_for_training=False,accepted=0))
     for p in [R,H,E,N]:
         for item in (read(p/'content-manifest.json').keys() | {'content-manifest.json'} if p!=N else ['proof.json','official-SHA256SUMS.txt','validation-project/main.tf']):
@@ -396,8 +428,8 @@ def seal(root):
         for p,d in manifest.items():assert sha(z.read(p))==d
     return dict(zip=str(archive),zip_sha256=h(archive),content_manifest_sha256=pin,files=len(manifest))
 
-def finish(root,commit):
-    a=export(root,commit)
+def finish(root,commit,allow_pending_final=False):
+    a=export(root,commit,allow_pending_final)
     counts=verify(root)
     description=f"""# AWS blueprint expansion D01
 
@@ -408,6 +440,8 @@ The combined index contains 204 distinct candidates from 78 sources. It replaces
 The D01 delta has 88 new IDs and 28 updated IDs. Its 74 ready records have 37 distinct Terraform projects. All 18 blocked records keep their questions with empty file maps. The 24 new inspections use real CloudFormation attachments and have no writer tasks. Across the combined inventory, 116 ready, 62 blocked and 26 inspection records produce {sum(counts.values())} serialized views. Views remain in views/pending. Only input files and designated view inputs are student-visible. The diagnostic pipeline requires an actual predicted blueprint and never substitutes gold.
 
 D01 scope decisions are {dict(a['d01_tasks'])}. See review files, metadata/decisions, history snapshots, per-record repairs and the final double check. The 28 checks per record distinguish source and exclusion holds from available semantic decisions. The 40 gates in gates.csv cover D01. Historical F01 gates have not been overwritten. The catalog is a projection for inspection. Production capability is unverified. Prototype source audit flags describe the original fragments.
+
+Final independent review is complete for {a['final_review_complete_ids']} of 116 D01 rows. The other {len(a['final_review_pending_ids'])} have explicit PENDING coverage, with no reviewer or review timestamp claimed. Earlier integrated decisions remain separate evidence. These pending placeholders are not semantic approvals.
 
 No application code was supplied for either Lambda packaging case. The requested historical runtimes, input paths, handlers and externally owned assets remain explicit. Static proofs check configuration only. Empty remote organization, state bootstrap, AMI and runtime availability, external route tables, access policy and drift remain operational constraints. Binding hashes use sorted UTF-8 JSON without terminal LF. Raw proof bytes live under evidence or metadata/history. N01 documents the archive distribution. The revised Node plan has its own new check. Source fragments stay in provenance. Earlier evidence includes rejected attempts and superseded proposed plans.
 
@@ -420,8 +454,13 @@ The outstanding targets remain 1,000 accepted records, 50 audited independent gr
     return dict(**seal(root),views=counts,audit=a)
 
 if __name__=='__main__':
+    import argparse
+    parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--allow-pending-final',action='store_true')
+    args=parser.parse_args()
     assert __debug__
     commit=subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip()
     assert not subprocess.check_output(['git','status','--porcelain'])
-    result=finish(OUT/'paired-d01',commit)
-    save(OUT/'d01-result.json',dict(result,source_commit=commit))
+    label='paired-d01-partial' if args.allow_pending_final else 'paired-d01'
+    result=finish(OUT/label,commit,args.allow_pending_final)
+    save(OUT/(label+'-result.json'),dict(result,source_commit=commit))

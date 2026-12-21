@@ -41,6 +41,10 @@ PINS_ROOT = {
     H: "1b06b21c4892aafb33bc57c210803507b5bde316d0528f528f4fd2166f7cee23",
     E: "4cd9a2cbce7c0b4450796a6ca489b0487bc9594fa181b54e4d872102e4b0ec2e",
 }
+# Historical static.2 receipts were made at 7b1f563. Verify those immutable
+# source pins instead of comparing them to the current execution helper.
+STATIC_V2_SHA = "c64fd50c5c6ef07d6e4847e5a9ef1d6bac259a8218595bf4d2f49d420f6389c2"
+LEGACY_RUNNER_SHA = "f13d7dbcf684530a2d64cd59f821a0d463f6d308c439d14ed563f23c9881d1db"
 
 
 def h(path):
@@ -156,9 +160,14 @@ def bind(r, path, source):
     tools = PINS if archive else TF_HASHES
     if path.is_relative_to(SUP):
         assert p["source"] == r["source"] and p["tool_hashes"] == tools
-        assert p["script_sha256"] == h(HERE / "d01_static.py") and p[
-            "runner_sha256"
-        ] == h(HERE / "native.py")
+        if p.get("profile") == "magi.native.d01.static.2":
+            assert p["script_sha256"] == STATIC_V2_SHA and p["runner_sha256"] == LEGACY_RUNNER_SHA
+        else:
+            assert p.get("profile") == "magi.native.d01.static.3"
+            assert p["script_sha256"] == h(HERE / "d01_static.py")
+            assert p["runner_sha256"] == h(HERE / "native_safe.py")
+            assert p["environment"]["real_home_preserved"] is True
+            assert p["environment"]["ambient_aws_tf_settings_removed"] is True
         assert p["sha256"] == project_hash(r)["main.tf"] == h(path.with_suffix(".tf"))
         assert approve(r["files"]["main.tf"]) == archive
     elif path.is_relative_to(E):

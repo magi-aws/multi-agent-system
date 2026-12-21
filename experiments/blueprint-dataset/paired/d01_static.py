@@ -4,7 +4,7 @@ import re
 import sys
 from datetime import datetime, timezone
 from pathlib import Path
-import native
+import native_safe as native
 from expansion import TF_HASHES, WORK, encode, sha, save, bp
 
 ARCHIVE='terraform-provider-archive_v2.7.1_x5'
@@ -37,7 +37,7 @@ def validate(source,text,output):
     code=native.fmt(text)
     assert approve(code)==archive
     proof=native.check('main.tf',code)
-    proof.update(profile='magi.native.d01.static.2',source=source,tool_hashes=pins,
+    proof.update(profile='magi.native.d01.static.3',source=source,tool_hashes=pins,
         script_sha256=native.filehash(Path(__file__)),runner_sha256=native.filehash(Path(native.__file__)),
         checked=datetime.now(timezone.utc).isoformat())
     save(output/(source+'.json'),proof)
