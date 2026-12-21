@@ -6,6 +6,7 @@ An exhausted or unknown account remains waiting. A failed resume is not retried.
 """
 
 import argparse
+import fcntl
 import hashlib
 import json
 import os
@@ -15,7 +16,7 @@ import subprocess
 import threading
 import time
 import uuid
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 
@@ -164,6 +165,106 @@ def resume_command(args):
         "resume", args.thread, "-"]
 
 
+def boot_id():
+    return Path("/proc/sys/kernel/random/boot_id").read_text().strip()
+
+
+def wait_receipt(args, recovering):
+    script_sha = hashlib.sha256(Path(__file__).read_bytes()).hexdigest()
+    if recovering:
+        receipt = json.loads((args.job / "status.json").read_bytes())
+        if receipt.get("schema_version") != 2:
+            raise ValueError("Legacy jobs require a new controller checkpoint, not automatic recovery")
+        if receipt.get("model_resume_attempts", 0):
+            if (receipt.get("worker_boot_id") != boot_id()
+                    and receipt["status"] in {"STARTING_WORKER", "WORKER_RUNNING"}):
+                receipt.update(status="WORKER_INTERRUPTED_BY_REBOOT_NO_RETRY", finished=now(),
+                               dataset_completion_proven=False)
+                write_json(args.job / "status.json", receipt)
+            return receipt, False
+        if receipt["status"] not in {"WAITING_USAGE", "WAITING_INITIAL_PROBE"}:
+            return receipt, False
+        if receipt["guard_script_sha256"] != script_sha:
+            raise ValueError("Waiting job guard source changed; explicit new checkpoint required")
+        if receipt["thread_id"] != args.thread or receipt["repository"] != str(args.repo):
+            raise ValueError("Waiting job identity changed")
+        for key, value in [("wait_cap_seconds", args.wait_seconds), ("poll_seconds", args.poll_seconds),
+                           ("run_cap_seconds", args.run_seconds)]:
+            if receipt[key] != value:
+                raise ValueError("Waiting job budget changed")
+        if hashlib.sha256((args.job / "task.md").read_bytes()).hexdigest() != receipt["task_sha256"]:
+            raise ValueError("Immutable waiting task changed")
+        receipt.update(wait_recoveries=receipt.get("wait_recoveries", 0) + 1,
+                       last_wait_recovered=now(), current_boot_id=boot_id())
+        return receipt, True
+    task_bytes = args.task.read_bytes()
+    (args.job / "task.md").write_bytes(task_bytes)
+    receipt = {
+        "schema_version": 2, "status": "WAITING_INITIAL_PROBE",
+        "started": now(), "thread_id": args.thread, "repository": str(args.repo),
+        "task_sha256": hashlib.sha256(task_bytes).hexdigest(),
+        "guard_script_sha256": script_sha,
+        "wait_cap_seconds": args.wait_seconds, "poll_seconds": args.poll_seconds,
+        "run_cap_seconds": args.run_seconds, "maximum_resume_attempts": 1,
+        "model_resume_attempts": 0, "wait_recoveries": 0,
+        "wait_deadline": (datetime.now(UTC) + timedelta(seconds=args.wait_seconds)).isoformat(),
+        "current_boot_id": boot_id(),
+        "reasoning_effort": "high", "subagents": "inherited from checkpoint",
+        "training_ready": False,
+    }
+    write_json(args.job / "status.json", receipt)
+    return receipt, True
+
+
+def run_locked(args, recovering):
+    receipt, may_wait = wait_receipt(args, recovering)
+    if not may_wait:
+        print(json.dumps({"status": receipt["status"], "model_resume_attempts": receipt.get("model_resume_attempts", 0)}))
+        return
+    deadline = datetime.fromisoformat(receipt["wait_deadline"])
+    while True:
+        remaining = (deadline - datetime.now(UTC)).total_seconds()
+        if remaining <= 0:
+            receipt.update(status="WAIT_EXPIRED_NO_MODEL_CALL", finished=now())
+            write_json(args.job / "status.json", receipt)
+            return
+        try:
+            snapshot = probe(args.cli, args.repo)
+        except OSError:
+            snapshot = {"checked_at": now(), "resume_allowed": False,
+                "probe_errors": [{"kind": "PROCESS_UNAVAILABLE"}], "model_calls": 0}
+        with (args.job / "usage-history.jsonl").open("a") as history:
+            history.write(json.dumps(snapshot, ensure_ascii=False) + "\n")
+        receipt.update(status="WAITING_USAGE", last_usage=snapshot)
+        write_json(args.job / "status.json", receipt)
+        remaining = (deadline - datetime.now(UTC)).total_seconds()
+        if remaining <= 0:
+            receipt.update(status="WAIT_EXPIRED_NO_MODEL_CALL", finished=now())
+            write_json(args.job / "status.json", receipt)
+            return
+        if snapshot["resume_allowed"]:
+            break
+        time.sleep(min(args.poll_seconds, remaining))
+    command = resume_command(args)
+    env = {**os.environ, "PATH": str(args.cli.parent) + ":" + os.environ.get("PATH", "")}
+    with (args.job / "task.md").open("rb") as prompt, \
+            (args.job / "codex-events.jsonl").open("wb") as log, \
+            (args.job / "codex-stderr.log").open("wb") as errors:
+        # Persist the one permitted launch attempt before creating the child.
+        # A crash in either step must never permit an automatic second launch.
+        receipt.update(status="STARTING_WORKER", model_resume_attempts=1, worker_boot_id=boot_id())
+        write_json(args.job / "status.json", receipt)
+        process = subprocess.Popen(command, cwd=args.repo, env=env,
+            stdin=prompt, stdout=log, stderr=errors)
+        receipt.update(status="WORKER_RUNNING", model_resume_attempts=1,
+                       worker_started=now(), process_pid=process.pid)
+        write_json(args.job / "status.json", receipt)
+        result = process.wait()
+    receipt.update(status="WORKER_EXITED", exit_code=result, finished=now(),
+                   dataset_completion_proven=False)
+    write_json(args.job / "status.json", receipt)
+
+
 def run(args):
     if os.geteuid() != 1000 or Path.home() != Path("/home/ubuntu"):
         raise ValueError("Expected the authorized ubuntu VM user and its actual home")
@@ -178,51 +279,17 @@ def run(args):
         raise ValueError("Polling must be bounded; minimum interval is one minute")
     if not 60 <= args.run_seconds <= 7200:
         raise ValueError("Worker run must be bounded to at most two hours")
-    task_bytes = args.task.read_bytes()
-    args.job.mkdir(parents=True, exist_ok=False)
-    (args.job / "task.md").write_bytes(task_bytes)
-    receipt = {
-        "started": now(), "thread_id": args.thread, "repository": str(args.repo),
-        "task_sha256": hashlib.sha256(task_bytes).hexdigest(),
-        "guard_script_sha256": hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),
-        "wait_cap_seconds": args.wait_seconds, "poll_seconds": args.poll_seconds,
-        "run_cap_seconds": args.run_seconds, "maximum_resume_attempts": 1,
-        "reasoning_effort": "high", "subagents": "inherited from checkpoint",
-        "training_ready": False,
-    }
-    deadline = time.monotonic() + args.wait_seconds
-    while True:
+    recovering = args.job.exists()
+    if recovering and not args.recover_wait:
+        raise ValueError("Job already exists; recovery must be explicit")
+    args.job.mkdir(parents=True, exist_ok=args.recover_wait)
+    with (args.job / "guard.lock").open("a") as lock:
         try:
-            snapshot = probe(args.cli, args.repo)
-        except OSError:
-            snapshot = {"checked_at": now(), "resume_allowed": False,
-                "probe_errors": [{"kind": "PROCESS_UNAVAILABLE"}], "model_calls": 0}
-        with (args.job / "usage-history.jsonl").open("a") as history:
-            history.write(json.dumps(snapshot, ensure_ascii=False) + "\n")
-        receipt.update(status="WAITING_USAGE", last_usage=snapshot)
-        write_json(args.job / "status.json", receipt)
-        if snapshot["resume_allowed"]:
-            break
-        remaining = deadline - time.monotonic()
-        if remaining <= 0:
-            receipt.update(status="WAIT_EXPIRED_NO_MODEL_CALL", finished=now())
-            write_json(args.job / "status.json", receipt)
+            fcntl.flock(lock.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            print("Waiting guard already has a live lock owner; no new model attempt")
             return
-        time.sleep(min(args.poll_seconds, remaining))
-    command = resume_command(args)
-    env = {**os.environ, "PATH": str(args.cli.parent) + ":" + os.environ.get("PATH", "")}
-    with (args.job / "task.md").open("rb") as prompt, \
-            (args.job / "codex-events.jsonl").open("wb") as log, \
-            (args.job / "codex-stderr.log").open("wb") as errors:
-        process = subprocess.Popen(command, cwd=args.repo, env=env,
-            stdin=prompt, stdout=log, stderr=errors)
-        receipt.update(status="WORKER_RUNNING", model_resume_attempts=1,
-                       worker_started=now(), process_pid=process.pid)
-        write_json(args.job / "status.json", receipt)
-        result = process.wait()
-    receipt.update(status="WORKER_EXITED", exit_code=result, finished=now(),
-                   dataset_completion_proven=False)
-    write_json(args.job / "status.json", receipt)
+        run_locked(args, recovering)
 
 
 def main():
@@ -236,6 +303,8 @@ def main():
     parser.add_argument("--poll-seconds", type=int, default=300)
     parser.add_argument("--wait-seconds", type=int, default=21600)
     parser.add_argument("--run-seconds", type=int, default=5400)
+    parser.add_argument("--recover-wait", action="store_true",
+        help="Recover only an unspent waiting job; never repeat a recorded model launch")
     run(parser.parse_args())
 
 

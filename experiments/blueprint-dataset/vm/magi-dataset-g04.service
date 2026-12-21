@@ -1,0 +1,24 @@
+[Unit]
+Description=MAGI G04 bounded dataset worker waiting for ordinary usage
+Wants=network-online.target
+After=network-online.target
+StartLimitIntervalSec=300
+StartLimitBurst=3
+
+[Service]
+Type=exec
+User=ubuntu
+Group=ubuntu
+WorkingDirectory=/home/ubuntu/magi-dataset-expansion
+UMask=0077
+Environment=PYTHONUNBUFFERED=1
+ExecStartPre=/home/ubuntu/magi-dataset-tools/python-v1/bin/python /home/ubuntu/magi-dataset-expansion/experiments/blueprint-dataset/provision_vm_native.py
+ExecStart=/home/ubuntu/magi-dataset-tools/python-v1/bin/python /home/ubuntu/magi-dataset-expansion/experiments/blueprint-dataset/codex_usage_guard.py --repo /home/ubuntu/magi-dataset-expansion --job /home/ubuntu/magi-dataset-artifacts/usage-guard-20261221-g04 --task /home/ubuntu/magi-dataset-expansion/docs/data/dataset-g04-final-review-task.md --thread 01a293cf-94d3-7150-abd7-c030b413b921 --poll-seconds 300 --wait-seconds 21600 --run-seconds 5400 --recover-wait
+Restart=on-failure
+RestartSec=30
+RuntimeMaxSec=27300
+StandardOutput=append:/home/ubuntu/magi-dataset-artifacts/usage-guard-20261221-g04.service.log
+StandardError=append:/home/ubuntu/magi-dataset-artifacts/usage-guard-20261221-g04.service.log
+
+[Install]
+WantedBy=multi-user.target

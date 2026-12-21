@@ -26,10 +26,16 @@ def load(stage, name, pin):
     return rows
 
 
-def submit(stage, name, pin, reviewer, notes):
+def submit(stage, name, pin, reviewer, notes, *, model_label=None, runtime_context=None):
     """notes keyed by ID. Each value has grounding, alignment, state, views, issues.
     views maps all three task names to [decision,reason]. No generated approvals.
     """
+    if model_label is not None:
+        assert isinstance(model_label, str) and model_label.strip()
+    if runtime_context is not None:
+        assert isinstance(runtime_context, dict)
+        assert all(isinstance(runtime_context.get(key), str) and runtime_context[key].strip()
+            for key in ("context_id", "source"))
     rows = load(stage, name, pin)
     assert set(notes) == {r["id"] for r in rows}
     seeds = {s["id"]: s for s in lines(BANK / "seeds.jsonl")}
@@ -83,7 +89,7 @@ def submit(stage, name, pin, reviewer, notes):
                 review_run="expand-20261220-d01",
                 review_context=stage + "/" + name + "/" + reviewer,
                 human_review=False,
-                model="Codex session default, high reasoning",
+                model=model_label if model_label is not None else "Codex session default, high reasoning",
                 reviewed_at=datetime.now(timezone.utc).isoformat(),
                 verdict=verdict,
                 issues=n["issues"],
@@ -104,6 +110,8 @@ def submit(stage, name, pin, reviewer, notes):
                 ],
             )
         )
+        if runtime_context is not None:
+            result[-1]["reviewer_runtime"] = dict(runtime_context)
     write_lines(WORK / "decisions" / stage / (name + ".jsonl"), result)
 
 
@@ -112,7 +120,7 @@ def submit(stage, name, pin, reviewer, notes):
 SEMANTIC = "G01 G02 G03 G04 G05 G06 I03 I07 I08 C01 C02 C03 C05".split()
 
 
-def submit_final(stage, name, pin, reviewer, notes):
+def submit_final(stage, name, pin, reviewer, notes, *, model_label=None, runtime_context=None):
     """Provide normal notes plus semantic={check_id:[status,reason]} on every ID."""
     rows = load(stage, name, pin)
     details = []
@@ -145,5 +153,5 @@ def submit_final(stage, name, pin, reviewer, notes):
                 semantic=checks,
             )
         )
-    submit(stage, name, pin, reviewer, notes)
+    submit(stage, name, pin, reviewer, notes, model_label=model_label, runtime_context=runtime_context)
     write_lines(WORK / "decisions" / stage / (name + ".semantic.jsonl"), details)
