@@ -1,6 +1,6 @@
 """Chat Completions transport for DeepSeek and compatible model endpoints."""
 
-from ..tracing import observe, current_update
+from ..tracing import observe, record_model_usage
 
 import json
 import urllib.request
@@ -47,7 +47,14 @@ class OpenAICompatible:
         )
         result = post_json(request, timeout=self.timeout)
         usage = result.get("usage", {})
-        current_update(usage_details={key: value for key, value in {"input": usage.get("prompt_tokens"), "output": usage.get("completion_tokens")}.items() if type(value) is int})
+        if not isinstance(usage, dict):
+            usage = {}
+        record_model_usage(
+            input_tokens=usage.get("prompt_tokens"),
+            output_tokens=usage.get("completion_tokens"),
+            cache_read_tokens=usage.get("prompt_cache_hit_tokens"),
+            cache_miss_tokens=usage.get("prompt_cache_miss_tokens"),
+        )
         try:
             choice = result["choices"][0]
             if choice.get("finish_reason") != "stop":

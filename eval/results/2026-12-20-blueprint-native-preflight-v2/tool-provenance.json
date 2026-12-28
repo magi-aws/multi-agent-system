@@ -1,0 +1,8 @@
+{
+  "terraform_version": "1.17.2",
+  "archive_url": "https://releases.hashicorp.com/terraform/1.17.2/terraform_1.17.2_linux_amd64.zip",
+  "archive_sha256": "e6f16b2f0b137ee5729caa8c4e79a3bae4ee261acd198a1fcfa8584a6296605b",
+  "checksum_source": "https://releases.hashicorp.com/terraform/1.17.2/terraform_1.17.2_SHA256SUMS",
+  "verification": "SHA256 over official HTTPS download; no independent signature verification",
+  "cfn_lint_version": "1.64.0"
+}

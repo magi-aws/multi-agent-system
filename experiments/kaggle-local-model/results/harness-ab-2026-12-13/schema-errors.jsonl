@@ -1,0 +1,18 @@
+{"shard": "shard-00", "case_id": "MAGI-000126", "mode": "full", "stage": "REQUIREMENTS", "call": 4, "code": "MODEL_OUTPUT_INVALID", "message": "Requirement Agent trả dữ liệu khác schema."}
+{"shard": "shard-00", "case_id": "MAGI-000126", "mode": "full", "stage": "REQUIREMENTS", "call": 5, "code": "MODEL_OUTPUT_INVALID", "message": "Requirement Agent trả dữ liệu khác schema."}
+{"shard": "shard-00", "case_id": "MAGI-000411", "mode": "full", "stage": "REQUIREMENTS", "call": 12, "code": "MODEL_OUTPUT_INVALID", "message": "Requirement Agent trả dữ liệu khác schema."}
+{"shard": "shard-00", "case_id": "MAGI-000411", "mode": "full", "stage": "REQUIREMENTS", "call": 13, "code": "MODEL_OUTPUT_INVALID", "message": "Requirement Agent trả dữ liệu khác schema."}
+{"shard": "shard-00", "case_id": "MAGI-000613", "mode": "full", "stage": "REQUIREMENTS", "call": 15, "code": "MODEL_OUTPUT_INVALID", "message": "Question wording must contain only prompt and reason."}
+{"shard": "shard-00", "case_id": "MAGI-000613", "mode": "full", "stage": "REQUIREMENTS", "call": 16, "code": "MODEL_OUTPUT_INVALID", "message": "Question wording must contain only prompt and reason."}
+{"shard": "shard-00", "case_id": "MAGI-000800", "mode": "full", "stage": "REQUIREMENTS", "call": 21, "code": "MODEL_OUTPUT_INVALID", "message": "Requirement Agent trả dữ liệu khác schema."}
+{"shard": "shard-00", "case_id": "MAGI-000951", "mode": "full", "stage": "REQUIREMENTS", "call": 30, "code": "MODEL_OUTPUT_INVALID", "message": "Requirement Agent trả dữ liệu khác schema."}
+{"shard": "shard-00", "case_id": "MAGI-000951", "mode": "full", "stage": "REQUIREMENTS", "call": 31, "code": "MODEL_OUTPUT_INVALID", "message": "Requirement Agent trả dữ liệu khác schema."}
+{"shard": "shard-00", "case_id": "MAGI-000976", "mode": "full", "stage": "REQUIREMENTS", "call": 32, "code": "MODEL_OUTPUT_INVALID", "message": "Requirement Agent trả dữ liệu khác schema."}
+{"shard": "shard-00", "case_id": "MAGI-000976", "mode": "full", "stage": "REQUIREMENTS", "call": 33, "code": "MODEL_OUTPUT_INVALID", "message": "Requirement Agent trả dữ liệu khác schema."}
+{"shard": "shard-01", "case_id": "MAGI-000521", "mode": "full", "stage": "REQUIREMENTS", "call": 13, "code": "MODEL_OUTPUT_INVALID", "message": "Requirement Agent trả dữ liệu khác schema."}
+{"shard": "shard-01", "case_id": "MAGI-000521", "mode": "full", "stage": "REQUIREMENTS", "call": 14, "code": "MODEL_OUTPUT_INVALID", "message": "Requirement Agent trả dữ liệu khác schema."}
+{"shard": "shard-01", "case_id": "MAGI-000773", "mode": "full", "stage": "REQUIREMENTS", "call": 24, "code": "MODEL_OUTPUT_INVALID", "message": "Requirement Agent trả dữ liệu khác schema."}
+{"shard": "shard-01", "case_id": "MAGI-000773", "mode": "full", "stage": "REQUIREMENTS", "call": 25, "code": "MODEL_OUTPUT_INVALID", "message": "Requirement Agent trả dữ liệu khác schema."}
+{"shard": "shard-01", "case_id": "MAGI-000855", "mode": "full", "stage": "REQUIREMENTS", "call": 28, "code": "MODEL_OUTPUT_INVALID", "message": "Question wording must contain only prompt and reason."}
+{"shard": "shard-01", "case_id": "MAGI-000930", "mode": "full", "stage": "REQUIREMENTS", "call": 30, "code": "MODEL_OUTPUT_INVALID", "message": "Requirement Agent trả dữ liệu khác schema."}
+{"shard": "shard-01", "case_id": "MAGI-000930", "mode": "full", "stage": "REQUIREMENTS", "call": 31, "code": "MODEL_OUTPUT_INVALID", "message": "Requirement Agent trả dữ liệu khác schema."}

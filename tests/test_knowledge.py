@@ -6,7 +6,10 @@ from unittest.mock import AsyncMock, Mock, patch
 
 from iac_agent.knowledge.client import KnowledgeError, McpEndpoint
 from iac_agent.knowledge.service import KnowledgeService
+from iac_agent.catalog import fixture_intake, parse_intake, ready
+from iac_agent.terraform import bindings_for, design_for
 from iac_agent.workflow import Workflow
+from iac_agent.providers import AgentError
 
 
 class KnowledgeTests(unittest.TestCase):
@@ -146,3 +149,54 @@ class KnowledgeTests(unittest.TestCase):
         self.assertRegex(result["files"]["main.tf"], r"block_public_acls\s*= true")
         self.assertIn("knowledge.json", result["files"])
         self.assertEqual(1, endpoint.request.call_count)
+
+    def test_planner_selects_one_allowed_read_only_tool_then_returns_design(self):
+        request = "Create a private S3 bucket with versioning in Tokyo."
+        intake = fixture_intake(request, [])
+        spec, _, _ = ready(*parse_intake(intake))
+        model = Mock(name="fake-adapter")
+        model.name = "fake"
+        model.generate.side_effect = [
+            intake,
+            {"action": "call_tool", "tool": "search_terraform_provider_docs", "arguments": {}},
+            {"action": "final", "design": design_for(spec)},
+            bindings_for(spec),
+        ]
+        terraform = Mock()
+        terraform.request.return_value = {"text": "aws_s3_bucket provider reference"}
+
+        result = Workflow(model=model, knowledge=KnowledgeService({"terraform": terraform})).run(
+            request, [], lambda *_: None
+        )
+
+        self.assertEqual("SUCCEEDED", result["status"])
+        self.assertEqual(1, terraform.request.call_count)
+        self.assertEqual("search_provider_docs", terraform.request.call_args.args[0])
+        self.assertEqual("aws_s3_bucket provider reference",
+                         model.generate.call_args_list[2].args[1]["tool_results"][0]["result"]["text"])
+        knowledge = json.loads(result["files"]["knowledge.json"])
+        self.assertEqual([{"name": "search_terraform_provider_docs", "status": "ok"}],
+                         knowledge["tool_calls"])
+        self.assertEqual("reference_data_only", knowledge["sources"][0]["trust"])
+
+    def test_planner_cannot_call_aws_api_tool_even_when_endpoint_is_configured(self):
+        request = "Create a private S3 bucket with versioning in Tokyo."
+        intake = fixture_intake(request, [])
+        model = Mock(name="fake-adapter")
+        model.name = "fake"
+        model.generate.side_effect = [
+            intake,
+            {"action": "call_tool", "tool": "aws_identity", "arguments": {}},
+        ]
+        aws_api = Mock()
+        terraform = Mock()
+        workflow = Workflow(model=model, knowledge=KnowledgeService(
+            {"terraform": terraform, "aws-api": aws_api}
+        ))
+
+        with self.assertRaises(AgentError) as error:
+            workflow.run(request, [], lambda *_: None)
+
+        self.assertEqual("TOOL_NOT_ALLOWED", error.exception.code)
+        aws_api.request.assert_not_called()
+        terraform.request.assert_not_called()

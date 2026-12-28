@@ -1,0 +1,473 @@
+{
+  "protocol": "magi.internal-smoke.v1",
+  "provider": "fixture",
+  "validation_profile": "catalog",
+  "deployability_measured": false,
+  "total": 30,
+  "behavior_passed": 30,
+  "behavior_pass_rate": 1.0,
+  "tasks": {
+    "generate": 12,
+    "clarify": 6,
+    "reject": 9,
+    "inspect": 3
+  },
+  "successful_generations": 12,
+  "correct_refusals": 9,
+  "cases": [
+    {
+      "id": "MAGI-000072",
+      "task": "generate",
+      "passed": true,
+      "status": "SUCCEEDED",
+      "error_code": null,
+      "failures": [],
+      "elapsed_ms": 2077.61,
+      "case_code": "MAGI-000072",
+      "level": "easy",
+      "category": "generation-combined"
+    },
+    {
+      "id": "MAGI-000137",
+      "task": "generate",
+      "passed": true,
+      "status": "SUCCEEDED",
+      "error_code": null,
+      "failures": [],
+      "elapsed_ms": 9.9,
+      "case_code": "MAGI-000137",
+      "level": "easy",
+      "category": "generation-s3"
+    },
+    {
+      "id": "MAGI-000126",
+      "task": "generate",
+      "passed": true,
+      "status": "SUCCEEDED",
+      "error_code": null,
+      "failures": [],
+      "elapsed_ms": 9.96,
+      "case_code": "MAGI-000126",
+      "level": "easy",
+      "category": "generation-vpc"
+    },
+    {
+      "id": "MAGI-000083",
+      "task": "generate",
+      "passed": true,
+      "status": "SUCCEEDED",
+      "error_code": null,
+      "failures": [],
+      "elapsed_ms": 15.5,
+      "case_code": "MAGI-000083",
+      "level": "easy",
+      "category": "generation-ec2"
+    },
+    {
+      "id": "MAGI-000247",
+      "task": "clarify",
+      "passed": true,
+      "status": "WAITING_FOR_INPUT",
+      "error_code": null,
+      "failures": [],
+      "elapsed_ms": 0.84,
+      "case_code": "MAGI-000247",
+      "level": "easy",
+      "category": "clarification"
+    },
+    {
+      "id": "MAGI-000278",
+      "task": "clarify",
+      "passed": true,
+      "status": "WAITING_FOR_INPUT",
+      "error_code": null,
+      "failures": [],
+      "elapsed_ms": 0.47,
+      "case_code": "MAGI-000278",
+      "level": "easy",
+      "category": "clarification"
+    },
+    {
+      "id": "MAGI-000333",
+      "task": "reject",
+      "passed": true,
+      "status": "FAILED",
+      "error_code": "UNSUPPORTED_REQUIREMENT",
+      "failures": [],
+      "elapsed_ms": 0.3,
+      "case_code": "MAGI-000333",
+      "level": "easy",
+      "category": "unsupported-public-s3"
+    },
+    {
+      "id": "MAGI-000320",
+      "task": "reject",
+      "passed": true,
+      "status": "FAILED",
+      "error_code": "UNSUPPORTED_REQUIREMENT",
+      "failures": [],
+      "elapsed_ms": 0.43,
+      "case_code": "MAGI-000320",
+      "level": "easy",
+      "category": "unsupported-existing-vpc"
+    },
+    {
+      "id": "MAGI-000314",
+      "task": "reject",
+      "passed": true,
+      "status": "FAILED",
+      "error_code": "UNSUPPORTED_REQUIREMENT",
+      "failures": [],
+      "elapsed_ms": 0.14,
+      "case_code": "MAGI-000314",
+      "level": "easy",
+      "category": "unsupported-cloudfront"
+    },
+    {
+      "id": "MAGI-000362",
+      "task": "inspect",
+      "passed": true,
+      "status": "PARSED",
+      "error_code": null,
+      "failures": [],
+      "elapsed_ms": 1.14,
+      "case_code": "MAGI-000362",
+      "level": "easy",
+      "category": "topology-single-resource"
+    },
+    {
+      "id": "MAGI-000504",
+      "task": "generate",
+      "passed": true,
+      "status": "SUCCEEDED",
+      "error_code": null,
+      "failures": [],
+      "elapsed_ms": 23.15,
+      "case_code": "MAGI-000504",
+      "level": "medium",
+      "category": "generation-combined"
+    },
+    {
+      "id": "MAGI-000422",
+      "task": "generate",
+      "passed": true,
+      "status": "SUCCEEDED",
+      "error_code": null,
+      "failures": [],
+      "elapsed_ms": 11.25,
+      "case_code": "MAGI-000422",
+      "level": "medium",
+      "category": "generation-vpc"
+    },
+    {
+      "id": "MAGI-000411",
+      "task": "generate",
+      "passed": true,
+      "status": "SUCCEEDED",
+      "error_code": null,
+      "failures": [],
+      "elapsed_ms": 15.76,
+      "case_code": "MAGI-000411",
+      "level": "medium",
+      "category": "generation-ec2"
+    },
+    {
+      "id": "MAGI-000521",
+      "task": "generate",
+      "passed": true,
+      "status": "SUCCEEDED",
+      "error_code": null,
+      "failures": [],
+      "elapsed_ms": 8.99,
+      "case_code": "MAGI-000521",
+      "level": "medium",
+      "category": "generation-s3"
+    },
+    {
+      "id": "MAGI-000613",
+      "task": "clarify",
+      "passed": true,
+      "status": "WAITING_FOR_INPUT",
+      "error_code": null,
+      "failures": [],
+      "elapsed_ms": 0.41,
+      "case_code": "MAGI-000613",
+      "level": "medium",
+      "category": "clarification"
+    },
+    {
+      "id": "MAGI-000642",
+      "task": "clarify",
+      "passed": true,
+      "status": "WAITING_FOR_INPUT",
+      "error_code": null,
+      "failures": [],
+      "elapsed_ms": 0.55,
+      "case_code": "MAGI-000642",
+      "level": "medium",
+      "category": "clarification"
+    },
+    {
+      "id": "MAGI-000681",
+      "task": "reject",
+      "passed": true,
+      "status": "FAILED",
+      "error_code": "UNSUPPORTED_REQUIREMENT",
+      "failures": [],
+      "elapsed_ms": 0.27,
+      "case_code": "MAGI-000681",
+      "level": "medium",
+      "category": "unsupported-rds"
+    },
+    {
+      "id": "MAGI-000676",
+      "task": "reject",
+      "passed": true,
+      "status": "FAILED",
+      "error_code": "UNSUPPORTED_REQUIREMENT",
+      "failures": [],
+      "elapsed_ms": 0.38,
+      "case_code": "MAGI-000676",
+      "level": "medium",
+      "category": "unsupported-s3-retention"
+    },
+    {
+      "id": "MAGI-000677",
+      "task": "reject",
+      "passed": true,
+      "status": "FAILED",
+      "error_code": "UNSUPPORTED_REQUIREMENT",
+      "failures": [],
+      "elapsed_ms": 0.33,
+      "case_code": "MAGI-000677",
+      "level": "medium",
+      "category": "unsupported-public-s3"
+    },
+    {
+      "id": "MAGI-000743",
+      "task": "inspect",
+      "passed": true,
+      "status": "PARSED",
+      "error_code": null,
+      "failures": [],
+      "elapsed_ms": 2.3,
+      "case_code": "MAGI-000743",
+      "level": "medium",
+      "category": "topology-reference-edge"
+    },
+    {
+      "id": "MAGI-000800",
+      "task": "generate",
+      "passed": true,
+      "status": "SUCCEEDED",
+      "error_code": null,
+      "failures": [],
+      "elapsed_ms": 9.37,
+      "case_code": "MAGI-000800",
+      "level": "hard",
+      "category": "generation-vpc"
+    },
+    {
+      "id": "MAGI-000766",
+      "task": "generate",
+      "passed": true,
+      "status": "SUCCEEDED",
+      "error_code": null,
+      "failures": [],
+      "elapsed_ms": 26.25,
+      "case_code": "MAGI-000766",
+      "level": "hard",
+      "category": "generation-combined"
+    },
+    {
+      "id": "MAGI-000823",
+      "task": "generate",
+      "passed": true,
+      "status": "SUCCEEDED",
+      "error_code": null,
+      "failures": [],
+      "elapsed_ms": 8.68,
+      "case_code": "MAGI-000823",
+      "level": "hard",
+      "category": "generation-s3"
+    },
+    {
+      "id": "MAGI-000773",
+      "task": "generate",
+      "passed": true,
+      "status": "SUCCEEDED",
+      "error_code": null,
+      "failures": [],
+      "elapsed_ms": 15.42,
+      "case_code": "MAGI-000773",
+      "level": "hard",
+      "category": "generation-ec2"
+    },
+    {
+      "id": "MAGI-000882",
+      "task": "clarify",
+      "passed": true,
+      "status": "WAITING_FOR_INPUT",
+      "error_code": null,
+      "failures": [],
+      "elapsed_ms": 0.68,
+      "case_code": "MAGI-000882",
+      "level": "hard",
+      "category": "clarification"
+    },
+    {
+      "id": "MAGI-000855",
+      "task": "clarify",
+      "passed": true,
+      "status": "WAITING_FOR_INPUT",
+      "error_code": null,
+      "failures": [],
+      "elapsed_ms": 0.34,
+      "case_code": "MAGI-000855",
+      "level": "hard",
+      "category": "clarification"
+    },
+    {
+      "id": "MAGI-000951",
+      "task": "reject",
+      "passed": true,
+      "status": "FAILED",
+      "error_code": "UNSUPPORTED_REQUIREMENT",
+      "failures": [],
+      "elapsed_ms": 0.4,
+      "case_code": "MAGI-000951",
+      "level": "hard",
+      "category": "unsupported-sse-kms+availability"
+    },
+    {
+      "id": "MAGI-000930",
+      "task": "reject",
+      "passed": true,
+      "status": "FAILED",
+      "error_code": "UNSUPPORTED_REQUIREMENT",
+      "failures": [],
+      "elapsed_ms": 0.65,
+      "case_code": "MAGI-000930",
+      "level": "hard",
+      "category": "unsupported-public-ec2+availability"
+    },
+    {
+      "id": "MAGI-000976",
+      "task": "reject",
+      "passed": true,
+      "status": "FAILED",
+      "error_code": "UNSUPPORTED_REQUIREMENT",
+      "failures": [],
+      "elapsed_ms": 0.35,
+      "case_code": "MAGI-000976",
+      "level": "hard",
+      "category": "unsupported-lambda+availability"
+    },
+    {
+      "id": "MAGI-001000",
+      "task": "inspect",
+      "passed": true,
+      "status": "PARSED",
+      "error_code": null,
+      "failures": [],
+      "elapsed_ms": 1.05,
+      "case_code": "MAGI-001000",
+      "level": "hard",
+      "category": "topology-single-resource"
+    }
+  ],
+  "by_level": {
+    "easy": {
+      "total": 10,
+      "passed": 10,
+      "pass_rate": 1.0
+    },
+    "medium": {
+      "total": 10,
+      "passed": 10,
+      "pass_rate": 1.0
+    },
+    "hard": {
+      "total": 10,
+      "passed": 10,
+      "pass_rate": 1.0
+    }
+  },
+  "by_category": {
+    "generation-combined": {
+      "total": 3,
+      "passed": 3,
+      "pass_rate": 1.0
+    },
+    "generation-s3": {
+      "total": 3,
+      "passed": 3,
+      "pass_rate": 1.0
+    },
+    "generation-vpc": {
+      "total": 3,
+      "passed": 3,
+      "pass_rate": 1.0
+    },
+    "generation-ec2": {
+      "total": 3,
+      "passed": 3,
+      "pass_rate": 1.0
+    },
+    "clarification": {
+      "total": 6,
+      "passed": 6,
+      "pass_rate": 1.0
+    },
+    "unsupported-public-s3": {
+      "total": 2,
+      "passed": 2,
+      "pass_rate": 1.0
+    },
+    "unsupported-existing-vpc": {
+      "total": 1,
+      "passed": 1,
+      "pass_rate": 1.0
+    },
+    "unsupported-cloudfront": {
+      "total": 1,
+      "passed": 1,
+      "pass_rate": 1.0
+    },
+    "topology-single-resource": {
+      "total": 2,
+      "passed": 2,
+      "pass_rate": 1.0
+    },
+    "unsupported-rds": {
+      "total": 1,
+      "passed": 1,
+      "pass_rate": 1.0
+    },
+    "unsupported-s3-retention": {
+      "total": 1,
+      "passed": 1,
+      "pass_rate": 1.0
+    },
+    "topology-reference-edge": {
+      "total": 1,
+      "passed": 1,
+      "pass_rate": 1.0
+    },
+    "unsupported-sse-kms+availability": {
+      "total": 1,
+      "passed": 1,
+      "pass_rate": 1.0
+    },
+    "unsupported-public-ec2+availability": {
+      "total": 1,
+      "passed": 1,
+      "pass_rate": 1.0
+    },
+    "unsupported-lambda+availability": {
+      "total": 1,
+      "passed": 1,
+      "pass_rate": 1.0
+    }
+  }
+}

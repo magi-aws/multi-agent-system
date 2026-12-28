@@ -1,0 +1,31 @@
+{
+  "scope": "user_requested_development_preview",
+  "complete": true,
+  "models": 3,
+  "variants": [
+    "instruction_schema",
+    "instruction_schema_fewshot"
+  ],
+  "tasks": [
+    "requirements_to_blueprint",
+    "requirements_to_code",
+    "blueprint_to_code",
+    "pipeline_to_code"
+  ],
+  "examples_excluded_from_scoring": [
+    "0001",
+    "0002"
+  ],
+  "cases_per_configuration": 6,
+  "maximum_scored_rows": 144,
+  "main_task_weights": {
+    "requirements_to_blueprint": 0.3333333333333333,
+    "requirements_to_code": 0.3333333333333333,
+    "blueprint_to_code": 0.3333333333333333
+  },
+  "selection_allowed": false,
+  "training_started": false,
+  "formal_benchmark_complete": false,
+  "deployment_checks": "NOT_RUN",
+  "notes": "Small development preview with VPC/S3 only, not final model selection. Code coverage checks explicit resource properties and authorized parameters under the declared self-contained provider profile; arbitrary equivalent programs are not fully resolved. Native checks are static, not AWS deployment. Pipeline rows use the actual predicted blueprint, never gold replacement. Generation time excludes validator time; pipeline cost includes intake where applicable."
+}

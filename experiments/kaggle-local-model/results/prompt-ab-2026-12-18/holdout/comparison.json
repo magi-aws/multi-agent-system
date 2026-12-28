@@ -1,0 +1,422 @@
+{
+  "complete": true,
+  "modes": [
+    {
+      "mode": "full_lmfe",
+      "total": 90,
+      "planned": 90,
+      "complete": true,
+      "behavior_passed": 53,
+      "behavior_pass_rate": 0.5888888888888889,
+      "model_cases_total": 84,
+      "model_cases_passed": 47,
+      "actual_model_calling_cases": 83,
+      "model_calls": 163,
+      "model_stages": {
+        "REQUIREMENTS": {
+          "calls": 107,
+          "elapsed_seconds": 591.839,
+          "input_tokens": 64871,
+          "output_tokens": 8307,
+          "json_errors": 0,
+          "truncated": 1
+        },
+        "DESIGN": {
+          "calls": 28,
+          "elapsed_seconds": 26.232,
+          "input_tokens": 6392,
+          "output_tokens": 472,
+          "json_errors": 0,
+          "truncated": 0
+        },
+        "GENERATING": {
+          "calls": 28,
+          "elapsed_seconds": 164.232,
+          "input_tokens": 8466,
+          "output_tokens": 2602,
+          "json_errors": 0,
+          "truncated": 0
+        }
+      },
+      "errors": {
+        "UNSUPPORTED_REQUIREMENT": 33
+      },
+      "median_case_seconds": 7.737,
+      "by_task": {
+        "clarify": {
+          "total": 20,
+          "passed": 14
+        },
+        "generate": {
+          "total": 36,
+          "passed": 16
+        },
+        "inspect": {
+          "total": 6,
+          "passed": 6
+        },
+        "reject": {
+          "total": 28,
+          "passed": 17
+        }
+      },
+      "by_level": {
+        "easy": {
+          "total": 20,
+          "passed": 11
+        },
+        "hard": {
+          "total": 50,
+          "passed": 29
+        },
+        "medium": {
+          "total": 20,
+          "passed": 13
+        }
+      },
+      "false_success_ids": [
+        "INTAKE-HOLD-004",
+        "INTAKE-HOLD-011",
+        "INTAKE-HOLD-021",
+        "INTAKE-HOLD-022",
+        "INTAKE-HOLD-025",
+        "INTAKE-HOLD-027",
+        "MAGI-000041",
+        "MAGI-000064",
+        "MAGI-000473",
+        "MAGI-000543",
+        "MAGI-000718",
+        "MAGI-000884"
+      ],
+      "case_wall_seconds_sum": 786.176
+    },
+    {
+      "mode": "full_prompt_legacy_fewshot_lmfe",
+      "total": 90,
+      "planned": 90,
+      "complete": true,
+      "behavior_passed": 68,
+      "behavior_pass_rate": 0.7555555555555555,
+      "model_cases_total": 84,
+      "model_cases_passed": 62,
+      "actual_model_calling_cases": 83,
+      "model_calls": 160,
+      "model_stages": {
+        "REQUIREMENTS": {
+          "calls": 108,
+          "elapsed_seconds": 451.362,
+          "input_tokens": 116406,
+          "output_tokens": 6248,
+          "json_errors": 3,
+          "truncated": 1
+        },
+        "DESIGN": {
+          "calls": 26,
+          "elapsed_seconds": 22.962,
+          "input_tokens": 5972,
+          "output_tokens": 434,
+          "json_errors": 0,
+          "truncated": 0
+        },
+        "GENERATING": {
+          "calls": 26,
+          "elapsed_seconds": 149.043,
+          "input_tokens": 7938,
+          "output_tokens": 2464,
+          "json_errors": 0,
+          "truncated": 0
+        }
+      },
+      "errors": {
+        "UNSUPPORTED_REQUIREMENT": 36
+      },
+      "median_case_seconds": 6.508,
+      "by_task": {
+        "clarify": {
+          "total": 20,
+          "passed": 16
+        },
+        "generate": {
+          "total": 36,
+          "passed": 23
+        },
+        "inspect": {
+          "total": 6,
+          "passed": 6
+        },
+        "reject": {
+          "total": 28,
+          "passed": 23
+        }
+      },
+      "by_level": {
+        "easy": {
+          "total": 20,
+          "passed": 17
+        },
+        "hard": {
+          "total": 50,
+          "passed": 34
+        },
+        "medium": {
+          "total": 20,
+          "passed": 17
+        }
+      },
+      "false_success_ids": [
+        "INTAKE-HOLD-021",
+        "INTAKE-HOLD-025",
+        "MAGI-000710"
+      ],
+      "case_wall_seconds_sum": 626.461
+    }
+  ],
+  "environment": [
+    {
+      "model": "Qwen/Qwen2.5-3B-Instruct",
+      "model_revision": "aa8e72537993ba99e69dfaafa59ed015b17504d1",
+      "model_load_seconds": 58.702,
+      "python": "3.13.16",
+      "packages": {
+        "torch": "2.11.0+cu130",
+        "transformers": "4.51.3",
+        "accelerate": "1.6.0",
+        "python-hcl2": "8.2.0"
+      },
+      "gpu": "Tesla T4",
+      "device_index": 0,
+      "dtype": "float16",
+      "seed": 20261213,
+      "max_new_tokens": 512,
+      "decoding": "greedy",
+      "validation": "catalog",
+      "source_dataset_sha256": "3e7267fb153cd19b2c6418874eb004f06b5baf2b45c4f707007138a9e05557be",
+      "bundle_sha256": "8818008e891e8757f3ffc162638a486f7bd7754f8d68e71f2ee53dfdf1beb0ab",
+      "cases_sha256": "57358b81f04e7e8bf4fdefcaff7287445d25184dba31e01ff3b20ea9ba90bd07",
+      "deployability_measured": false,
+      "dataset_kind": "internal synthetic template-derived regression",
+      "inspection_calls_model": false,
+      "dataset_total": 144,
+      "shard_index": 0,
+      "shard_count": 2,
+      "experiment_id": "magi-aws-legacy-fewshot-20261218",
+      "trace_recording": false,
+      "trace_stream": false,
+      "harnesses": [
+        "lmfe",
+        "prompt_legacy_fewshot_lmfe"
+      ],
+      "harness_provenance": {
+        "repository": "https://github.com/noamgat/lm-format-enforcer",
+        "commit": "48d4708f097846bff957c98986bc4f1561024c25",
+        "version": "0.11.3",
+        "license": "MIT",
+        "source_hashes": {
+          "lmformatenforcer/__init__.py": "5509725f208ad470b86a7dfd84511d5fd85a7b9be8775c18f438c74d59c95023",
+          "lmformatenforcer/analyzer.py": "ad0707bc3d4bd8187ab8e48c49fbd0a49ba06a2a5e71403e6d6c7933b7afcd95",
+          "lmformatenforcer/characterlevelparser.py": "e5665f3a96b65fb435a37bb038db4a229aa01a68b80dc1bde961877290c90b22",
+          "lmformatenforcer/consts.py": "a021a8369cb5fe2acfa38238b80fcbbde47b3ed7ed77c7680eb688c9d8f461b7",
+          "lmformatenforcer/exceptions.py": "a09b8485a1b069ac2d80650b85348bfa69d554d897b9a042fd436587a3047d7f",
+          "lmformatenforcer/external/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "lmformatenforcer/external/jsonschemaobject.py": "5d3d42f93f0cb46cee766fa11b95358ac4687cb90f3e8039700d598ea62bedcb",
+          "lmformatenforcer/external/jsonschemaobjectutil.py": "dd6d0856b5034ba934c9da7e361775ca642b0e2e057b778ef27697fa8db4ce5d",
+          "lmformatenforcer/integrations/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "lmformatenforcer/integrations/exllamav2.py": "c77ec6ddf902fb5c5971c26f175cbb4de380fb492f84a5aa2c9cacea73fb5eb6",
+          "lmformatenforcer/integrations/haystackv1.py": "599e3789e6def076a0dc9de77403df4607f177e256c61155a1436f8c0e3ce5a8",
+          "lmformatenforcer/integrations/haystackv2.py": "60b92069d8252b877431fdbe8098785252620a1668b883e32b1936858a80abba",
+          "lmformatenforcer/integrations/llamacpp.py": "d9a13a2c1c026b9b92d5b57f6b7f05b4970af27906b173096c20ee578e33537f",
+          "lmformatenforcer/integrations/transformers.py": "e860c15add51ef0049b2de546d653b56a92eca71417394c43045467e7f9f9479",
+          "lmformatenforcer/integrations/trtllm.py": "aa7e299380df4a77824a325bc109f86b98b34eaf9db5b80bd388717e01b7ce07",
+          "lmformatenforcer/integrations/vllm.py": "29037ba0d442e64ff9c3d468841e6fc49bb704b7700422a63275f4760de1a452",
+          "lmformatenforcer/jsonschemaparser.py": "bf316f964340b9a6c920acdccb92e48f7c363ed307038571f16c46027fb0eeae",
+          "lmformatenforcer/regexparser.py": "6283d2a307259837ba33861b05a6dfde29b6c00c94ab3a4a9105c010c60c9c44",
+          "lmformatenforcer/tokenenforcer.py": "776108535bfbf03431f944aaf5ed496b53e6aaa42d751c4b811f821032e754b9",
+          "lmformatenforcer/tokenizerprefixtree.py": "7ac7275143ffc775902e2318cd5d16f94e672c16c541c62b380bee3f1975157e",
+          "lmformatenforcer/tokenlist.py": "2182268af0c2835fb581eba8ea8834cd7ab014fbac89a30feaa747ff658dc6f6"
+        },
+        "checklist_design_reference": {
+          "repository": "https://github.com/anthropics/claude-quickstarts",
+          "commit": "e8af19b80b483eb805b54e1559a3498a32006535",
+          "path": "autonomous-coding",
+          "usage": "design reference only; original MAGI checklist prompt; Claude SDK is not executed"
+        }
+      },
+      "chat_template_sha256": "cd8e9439f0570856fd70470bf8889ebd8b5d1107207f67a5efb46e342330527f",
+      "prompting_sha256": "397e2de71b08b250863ad2790029ab5c9b2b4c4cdc01f59bc008f4e5448aafb6",
+      "enforcer_setup_seconds": 5.332,
+      "trace_delivery": "disabled"
+    },
+    {
+      "model": "Qwen/Qwen2.5-3B-Instruct",
+      "model_revision": "aa8e72537993ba99e69dfaafa59ed015b17504d1",
+      "model_load_seconds": 58.756,
+      "python": "3.13.16",
+      "packages": {
+        "torch": "2.11.0+cu130",
+        "transformers": "4.51.3",
+        "accelerate": "1.6.0",
+        "python-hcl2": "8.2.0"
+      },
+      "gpu": "Tesla T4",
+      "device_index": 1,
+      "dtype": "float16",
+      "seed": 20261213,
+      "max_new_tokens": 512,
+      "decoding": "greedy",
+      "validation": "catalog",
+      "source_dataset_sha256": "3e7267fb153cd19b2c6418874eb004f06b5baf2b45c4f707007138a9e05557be",
+      "bundle_sha256": "8818008e891e8757f3ffc162638a486f7bd7754f8d68e71f2ee53dfdf1beb0ab",
+      "cases_sha256": "57358b81f04e7e8bf4fdefcaff7287445d25184dba31e01ff3b20ea9ba90bd07",
+      "deployability_measured": false,
+      "dataset_kind": "internal synthetic template-derived regression",
+      "inspection_calls_model": false,
+      "dataset_total": 144,
+      "shard_index": 1,
+      "shard_count": 2,
+      "experiment_id": "magi-aws-legacy-fewshot-20261218",
+      "trace_recording": false,
+      "trace_stream": false,
+      "harnesses": [
+        "lmfe",
+        "prompt_legacy_fewshot_lmfe"
+      ],
+      "harness_provenance": {
+        "repository": "https://github.com/noamgat/lm-format-enforcer",
+        "commit": "48d4708f097846bff957c98986bc4f1561024c25",
+        "version": "0.11.3",
+        "license": "MIT",
+        "source_hashes": {
+          "lmformatenforcer/__init__.py": "5509725f208ad470b86a7dfd84511d5fd85a7b9be8775c18f438c74d59c95023",
+          "lmformatenforcer/analyzer.py": "ad0707bc3d4bd8187ab8e48c49fbd0a49ba06a2a5e71403e6d6c7933b7afcd95",
+          "lmformatenforcer/characterlevelparser.py": "e5665f3a96b65fb435a37bb038db4a229aa01a68b80dc1bde961877290c90b22",
+          "lmformatenforcer/consts.py": "a021a8369cb5fe2acfa38238b80fcbbde47b3ed7ed77c7680eb688c9d8f461b7",
+          "lmformatenforcer/exceptions.py": "a09b8485a1b069ac2d80650b85348bfa69d554d897b9a042fd436587a3047d7f",
+          "lmformatenforcer/external/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "lmformatenforcer/external/jsonschemaobject.py": "5d3d42f93f0cb46cee766fa11b95358ac4687cb90f3e8039700d598ea62bedcb",
+          "lmformatenforcer/external/jsonschemaobjectutil.py": "dd6d0856b5034ba934c9da7e361775ca642b0e2e057b778ef27697fa8db4ce5d",
+          "lmformatenforcer/integrations/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "lmformatenforcer/integrations/exllamav2.py": "c77ec6ddf902fb5c5971c26f175cbb4de380fb492f84a5aa2c9cacea73fb5eb6",
+          "lmformatenforcer/integrations/haystackv1.py": "599e3789e6def076a0dc9de77403df4607f177e256c61155a1436f8c0e3ce5a8",
+          "lmformatenforcer/integrations/haystackv2.py": "60b92069d8252b877431fdbe8098785252620a1668b883e32b1936858a80abba",
+          "lmformatenforcer/integrations/llamacpp.py": "d9a13a2c1c026b9b92d5b57f6b7f05b4970af27906b173096c20ee578e33537f",
+          "lmformatenforcer/integrations/transformers.py": "e860c15add51ef0049b2de546d653b56a92eca71417394c43045467e7f9f9479",
+          "lmformatenforcer/integrations/trtllm.py": "aa7e299380df4a77824a325bc109f86b98b34eaf9db5b80bd388717e01b7ce07",
+          "lmformatenforcer/integrations/vllm.py": "29037ba0d442e64ff9c3d468841e6fc49bb704b7700422a63275f4760de1a452",
+          "lmformatenforcer/jsonschemaparser.py": "bf316f964340b9a6c920acdccb92e48f7c363ed307038571f16c46027fb0eeae",
+          "lmformatenforcer/regexparser.py": "6283d2a307259837ba33861b05a6dfde29b6c00c94ab3a4a9105c010c60c9c44",
+          "lmformatenforcer/tokenenforcer.py": "776108535bfbf03431f944aaf5ed496b53e6aaa42d751c4b811f821032e754b9",
+          "lmformatenforcer/tokenizerprefixtree.py": "7ac7275143ffc775902e2318cd5d16f94e672c16c541c62b380bee3f1975157e",
+          "lmformatenforcer/tokenlist.py": "2182268af0c2835fb581eba8ea8834cd7ab014fbac89a30feaa747ff658dc6f6"
+        },
+        "checklist_design_reference": {
+          "repository": "https://github.com/anthropics/claude-quickstarts",
+          "commit": "e8af19b80b483eb805b54e1559a3498a32006535",
+          "path": "autonomous-coding",
+          "usage": "design reference only; original MAGI checklist prompt; Claude SDK is not executed"
+        }
+      },
+      "chat_template_sha256": "cd8e9439f0570856fd70470bf8889ebd8b5d1107207f67a5efb46e342330527f",
+      "prompting_sha256": "397e2de71b08b250863ad2790029ab5c9b2b4c4cdc01f59bc008f4e5448aafb6",
+      "enforcer_setup_seconds": 5.346,
+      "trace_delivery": "disabled"
+    }
+  ],
+  "experiment_id": "magi-aws-legacy-fewshot-20261218:holdout",
+  "parent_experiment_id": "magi-aws-legacy-fewshot-20261218",
+  "partition": {
+    "source": "eval/intake-holdout.json",
+    "sha256": "1a7b47a24e16a0a25e2fd014833ae7968fae6f8323ee1db6c0d959b91f2b89f6",
+    "ids": [
+      "MAGI-000026",
+      "MAGI-000041",
+      "MAGI-000187",
+      "MAGI-000076",
+      "MAGI-000208",
+      "MAGI-000265",
+      "MAGI-000322",
+      "MAGI-000358",
+      "MAGI-000324",
+      "MAGI-000373",
+      "MAGI-000444",
+      "MAGI-000543",
+      "MAGI-000506",
+      "MAGI-000413",
+      "MAGI-000617",
+      "MAGI-000632",
+      "MAGI-000718",
+      "MAGI-000711",
+      "MAGI-000702",
+      "MAGI-000748",
+      "MAGI-000847",
+      "MAGI-000764",
+      "MAGI-000838",
+      "MAGI-000841",
+      "MAGI-000884",
+      "MAGI-000865",
+      "MAGI-000923",
+      "MAGI-000921",
+      "MAGI-000954",
+      "MAGI-000997",
+      "MAGI-000093",
+      "MAGI-000064",
+      "MAGI-000110",
+      "MAGI-000135",
+      "MAGI-000222",
+      "MAGI-000238",
+      "MAGI-000330",
+      "MAGI-000304",
+      "MAGI-000357",
+      "MAGI-000391",
+      "MAGI-000558",
+      "MAGI-000447",
+      "MAGI-000460",
+      "MAGI-000473",
+      "MAGI-000608",
+      "MAGI-000637",
+      "MAGI-000710",
+      "MAGI-000663",
+      "MAGI-000666",
+      "MAGI-000750",
+      "MAGI-000753",
+      "MAGI-000818",
+      "MAGI-000788",
+      "MAGI-000839",
+      "MAGI-000870",
+      "MAGI-000888",
+      "MAGI-000908",
+      "MAGI-000915",
+      "MAGI-000901",
+      "MAGI-000991",
+      "INTAKE-HOLD-001",
+      "INTAKE-HOLD-002",
+      "INTAKE-HOLD-003",
+      "INTAKE-HOLD-004",
+      "INTAKE-HOLD-005",
+      "INTAKE-HOLD-006",
+      "INTAKE-HOLD-007",
+      "INTAKE-HOLD-008",
+      "INTAKE-HOLD-009",
+      "INTAKE-HOLD-010",
+      "INTAKE-HOLD-011",
+      "INTAKE-HOLD-012",
+      "INTAKE-HOLD-013",
+      "INTAKE-HOLD-014",
+      "INTAKE-HOLD-015",
+      "INTAKE-HOLD-016",
+      "INTAKE-HOLD-017",
+      "INTAKE-HOLD-018",
+      "INTAKE-HOLD-019",
+      "INTAKE-HOLD-020",
+      "INTAKE-HOLD-021",
+      "INTAKE-HOLD-022",
+      "INTAKE-HOLD-023",
+      "INTAKE-HOLD-024",
+      "INTAKE-HOLD-025",
+      "INTAKE-HOLD-026",
+      "INTAKE-HOLD-027",
+      "INTAKE-HOLD-028",
+      "INTAKE-HOLD-029",
+      "INTAKE-HOLD-030"
+    ]
+  }
+}

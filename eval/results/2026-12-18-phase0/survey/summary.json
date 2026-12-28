@@ -1,0 +1,18 @@
+{
+  "cases": 10,
+  "final_model_outputs": 10,
+  "calls": 11,
+  "call_statuses": {
+    "OK": 10,
+    "ERROR": 1
+  },
+  "truncated_calls": 1,
+  "total_latency_seconds": 76.5616,
+  "token_usage": {
+    "prompt_tokens": 21615,
+    "completion_tokens": 18845,
+    "prompt_cache_hit_tokens": 15360,
+    "prompt_cache_miss_tokens": 6255
+  },
+  "quality_note": "Schema/source validation only; no semantic pass count claimed for this exploratory survey."
+}

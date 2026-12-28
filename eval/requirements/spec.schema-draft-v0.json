@@ -1,0 +1,339 @@
+{
+  "type": "object",
+  "properties": {
+    "services": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "uniqueItems": true
+    },
+    "region": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "networking": {
+      "type": "object",
+      "properties": {
+        "vpc_cidr": {
+          "type": "string",
+          "minLength": 1
+        },
+        "subnet_cidrs": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "uniqueItems": true
+        },
+        "access": {
+          "type": "string",
+          "minLength": 1
+        },
+        "existing_vpc_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "public_ip": {
+          "type": "boolean"
+        },
+        "nat": {
+          "type": "boolean"
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "compute": {
+      "type": "object",
+      "properties": {
+        "instance_type": {
+          "type": "string",
+          "minLength": 1
+        },
+        "count": {
+          "type": "integer"
+        },
+        "ami": {
+          "type": "string",
+          "minLength": 1
+        },
+        "runtime": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "storage": {
+      "type": "object",
+      "properties": {
+        "bucket_name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "versioning": {
+          "type": "boolean"
+        },
+        "database_engine": {
+          "type": "string",
+          "minLength": 1
+        },
+        "retention_days": {
+          "type": "integer"
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "security": {
+      "type": "object",
+      "properties": {
+        "encryption": {
+          "type": "string",
+          "minLength": 1
+        },
+        "kms_key_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "public_access": {
+          "type": "boolean"
+        },
+        "inbound_ports": {
+          "type": "array",
+          "items": {
+            "type": "integer"
+          }
+        },
+        "ssh": {
+          "type": "boolean"
+        },
+        "iam_policy": {
+          "type": "string",
+          "minLength": 1
+        },
+        "tls": {
+          "type": "boolean"
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "ha_dr": {
+      "type": "object",
+      "properties": {
+        "multi_az": {
+          "type": "boolean"
+        },
+        "availability_percent": {
+          "type": "number"
+        },
+        "rpo_minutes": {
+          "type": "number"
+        },
+        "rto_minutes": {
+          "type": "number"
+        },
+        "backup_region": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "scale": {
+      "type": "object",
+      "properties": {
+        "min_instances": {
+          "type": "integer"
+        },
+        "max_instances": {
+          "type": "integer"
+        },
+        "requests_per_second": {
+          "type": "number"
+        },
+        "peak_requests_per_second": {
+          "type": "number"
+        },
+        "concurrent_users": {
+          "type": "integer"
+        },
+        "monthly_active_users": {
+          "type": "integer"
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "budget": {
+      "type": "object",
+      "properties": {
+        "maximum_monthly_usd": {
+          "type": "number"
+        },
+        "hard_limit": {
+          "type": "boolean"
+        },
+        "preference": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "constraints": {
+      "type": "object",
+      "properties": {
+        "application": {
+          "type": "string",
+          "minLength": 1
+        },
+        "output_format": {
+          "type": "string",
+          "minLength": 1
+        },
+        "data_residency": {
+          "type": "string",
+          "minLength": 1
+        },
+        "no_aws_apply": {
+          "type": "boolean"
+        },
+        "existing_resources_only": {
+          "type": "boolean"
+        },
+        "deployment": {
+          "type": "string",
+          "minLength": 1
+        },
+        "delivery": {
+          "type": "string",
+          "minLength": 1
+        },
+        "region_preference": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "assumptions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "field": {
+            "type": "string",
+            "minLength": 1
+          },
+          "value": {},
+          "reason": {
+            "type": "string",
+            "minLength": 1
+          },
+          "assumed": {
+            "const": true
+          }
+        },
+        "required": [
+          "field",
+          "value",
+          "reason",
+          "assumed"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "conflicts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "field": {
+            "type": "string",
+            "minLength": 1
+          },
+          "values": {
+            "type": "array",
+            "minItems": 2
+          },
+          "evidence": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "uniqueItems": true
+          }
+        },
+        "required": [
+          "field",
+          "values",
+          "evidence"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "questions": {
+      "type": "array",
+      "maxItems": 10,
+      "items": {
+        "type": "object",
+        "properties": {
+          "field": {
+            "type": "string",
+            "minLength": 1
+          },
+          "question": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "field",
+          "question"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "evidence": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "minLength": 1
+        },
+        "uniqueItems": true
+      }
+    }
+  },
+  "required": [
+    "services",
+    "region",
+    "networking",
+    "compute",
+    "storage",
+    "security",
+    "ha_dr",
+    "scale",
+    "budget",
+    "constraints",
+    "assumptions",
+    "conflicts",
+    "questions",
+    "evidence"
+  ],
+  "additionalProperties": false,
+  "$schema": "https://json-schema.org/draft/2020-12/schema"
+}

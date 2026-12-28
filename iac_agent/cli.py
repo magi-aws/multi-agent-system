@@ -46,6 +46,15 @@ def main(argv=None) -> int:
         result = {"status": "FAILED", "error": {"code": error.code, "message": str(error),
                                                "retryable": error.retryable}}
     files = result.pop("files", {})
+    if "knowledge.json" in files:
+        knowledge = json.loads(files["knowledge.json"])
+        # Keep untrusted document text out of CLI summaries.
+        result["mcp"] = {
+            "mode": "planner" if "tool_calls" in knowledge else "automatic",
+            "tool_calls": knowledge.get("tool_calls", []),
+            "sources": [item["source"] for item in knowledge["sources"]],
+            "errors": knowledge["errors"],
+        }
     if files:
         result["artifact_names"] = sorted(files)
         if args.out is not None:

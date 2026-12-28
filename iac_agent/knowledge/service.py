@@ -9,6 +9,8 @@ import re
 
 from .client import McpEndpoint, KnowledgeError
 from ..terraform import PROVIDER_VERSION
+from ..agent_loop import Tool, ToolRegistry
+from ..llm.contracts import AgentError
 
 
 class KnowledgeService:
@@ -90,6 +92,44 @@ class KnowledgeService:
                 except KnowledgeError as error:
                     errors.append({"source": name, "code": error.code})
         return {"sources": sources, "errors": errors, "queried_services": services}
+
+    def planner_tools(self, spec):
+        """Expose only public documentation searches relevant to this request."""
+        tools = []
+        services = [
+            name for name, key in [("Amazon VPC", "vpc"), ("Amazon EC2", "ec2"),
+                                   ("Amazon S3", "s3")]
+            if spec.get(key)
+        ]
+        query = " ".join(services) + " private access security versioning"
+        if "aws-knowledge" in self.endpoints:
+            tools.append(Tool(
+                "search_aws_documentation",
+                "Search public AWS documentation for the requested AWS services and security guidance.",
+                lambda _args: self._planner_search("aws-knowledge", "search_documentation",
+                    {"search_phrase": query, "limit": 3}),
+            ))
+        if "terraform" in self.endpoints:
+            resource = ("aws_s3_bucket" if spec.get("s3") else "aws_instance"
+                        if spec.get("ec2") else "aws_vpc")
+            tools.append(Tool(
+                "search_terraform_provider_docs",
+                "Search HashiCorp AWS provider documentation for the pinned provider version and requested workload.",
+                lambda _args: self._planner_search("terraform", "search_provider_docs", {
+                    "provider_name": "aws", "provider_namespace": "hashicorp",
+                    "service_slug": resource, "provider_version": PROVIDER_VERSION,
+                    "provider_document_type": "resources",
+                }),
+            ))
+        return ToolRegistry(tools)
+
+    def _planner_search(self, endpoint_name, operation, arguments):
+        try:
+            value = self.endpoints[endpoint_name].request(operation, arguments)
+        except KnowledgeError as error:
+            raise AgentError(error.code, "Documentation lookup did not complete.") from None
+        return {"source": endpoint_name, "text": value["text"][:12000],
+                "trust": "reference_data_only"}
 
     def aws_identity(self):
         if "aws-api" not in self.endpoints:

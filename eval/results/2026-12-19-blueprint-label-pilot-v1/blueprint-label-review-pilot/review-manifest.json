@@ -1,0 +1,11 @@
+{
+  "schema": "magi.blueprint-review-batch.v1",
+  "examples": 16,
+  "machine_accepted": 1,
+  "quarantined": 15,
+  "review_model": "deepseek-v4-pro",
+  "independent_human_review": false,
+  "source_examples_sha256": "9730d8c742b0cb8b37c4824832a898f346fa06e13bdc9c6b2816e0c63ea8c5b7",
+  "review_prompt_sha256": "c20bc1e5f6c85a57a59339359111a0d2f7e7c558b4d7aade7f851a640beaeb45",
+  "limitation": "Second-model review is fallible, not an independent human gold or proof of deployability."
+}

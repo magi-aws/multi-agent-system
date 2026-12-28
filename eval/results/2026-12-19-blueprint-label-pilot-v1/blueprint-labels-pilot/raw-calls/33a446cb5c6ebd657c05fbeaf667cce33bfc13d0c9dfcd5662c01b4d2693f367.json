@@ -1,0 +1,313 @@
+{
+  "label": "cfn-d1cf176017994d25:vi:missing_detail",
+  "request": {
+    "model": "deepseek-flash",
+    "messages": [
+      {
+        "role": "system",
+        "content": "You create supervised training examples for a requirements-understanding agent.\nThe label is the desired OUTPUT blueprint, not an instruction about the task.\nReturn one JSON object with keys conversation, input_files, blueprint, annotation_notes.\nconversation is a list of {role: user|assistant, content: string}, ending in user.\ninput_files maps relative file names to source strings; normally empty.\nannotation_notes is a short string recording remaining label limitations.\nblueprint must conform exactly to the JSON schema supplied in the request.\n\nYou receive a real code seed, its mechanically parsed resource graph, language,\nand scenario. The source is a seed for constructing a synthetic user request;\nit is NOT visible to the future intake agent unless copied into input_files.\nDo not place gold answers, the resource graph, or annotation instructions in the\nuser messages. Write plausible requests in the requested language, not a JSON\ndump. Technical names/literals may remain in English. Preserve literal values.\n\nTask semantics:\n- complete_request: a user explicitly requests the infrastructure in the graph.\n  State all required properties/references and target output format, and explicitly\n  authorize parameterization for any source expressions or unknown parameters.\n  Keep graph facts that the user really states; use intent=create and ready=true.\n- missing_detail: request the same workload but omit a meaningful property or\n  region. Remove that desired fact from the label, ask one focused blocking\n  question, ready=false. Do not disclose the omitted answer anywhere in input.\n- contradiction: the user gives incompatible values for one desired property\n  without correcting the first. Omit its asserted value, retain both quoted\n  values in conflicts, ask a blocking question, ready=false.\n- correction: write a short conversation where the user explicitly replaces an\n  earlier decision. Only the latest choice remains asserted. This is not an\n  unresolved conflict. Keep all earlier user decisions that were not replaced.\n- code_edit: put the original code in input_files. The user explicitly adopts\n  that baseline, keeps the same format, requests one property change and says\n  to preserve unrelated settings. observed_resources describe the original;\n  resources describe the requested state with operation=update. Ground unchanged\n  properties in file evidence and the changed property in the user message.\n- assistant_proposal: the user has an underspecified workload. An assistant\n  proposes a concrete design; the user's final turn does not approve it. Keep\n  proposals separate, ask a blocking question, and do not assert the assistant's\n  proposed facts as user requirements. ready=false.\n\nGrounding and readiness:\n- Use evidence paths as JSON pointers into the blueprint; sources are turn:0,\n  turn:1, etc. (zero-based conversation index), or file:<filename>.\n- Quotes must be exact substrings of a visible USER turn or input file. Never\n  cite an assistant suggestion as user evidence. Use short, specific quotes.\n- Every resource type and desired property must have evidence. Unknown facts\n  must be absent, not null placeholders in properties. Region may be null.\n- Distinguish existing/referenced infrastructure from resources to create.\n- output_format is terraform/cloudformation/unspecified, not an AWS service.\n- Numeric/boolean facts must retain their meaning, including explicit negatives.\n- Do not silently assume default region, CIDR, size, public access, IAM, HA or budget.\n- Preserve backend expressions explicitly if they cannot be translated losslessly.\n- ready=true only for create/modify with desired resources, a specified format,\n  no unresolved conflict and no blocking questions. Source-file fragments are\n  not automatically deployable projects.\n- Do not emit chain-of-thought. annotation_notes contains only concise, externally\n  checkable limitations. Do not claim human review, tool validation or deployment.\n"
+      },
+      {
+        "role": "user",
+        "content": "{\"source_format\": \"cloudformation\", \"artifact_scope\": \"template\", \"source_files\": {\"getfromjson.yml\": \"AWSTemplateFormatVersion: \\\"2010-09-09\\\"\\n\\nDescription: This template describes a Lambda function for a CloudFormation custom resource to consume and get a given value out of an input JSON data structure and an input search argument.\\n\\nParameters:\\n  TagName:\\n    Description: Value for the Name tag.\\n    Type: String\\n    Default: GetFromJson\\n\\nResources:\\n  GetFromJsonLambdaFunction:\\n    Type: AWS::Lambda::Function\\n    DependsOn: GetFromJsonLogGroup\\n    Metadata:\\n      cfn-lint:\\n        config:\\n          ignore_checks:\\n            - E3012 # Used for the `!Rain::Embed` directive below, whose `getfromjson.py` argument is deemed by cfn-lint not to be a string type.\\n    Properties:\\n      Code:\\n        ZipFile: !Rain::Embed getfromjson.py\\n      Description: Lambda function for a CloudFormation custom resource to consume and get a given value out of an input JSON data structure and an input search argument.\\n      FunctionName: GetFromJson\\n      Handler: index.lambda_handler\\n      MemorySize: 128\\n      Role: !GetAtt GetFromJsonLambdaFunctionExecutionRole.Arn\\n      Runtime: python3.12\\n      Tags:\\n        - Key: Name\\n          Value: !Ref TagName\\n      Timeout: 10\\n\\n  GetFromJsonLambdaFunctionExecutionRole:\\n    Type: AWS::IAM::Role\\n    Properties:\\n      AssumeRolePolicyDocument:\\n        Statement:\\n          - Action:\\n              - sts:AssumeRole\\n            Effect: Allow\\n            Principal:\\n              Service:\\n                - lambda.amazonaws.com\\n        Version: \\\"2012-10-17\\\"\\n      Path: /\\n      Policies:\\n        - PolicyDocument:\\n            Statement:\\n              - Action:\\n                  - logs:CreateLogStream\\n                  - logs:PutLogEvents\\n                Effect: Allow\\n                Resource: !Sub arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:/aws/lambda/GetFromJson*\\n            Version: \\\"2012-10-17\\\"\\n          PolicyName: GetFromJsonLambdaFunctionExecutionRole\\n      RoleName: !Sub GetFromJson-${AWS::Region}\\n      Tags:\\n        - Key: Name\\n          Value: !Ref TagName\\n\\n  GetFromJsonLogGroup:\\n    Type: AWS::Logs::LogGroup\\n    Properties:\\n      LogGroupName: /aws/lambda/GetFromJson\\n      RetentionInDays: 3653\\n      Tags:\\n        - Key: Name\\n          Value: !Ref TagName\\n\\nOutputs:\\n  GetFromJsonLambdaFunctionArn:\\n    Value: !GetAtt GetFromJsonLambdaFunction.Arn\\n    Export:\\n      Name: Custom-GetFromJson\\n\"}, \"source_graph\": {\"resources\": [{\"id\": \"GetFromJsonLambdaFunction\", \"type\": \"lambda.function\", \"operation\": \"create\", \"properties\": {\"code\": {\"ZipFile\": {\"Fn::Rain::Embed\": \"getfromjson.py\"}}, \"description\": \"Lambda function for a CloudFormation custom resource to consume and get a given value out of an input JSON data structure and an input search argument.\", \"name\": \"GetFromJson\", \"handler\": \"index.lambda_handler\", \"memory_size\": 128, \"role\": {\"resource\": \"GetFromJsonLambdaFunctionExecutionRole\", \"attribute\": \"Arn\"}, \"runtime\": \"python3.12\", \"tags\": [{\"Key\": \"Name\", \"Value\": {\"parameter\": \"TagName\"}}], \"timeout\": 10}, \"depends_on\": []}, {\"id\": \"GetFromJsonLambdaFunctionExecutionRole\", \"type\": \"iam.role\", \"operation\": \"create\", \"properties\": {\"assume_role_policy_document\": {\"Statement\": [{\"Action\": [\"sts:AssumeRole\"], \"Effect\": \"Allow\", \"Principal\": {\"Service\": [\"lambda.amazonaws.com\"]}}], \"Version\": \"2012-10-17\"}, \"path\": \"/\", \"policies\": [{\"PolicyDocument\": {\"Statement\": [{\"Action\": [\"logs:CreateLogStream\", \"logs:PutLogEvents\"], \"Effect\": \"Allow\", \"Resource\": {\"Fn::Sub\": \"arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:/aws/lambda/GetFromJson*\"}}], \"Version\": \"2012-10-17\"}, \"PolicyName\": \"GetFromJsonLambdaFunctionExecutionRole\"}], \"name\": {\"Fn::Sub\": \"GetFromJson-${AWS::Region}\"}, \"tags\": [{\"Key\": \"Name\", \"Value\": {\"parameter\": \"TagName\"}}]}, \"depends_on\": []}, {\"id\": \"GetFromJsonLogGroup\", \"type\": \"logs.group\", \"operation\": \"create\", \"properties\": {\"name\": \"/aws/lambda/GetFromJson\", \"retention_in_days\": 3653, \"tags\": [{\"Key\": \"Name\", \"Value\": {\"parameter\": \"TagName\"}}]}, \"depends_on\": []}], \"parameters\": [\"TagName\"], \"source_format\": \"cloudformation\"}, \"language\": \"vi\", \"scenario\": \"missing_detail\", \"blueprint_schema\": {\"type\": \"object\", \"properties\": {\"version\": {\"const\": \"magi.aws-blueprint.v1\"}, \"intent\": {\"enum\": [\"create\", \"modify\", \"inspect\", \"clarify\"]}, \"cloud\": {\"const\": \"aws\"}, \"output_format\": {\"enum\": [\"terraform\", \"cloudformation\", \"unspecified\"]}, \"region\": {\"type\": [\"string\", \"null\"]}, \"resources\": {\"type\": \"array\", \"items\": {\"type\": \"object\", \"properties\": {\"id\": {\"type\": \"string\", \"minLength\": 1}, \"type\": {\"enum\": [\"cloudwatch.alarm\", \"dynamodb.table\", \"ec2.instance\", \"ec2.internet_gateway\", \"ec2.security_group\", \"ec2.subnet\", \"ec2.vpc\", \"efs.filesystem\", \"iam.role\", \"lambda.function\", \"logs.group\", \"rds.instance\", \"rds.subnet_group\", \"s3.bucket\", \"sns.topic\", \"sqs.queue\"]}, \"operation\": {\"enum\": [\"create\", \"update\", \"reference\", \"unspecified\"]}, \"properties\": {\"type\": \"object\", \"additionalProperties\": {\"type\": [\"string\", \"number\", \"boolean\", \"array\", \"object\", \"null\"]}}, \"depends_on\": {\"type\": \"array\", \"items\": {\"type\": \"string\", \"minLength\": 1}, \"uniqueItems\": true}}, \"required\": [\"id\", \"type\", \"operation\", \"properties\", \"depends_on\"], \"additionalProperties\": false}}, \"observed_resources\": {\"type\": \"array\", \"items\": {\"type\": \"object\", \"properties\": {\"id\": {\"type\": \"string\", \"minLength\": 1}, \"type\": {\"enum\": [\"cloudwatch.alarm\", \"dynamodb.table\", \"ec2.instance\", \"ec2.internet_gateway\", \"ec2.security_group\", \"ec2.subnet\", \"ec2.vpc\", \"efs.filesystem\", \"iam.role\", \"lambda.function\", \"logs.group\", \"rds.instance\", \"rds.subnet_group\", \"s3.bucket\", \"sns.topic\", \"sqs.queue\"]}, \"operation\": {\"enum\": [\"create\", \"update\", \"reference\", \"unspecified\"]}, \"properties\": {\"type\": \"object\", \"additionalProperties\": {\"type\": [\"string\", \"number\", \"boolean\", \"array\", \"object\", \"null\"]}}, \"depends_on\": {\"type\": \"array\", \"items\": {\"type\": \"string\", \"minLength\": 1}, \"uniqueItems\": true}}, \"required\": [\"id\", \"type\", \"operation\", \"properties\", \"depends_on\"], \"additionalProperties\": false}}, \"constraints\": {\"type\": \"object\", \"additionalProperties\": {\"type\": [\"string\", \"number\", \"boolean\", \"array\", \"object\", \"null\"]}}, \"evidence\": {\"type\": \"array\", \"items\": {\"type\": \"object\", \"properties\": {\"path\": {\"type\": \"string\", \"minLength\": 1}, \"source\": {\"type\": \"string\", \"minLength\": 1}, \"quote\": {\"type\": \"string\", \"minLength\": 1}}, \"required\": [\"path\", \"source\", \"quote\"], \"additionalProperties\": false}}, \"questions\": {\"type\": \"array\", \"items\": {\"type\": \"object\", \"properties\": {\"path\": {\"type\": \"string\", \"minLength\": 1}, \"question\": {\"type\": \"string\", \"minLength\": 1}, \"blocking\": {\"type\": \"boolean\"}}, \"required\": [\"path\", \"question\", \"blocking\"], \"additionalProperties\": false}}, \"conflicts\": {\"type\": \"array\", \"items\": {\"type\": \"object\", \"properties\": {\"path\": {\"type\": \"string\", \"minLength\": 1}, \"values\": {\"type\": \"array\", \"items\": {\"type\": [\"string\", \"number\", \"boolean\", \"array\", \"object\", \"null\"]}, \"minItems\": 2}, \"evidence\": {\"type\": \"array\", \"items\": {\"type\": \"object\", \"properties\": {\"path\": {\"type\": \"string\", \"minLength\": 1}, \"source\": {\"type\": \"string\", \"minLength\": 1}, \"quote\": {\"type\": \"string\", \"minLength\": 1}}, \"required\": [\"path\", \"source\", \"quote\"], \"additionalProperties\": false}, \"minItems\": 2}}, \"required\": [\"path\", \"values\", \"evidence\"], \"additionalProperties\": false}}, \"proposals\": {\"type\": \"array\", \"items\": {\"type\": \"object\", \"properties\": {\"path\": {\"type\": \"string\", \"minLength\": 1}, \"value\": {\"type\": [\"string\", \"number\", \"boolean\", \"array\", \"object\", \"null\"]}, \"reason\": {\"type\": \"string\", \"minLength\": 1}}, \"required\": [\"path\", \"value\", \"reason\"], \"additionalProperties\": false}}, \"ready\": {\"type\": \"boolean\"}}, \"required\": [\"version\", \"intent\", \"cloud\", \"output_format\", \"region\", \"resources\", \"observed_resources\", \"constraints\", \"evidence\", \"questions\", \"conflicts\", \"proposals\", \"ready\"], \"additionalProperties\": false, \"$schema\": \"https://json-schema.org/draft/2020-12/schema\"}}"
+      }
+    ],
+    "response_format": {
+      "type": "json_object"
+    },
+    "max_tokens": 8192,
+    "temperature": 0.6,
+    "thinking": {
+      "type": "disabled"
+    }
+  },
+  "status": "OK",
+  "attempts": [],
+  "response": {
+    "id": "c8cd08d5-59da-46eb-b39f-01541c9cc0c6",
+    "object": "chat.completion",
+    "created": 1797699857,
+    "model": "deepseek-flash",
+    "choices": [
+      {
+        "index": 0,
+        "message": {
+          "role": "assistant",
+          "content": "{\"conversation\":[{\"role\":\"user\",\"content\":\"Hãy tạo một CloudFormation template cho một custom resource Lambda có tên GetFromJson. Lambda này dùng code inline từ file getfromjson.py, handler là index.lambda_handler, runtime python3.12, memory 128 MB, timeout 10 giây, và description đúng như: \\\"Lambda function for a CloudFormation custom resource to consume and get a given value out of an input JSON data structure and an input search argument.\\\" Lambda cần một IAM role tên GetFromJson-${AWS::Region}, path \\\"/\\\", assume role policy cho lambda.amazonaws.com, và policy cho phép logs:CreateLogStream và logs:PutLogEvents trên log group /aws/lambda/GetFromJson*. Tạo thêm log group /aws/lambda/GetFromJson. Tất cả tài nguyên đều gắn tag Name với giá trị lấy từ parameter TagName. Xuất ARN của Lambda với Export Name Custom-GetFromJson. Hãy dùng các placeholder tham số CloudFormation như AWS::Region, AWS::AccountId và AWS::Partition cho các giá trị động.\"},{\"role\":\"assistant\",\"content\":\"Tôi đã nắm được các tài nguyên và cấu hình cần tạo. Bạn còn muốn log group được giữ lại bao nhiêu ngày không?\"}],\"input_files\":{},\"blueprint\":{\"version\":\"magi.aws-blueprint.v1\",\"intent\":\"create\",\"cloud\":\"aws\",\"output_format\":\"cloudformation\",\"region\":null,\"resources\":[{\"id\":\"GetFromJsonLambdaFunction\",\"type\":\"lambda.function\",\"operation\":\"create\",\"properties\":{\"code\":{\"ZipFile\":\"getfromjson.py\"},\"description\":\"Lambda function for a CloudFormation custom resource to consume and get a given value out of an input JSON data structure and an input search argument.\",\"name\":\"GetFromJson\",\"handler\":\"index.lambda_handler\",\"memory_size\":128,\"role\":{\"resource\":\"GetFromJsonLambdaFunctionExecutionRole\",\"attribute\":\"Arn\"},\"runtime\":\"python3.12\",\"tags\":[{\"Key\":\"Name\",\"Value\":{\"parameter\":\"TagName\"}}],\"timeout\":10},\"depends_on\":[\"GetFromJsonLambdaFunctionExecutionRole\"]},{\"id\":\"GetFromJsonLambdaFunctionExecutionRole\",\"type\":\"iam.role\",\"operation\":\"create\",\"properties\":{\"assume_role_policy_document\":{\"Statement\":[{\"Action\":[\"sts:AssumeRole\"],\"Effect\":\"Allow\",\"Principal\":{\"Service\":[\"lambda.amazonaws.com\"]}}],\"Version\":\"2012-10-17\"},\"path\":\"/\",\"policies\":[{\"PolicyDocument\":{\"Statement\":[{\"Action\":[\"logs:CreateLogStream\",\"logs:PutLogEvents\"],\"Effect\":\"Allow\",\"Resource\":{\"Fn::Sub\":\"arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:/aws/lambda/GetFromJson*\"}}],\"Version\":\"2012-10-17\"},\"PolicyName\":\"GetFromJsonLambdaFunctionExecutionRole\"}],\"name\":{\"Fn::Sub\":\"GetFromJson-${AWS::Region}\"},\"tags\":[{\"Key\":\"Name\",\"Value\":{\"parameter\":\"TagName\"}}]},\"depends_on\":[]},{\"id\":\"GetFromJsonLogGroup\",\"type\":\"logs.group\",\"operation\":\"create\",\"properties\":{\"name\":\"/aws/lambda/GetFromJson\",\"tags\":[{\"Key\":\"Name\",\"Value\":{\"parameter\":\"TagName\"}}]},\"depends_on\":[]}],\"observed_resources\":[],\"constraints\":{\"parameters\":[\"TagName\"],\"outputs\":{\"GetFromJsonLambdaFunctionArn\":{\"Value\":{\"Fn::GetAtt\":[\"GetFromJsonLambdaFunction\",\"Arn\"]},\"Export\":{\"Name\":\"Custom-GetFromJson\"}}},\"dynamic_placeholders\":[\"AWS::Region\",\"AWS::AccountId\",\"AWS::Partition\"]},\"evidence\":[{\"path\":\"resources[0].type\",\"source\":\"turn:0\",\"quote\":\"tạo một CloudFormation template cho một custom resource Lambda\"},{\"path\":\"resources[0].properties.name\",\"source\":\"turn:0\",\"quote\":\"có tên GetFromJson\"},{\"path\":\"resources[0].properties.code.ZipFile\",\"source\":\"turn:0\",\"quote\":\"code inline từ file getfromjson.py\"},{\"path\":\"resources[0].properties.handler\",\"source\":\"turn:0\",\"quote\":\"handler là index.lambda_handler\"},{\"path\":\"resources[0].properties.runtime\",\"source\":\"turn:0\",\"quote\":\"runtime python3.12\"},{\"path\":\"resources[0].properties.memory_size\",\"source\":\"turn:0\",\"quote\":\"memory 128 MB\"},{\"path\":\"resources[0].properties.timeout\",\"source\":\"turn:0\",\"quote\":\"timeout 10 giây\"},{\"path\":\"resources[0].properties.description\",\"source\":\"turn:0\",\"quote\":\"Lambda function for a CloudFormation custom resource to consume and get a given value out of an input JSON data structure and an input search argument.\"},{\"path\":\"resources[0].properties.role\",\"source\":\"turn:0\",\"quote\":\"Lambda cần một IAM role\"},{\"path\":\"resources[1].type\",\"source\":\"turn:0\",\"quote\":\"IAM role\"},{\"path\":\"resources[1].properties.name\",\"source\":\"turn:0\",\"quote\":\"tên GetFromJson-${AWS::Region}\"},{\"path\":\"resources[1].properties.path\",\"source\":\"turn:0\",\"quote\":\"path \\\"/\\\"\"},{\"path\":\"resources[1].properties.assume_role_policy_document\",\"source\":\"turn:0\",\"quote\":\"assume role policy cho lambda.amazonaws.com\"},{\"path\":\"resources[1].properties.policies\",\"source\":\"turn:0\",\"quote\":\"policy cho phép logs:CreateLogStream và logs:PutLogEvents trên log group /aws/lambda/GetFromJson*\"},{\"path\":\"resources[2].type\",\"source\":\"turn:0\",\"quote\":\"Tạo thêm log group /aws/lambda/GetFromJson\"},{\"path\":\"resources[2].properties.name\",\"source\":\"turn:0\",\"quote\":\"log group /aws/lambda/GetFromJson\"},{\"path\":\"resources[0].properties.tags\",\"source\":\"turn:0\",\"quote\":\"Tất cả tài nguyên đều gắn tag Name với giá trị lấy từ parameter TagName\"},{\"path\":\"constraints.outputs\",\"source\":\"turn:0\",\"quote\":\"Xuất ARN của Lambda với Export Name Custom-GetFromJson\"},{\"path\":\"constraints.dynamic_placeholders\",\"source\":\"turn:0\",\"quote\":\"Hãy dùng các placeholder tham số CloudFormation như AWS::Region, AWS::AccountId và AWS::Partition cho các giá trị động.\"}],\"questions\":[{\"path\":\"resources[2].properties.retention_in_days\",\"question\":\"Bạn muốn log group /aws/lambda/GetFromJson được giữ lại bao nhiêu ngày?\",\"blocking\":true}],\"conflicts\":[],\"proposals\":[],\"ready\":false},\"annotation_notes\":\"Region không được nêu; retention_in_days của log group bị bỏ khỏi yêu cầu và là câu hỏi chặn. Các placeholder động được người dùng cho phép nhưng không xác định region cụ thể.\"}"
+        },
+        "logprobs": null,
+        "finish_reason": "stop"
+      }
+    ],
+    "usage": {
+      "prompt_tokens": 3190,
+      "completion_tokens": 1557,
+      "total_tokens": 4747,
+      "prompt_tokens_details": {
+        "cached_tokens": 1792
+      },
+      "prompt_cache_hit_tokens": 1792,
+      "prompt_cache_miss_tokens": 1398
+    },
+    "system_fingerprint": "73542ed2c8053d571c85d712aa4ac397"
+  },
+  "output": {
+    "conversation": [
+      {
+        "role": "user",
+        "content": "Hãy tạo một CloudFormation template cho một custom resource Lambda có tên GetFromJson. Lambda này dùng code inline từ file getfromjson.py, handler là index.lambda_handler, runtime python3.12, memory 128 MB, timeout 10 giây, và description đúng như: \"Lambda function for a CloudFormation custom resource to consume and get a given value out of an input JSON data structure and an input search argument.\" Lambda cần một IAM role tên GetFromJson-${AWS::Region}, path \"/\", assume role policy cho lambda.amazonaws.com, và policy cho phép logs:CreateLogStream và logs:PutLogEvents trên log group /aws/lambda/GetFromJson*. Tạo thêm log group /aws/lambda/GetFromJson. Tất cả tài nguyên đều gắn tag Name với giá trị lấy từ parameter TagName. Xuất ARN của Lambda với Export Name Custom-GetFromJson. Hãy dùng các placeholder tham số CloudFormation như AWS::Region, AWS::AccountId và AWS::Partition cho các giá trị động."
+      },
+      {
+        "role": "assistant",
+        "content": "Tôi đã nắm được các tài nguyên và cấu hình cần tạo. Bạn còn muốn log group được giữ lại bao nhiêu ngày không?"
+      }
+    ],
+    "input_files": {},
+    "blueprint": {
+      "version": "magi.aws-blueprint.v1",
+      "intent": "create",
+      "cloud": "aws",
+      "output_format": "cloudformation",
+      "region": null,
+      "resources": [
+        {
+          "id": "GetFromJsonLambdaFunction",
+          "type": "lambda.function",
+          "operation": "create",
+          "properties": {
+            "code": {
+              "ZipFile": "getfromjson.py"
+            },
+            "description": "Lambda function for a CloudFormation custom resource to consume and get a given value out of an input JSON data structure and an input search argument.",
+            "name": "GetFromJson",
+            "handler": "index.lambda_handler",
+            "memory_size": 128,
+            "role": {
+              "resource": "GetFromJsonLambdaFunctionExecutionRole",
+              "attribute": "Arn"
+            },
+            "runtime": "python3.12",
+            "tags": [
+              {
+                "Key": "Name",
+                "Value": {
+                  "parameter": "TagName"
+                }
+              }
+            ],
+            "timeout": 10
+          },
+          "depends_on": [
+            "GetFromJsonLambdaFunctionExecutionRole"
+          ]
+        },
+        {
+          "id": "GetFromJsonLambdaFunctionExecutionRole",
+          "type": "iam.role",
+          "operation": "create",
+          "properties": {
+            "assume_role_policy_document": {
+              "Statement": [
+                {
+                  "Action": [
+                    "sts:AssumeRole"
+                  ],
+                  "Effect": "Allow",
+                  "Principal": {
+                    "Service": [
+                      "lambda.amazonaws.com"
+                    ]
+                  }
+                }
+              ],
+              "Version": "2012-10-17"
+            },
+            "path": "/",
+            "policies": [
+              {
+                "PolicyDocument": {
+                  "Statement": [
+                    {
+                      "Action": [
+                        "logs:CreateLogStream",
+                        "logs:PutLogEvents"
+                      ],
+                      "Effect": "Allow",
+                      "Resource": {
+                        "Fn::Sub": "arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:/aws/lambda/GetFromJson*"
+                      }
+                    }
+                  ],
+                  "Version": "2012-10-17"
+                },
+                "PolicyName": "GetFromJsonLambdaFunctionExecutionRole"
+              }
+            ],
+            "name": {
+              "Fn::Sub": "GetFromJson-${AWS::Region}"
+            },
+            "tags": [
+              {
+                "Key": "Name",
+                "Value": {
+                  "parameter": "TagName"
+                }
+              }
+            ]
+          },
+          "depends_on": []
+        },
+        {
+          "id": "GetFromJsonLogGroup",
+          "type": "logs.group",
+          "operation": "create",
+          "properties": {
+            "name": "/aws/lambda/GetFromJson",
+            "tags": [
+              {
+                "Key": "Name",
+                "Value": {
+                  "parameter": "TagName"
+                }
+              }
+            ]
+          },
+          "depends_on": []
+        }
+      ],
+      "observed_resources": [],
+      "constraints": {
+        "parameters": [
+          "TagName"
+        ],
+        "outputs": {
+          "GetFromJsonLambdaFunctionArn": {
+            "Value": {
+              "Fn::GetAtt": [
+                "GetFromJsonLambdaFunction",
+                "Arn"
+              ]
+            },
+            "Export": {
+              "Name": "Custom-GetFromJson"
+            }
+          }
+        },
+        "dynamic_placeholders": [
+          "AWS::Region",
+          "AWS::AccountId",
+          "AWS::Partition"
+        ]
+      },
+      "evidence": [
+        {
+          "path": "resources[0].type",
+          "source": "turn:0",
+          "quote": "tạo một CloudFormation template cho một custom resource Lambda"
+        },
+        {
+          "path": "resources[0].properties.name",
+          "source": "turn:0",
+          "quote": "có tên GetFromJson"
+        },
+        {
+          "path": "resources[0].properties.code.ZipFile",
+          "source": "turn:0",
+          "quote": "code inline từ file getfromjson.py"
+        },
+        {
+          "path": "resources[0].properties.handler",
+          "source": "turn:0",
+          "quote": "handler là index.lambda_handler"
+        },
+        {
+          "path": "resources[0].properties.runtime",
+          "source": "turn:0",
+          "quote": "runtime python3.12"
+        },
+        {
+          "path": "resources[0].properties.memory_size",
+          "source": "turn:0",
+          "quote": "memory 128 MB"
+        },
+        {
+          "path": "resources[0].properties.timeout",
+          "source": "turn:0",
+          "quote": "timeout 10 giây"
+        },
+        {
+          "path": "resources[0].properties.description",
+          "source": "turn:0",
+          "quote": "Lambda function for a CloudFormation custom resource to consume and get a given value out of an input JSON data structure and an input search argument."
+        },
+        {
+          "path": "resources[0].properties.role",
+          "source": "turn:0",
+          "quote": "Lambda cần một IAM role"
+        },
+        {
+          "path": "resources[1].type",
+          "source": "turn:0",
+          "quote": "IAM role"
+        },
+        {
+          "path": "resources[1].properties.name",
+          "source": "turn:0",
+          "quote": "tên GetFromJson-${AWS::Region}"
+        },
+        {
+          "path": "resources[1].properties.path",
+          "source": "turn:0",
+          "quote": "path \"/\""
+        },
+        {
+          "path": "resources[1].properties.assume_role_policy_document",
+          "source": "turn:0",
+          "quote": "assume role policy cho lambda.amazonaws.com"
+        },
+        {
+          "path": "resources[1].properties.policies",
+          "source": "turn:0",
+          "quote": "policy cho phép logs:CreateLogStream và logs:PutLogEvents trên log group /aws/lambda/GetFromJson*"
+        },
+        {
+          "path": "resources[2].type",
+          "source": "turn:0",
+          "quote": "Tạo thêm log group /aws/lambda/GetFromJson"
+        },
+        {
+          "path": "resources[2].properties.name",
+          "source": "turn:0",
+          "quote": "log group /aws/lambda/GetFromJson"
+        },
+        {
+          "path": "resources[0].properties.tags",
+          "source": "turn:0",
+          "quote": "Tất cả tài nguyên đều gắn tag Name với giá trị lấy từ parameter TagName"
+        },
+        {
+          "path": "constraints.outputs",
+          "source": "turn:0",
+          "quote": "Xuất ARN của Lambda với Export Name Custom-GetFromJson"
+        },
+        {
+          "path": "constraints.dynamic_placeholders",
+          "source": "turn:0",
+          "quote": "Hãy dùng các placeholder tham số CloudFormation như AWS::Region, AWS::AccountId và AWS::Partition cho các giá trị động."
+        }
+      ],
+      "questions": [
+        {
+          "path": "resources[2].properties.retention_in_days",
+          "question": "Bạn muốn log group /aws/lambda/GetFromJson được giữ lại bao nhiêu ngày?",
+          "blocking": true
+        }
+      ],
+      "conflicts": [],
+      "proposals": [],
+      "ready": false
+    },
+    "annotation_notes": "Region không được nêu; retention_in_days của log group bị bỏ khỏi yêu cầu và là câu hỏi chặn. Các placeholder động được người dùng cho phép nhưng không xác định region cụ thể."
+  },
+  "elapsed_seconds": 4.770852324999964
+}

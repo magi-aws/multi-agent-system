@@ -1,0 +1,16 @@
+{
+  "id": "phanmnhtn/magi-aws-blueprint-source-context-20261220",
+  "title": "MAGI AWS blueprint source context 20261220",
+  "code_file": "context_review.py",
+  "language": "python",
+  "kernel_type": "script",
+  "is_private": true,
+  "enable_gpu": false,
+  "enable_internet": true,
+  "dataset_sources": [
+    "phanmnhtn/magi-aws-blueprint-review-input-20261220"
+  ],
+  "competition_sources": [],
+  "kernel_sources": [],
+  "model_sources": []
+}

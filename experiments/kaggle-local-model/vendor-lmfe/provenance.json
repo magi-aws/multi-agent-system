@@ -1,0 +1,35 @@
+{
+  "repository": "https://github.com/noamgat/lm-format-enforcer",
+  "commit": "48d4708f097846bff957c98986bc4f1561024c25",
+  "version": "0.11.3",
+  "license": "MIT",
+  "source_hashes": {
+    "lmformatenforcer/__init__.py": "5509725f208ad470b86a7dfd84511d5fd85a7b9be8775c18f438c74d59c95023",
+    "lmformatenforcer/analyzer.py": "ad0707bc3d4bd8187ab8e48c49fbd0a49ba06a2a5e71403e6d6c7933b7afcd95",
+    "lmformatenforcer/characterlevelparser.py": "e5665f3a96b65fb435a37bb038db4a229aa01a68b80dc1bde961877290c90b22",
+    "lmformatenforcer/consts.py": "a021a8369cb5fe2acfa38238b80fcbbde47b3ed7ed77c7680eb688c9d8f461b7",
+    "lmformatenforcer/exceptions.py": "a09b8485a1b069ac2d80650b85348bfa69d554d897b9a042fd436587a3047d7f",
+    "lmformatenforcer/external/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "lmformatenforcer/external/jsonschemaobject.py": "5d3d42f93f0cb46cee766fa11b95358ac4687cb90f3e8039700d598ea62bedcb",
+    "lmformatenforcer/external/jsonschemaobjectutil.py": "dd6d0856b5034ba934c9da7e361775ca642b0e2e057b778ef27697fa8db4ce5d",
+    "lmformatenforcer/integrations/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "lmformatenforcer/integrations/exllamav2.py": "c77ec6ddf902fb5c5971c26f175cbb4de380fb492f84a5aa2c9cacea73fb5eb6",
+    "lmformatenforcer/integrations/haystackv1.py": "599e3789e6def076a0dc9de77403df4607f177e256c61155a1436f8c0e3ce5a8",
+    "lmformatenforcer/integrations/haystackv2.py": "60b92069d8252b877431fdbe8098785252620a1668b883e32b1936858a80abba",
+    "lmformatenforcer/integrations/llamacpp.py": "d9a13a2c1c026b9b92d5b57f6b7f05b4970af27906b173096c20ee578e33537f",
+    "lmformatenforcer/integrations/transformers.py": "e860c15add51ef0049b2de546d653b56a92eca71417394c43045467e7f9f9479",
+    "lmformatenforcer/integrations/trtllm.py": "aa7e299380df4a77824a325bc109f86b98b34eaf9db5b80bd388717e01b7ce07",
+    "lmformatenforcer/integrations/vllm.py": "29037ba0d442e64ff9c3d468841e6fc49bb704b7700422a63275f4760de1a452",
+    "lmformatenforcer/jsonschemaparser.py": "bf316f964340b9a6c920acdccb92e48f7c363ed307038571f16c46027fb0eeae",
+    "lmformatenforcer/regexparser.py": "6283d2a307259837ba33861b05a6dfde29b6c00c94ab3a4a9105c010c60c9c44",
+    "lmformatenforcer/tokenenforcer.py": "776108535bfbf03431f944aaf5ed496b53e6aaa42d751c4b811f821032e754b9",
+    "lmformatenforcer/tokenizerprefixtree.py": "7ac7275143ffc775902e2318cd5d16f94e672c16c541c62b380bee3f1975157e",
+    "lmformatenforcer/tokenlist.py": "2182268af0c2835fb581eba8ea8834cd7ab014fbac89a30feaa747ff658dc6f6"
+  },
+  "checklist_design_reference": {
+    "repository": "https://github.com/anthropics/claude-quickstarts",
+    "commit": "e8af19b80b483eb805b54e1559a3498a32006535",
+    "path": "autonomous-coding",
+    "usage": "design reference only; original MAGI checklist prompt; Claude SDK is not executed"
+  }
+}

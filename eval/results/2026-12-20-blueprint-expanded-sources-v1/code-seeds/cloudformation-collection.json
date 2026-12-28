@@ -1,0 +1,16 @@
+{
+  "selected": 14,
+  "requested": 64,
+  "tree_url": "https://api.github.com/repos/aws-cloudformation/aws-cloudformation-templates/git/trees/a0f43bc6d20813052892546f445037cf84c75b54?recursive=1",
+  "tree_sha256": "ffa30a24ce2beeb89f9b149c30f2f25bd5578b67429a34757e06daa1ebdbf22c",
+  "candidate_files": 171,
+  "rejection_reasons": {
+    "Unsupported resource type": 62,
+    "CloudFormation source requires Resources": 16,
+    "Unsupported CloudFormation intrinsic": 15,
+    "Template needs unbundled transform/context": 19,
+    "unhashable type": 1,
+    "Benchmark code collision": 2,
+    "expected a single document in the stream\n  in \"<unicode string>\", line 2, column 1": 1
+  }
+}

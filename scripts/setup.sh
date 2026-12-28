@@ -11,7 +11,7 @@ cd -- "$ROOT_DIR"
 if [[ ! -d .venv ]]; then
     uv venv --python 3.12 .venv
 fi
-uv pip install --python .venv/bin/python -r requirements.txt --editable .
+uv pip install --python .venv/bin/python -r requirements.txt -r requirements-mcp.txt --editable .
 
 echo 'Active virtual enviroment: source .venv/bin/activate'
 echo 'Setup done!' 

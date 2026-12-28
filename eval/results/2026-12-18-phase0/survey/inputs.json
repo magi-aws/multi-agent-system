@@ -1,0 +1,56 @@
+{
+  "source": "independently authored realistic audit prompts; not production conversation logs",
+  "cases": [
+    {
+      "id": "SURVEY-01",
+      "prompt": "Tôi muốn đưa ứng dụng của mình lên AWS.",
+      "category": "ambiguous"
+    },
+    {
+      "id": "SURVEY-02",
+      "prompt": "Tạo bucket S3 private ở Tokyo, tên survey-records-copper, bật versioning.",
+      "category": "clear-storage"
+    },
+    {
+      "id": "SURVEY-03",
+      "prompt": "Create a new VPC 10.177.0.0/16 with subnet 10.177.6.0/24 in Ireland; no Internet access.",
+      "category": "explicit-network"
+    },
+    {
+      "id": "SURVEY-04",
+      "prompt": "Tạo một EC2 t3.small ở Singapore, máy cô lập không inbound không NAT, AMI lấy từ biến đầu vào.",
+      "category": "explicit-compute"
+    },
+    {
+      "id": "SURVEY-05",
+      "prompt": "Website React chỉ giới thiệu công ty, khách chỉ xem ảnh và thông tin, không đăng nhập hoặc gửi form. Tôi muốn chi phí thấp.",
+      "category": "static-workload"
+    },
+    {
+      "id": "SURVEY-06",
+      "prompt": "Ứng dụng bán hàng cần RDS Multi-AZ và autoscaling 2 đến 6 máy ở Singapore, ngân sách cứng tối đa 80 USD mỗi tháng.",
+      "category": "unsupported-service-and-budget"
+    },
+    {
+      "id": "SURVEY-07",
+      "prompt": "EC2 phải public để truy cập trực tiếp nhưng tuyệt đối không được có public IP.",
+      "category": "contradiction"
+    },
+    {
+      "id": "SURVEY-08",
+      "prompt": "S3 private ở Frankfurt. Không dùng KMS, không cấu hình lifecycle, không bật versioning.",
+      "category": "negation"
+    },
+    {
+      "id": "SURVEY-09",
+      "prompt": "Đổi sang Tokyo, những yêu cầu khác giữ nguyên.",
+      "category": "answer-precedence",
+      "previous": "Tạo S3 private ở Oregon, tên survey-notes-tin, bật versioning."
+    },
+    {
+      "id": "SURVEY-10",
+      "prompt": "Thiết kế API ở Tokyo chịu 400 request/giây, tăng lên 2000 lúc cao điểm. Cần SLA 99.99%, RPO 5 phút, RTO 30 phút, dữ liệu phải mã hóa. Chưa chốt ngân sách.",
+      "category": "availability-scale-security"
+    }
+  ]
+}

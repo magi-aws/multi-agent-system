@@ -1,6 +1,6 @@
 """Optional AWS Converse model and independent Bedrock Guardrails adapters."""
 
-from ..tracing import observe, current_update
+from ..tracing import observe, record_model_usage
 
 import json
 
@@ -46,6 +46,15 @@ class Bedrock:
             )
         except Exception as error:
             raise _bedrock_error(error, "MODEL_UNAVAILABLE") from None
+        usage = result.get("usage", {})
+        if not isinstance(usage, dict):
+            usage = {}
+        record_model_usage(
+            input_tokens=usage.get("inputTokens"),
+            output_tokens=usage.get("outputTokens"),
+            cache_read_tokens=usage.get("cacheReadInputTokens"),
+            cache_write_tokens=usage.get("cacheWriteInputTokens"),
+        )
         if result.get("stopReason") != "end_turn":
             raise AgentError("MODEL_OUTPUT_INVALID", "Phản hồi Bedrock chưa hoàn tất hoặc bị chặn.")
         try:

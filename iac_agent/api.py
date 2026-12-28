@@ -21,6 +21,7 @@ from .service import RequestError, RunService, snapshot
 
 MAX_BODY_BYTES = 40_000
 RunID = Annotated[str, Path(pattern=r"^[0-9a-f]{32}$")]
+DeploymentID = Annotated[str, Path(pattern=r"^[0-9a-f]{32}$")]
 ArtifactName = Annotated[str, Path(pattern=r"^[A-Za-z0-9_.-]{1,80}$")]
 ARTIFACT_MEDIA_TYPES = {".json": "application/json", ".drawio": "application/xml"}
 
@@ -80,11 +81,17 @@ def create_app(
     service: RunService, *, origin: str | None = None, token: str | None = None,
     allow_same_origin: bool = True,
 ) -> FastAPI:
+    from .deployment import DeploymentService
+
+    deployments = DeploymentService.configured(service.store, api_token=token)
+
     @asynccontextmanager
     async def lifespan(_app: FastAPI):
         try:
             yield
         finally:
+            if deployments:
+                await run_in_threadpool(deployments.close)
             await run_in_threadpool(service.close)
 
     app = FastAPI(
@@ -197,5 +204,8 @@ def create_app(
     from .knowledge import configured_knowledge
     from .knowledge.routes import add_knowledge_routes
     add_knowledge_routes(app, getattr(service.workflow, 'knowledge', None) or configured_knowledge())
+
+    from .deployment import add_deployment_routes
+    add_deployment_routes(app, deployments)
 
     return app

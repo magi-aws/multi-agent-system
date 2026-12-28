@@ -1,0 +1,48 @@
+[
+  {
+    "input": {
+      "user_prompt": "Use CloudFormation for a MySQL RDS db.t3.small in Ireland.",
+      "history": []
+    },
+    "output": {
+      "services": [
+        "rds"
+      ],
+      "region": "eu-west-1",
+      "networking": {},
+      "compute": {
+        "instance_type": "db.t3.small"
+      },
+      "storage": {
+        "database_engine": "mysql"
+      },
+      "security": {},
+      "ha_dr": {},
+      "scale": {},
+      "budget": {},
+      "constraints": {
+        "output_format": "cloudformation"
+      },
+      "assumptions": [],
+      "conflicts": [],
+      "questions": [],
+      "evidence": {
+        "services.rds": [
+          "RDS"
+        ],
+        "region": [
+          "Ireland"
+        ],
+        "compute.instance_type": [
+          "db.t3.small"
+        ],
+        "storage.database_engine": [
+          "MySQL"
+        ],
+        "constraints.output_format": [
+          "CloudFormation"
+        ]
+      }
+    }
+  }
+]

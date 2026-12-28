@@ -1,0 +1,234 @@
+{
+  "schema": "magi.requirements-report.v1",
+  "cases": 30,
+  "repeats": 3,
+  "complete": true,
+  "uncertainty": "mean and sample std of replicate macro means; trial_std includes case heterogeneity",
+  "hallucination_denominator": "schema-valid outputs only; invalid outputs are scored separately",
+  "configurations": [
+    {
+      "model": "deepseek-flash",
+      "method": "baseline",
+      "trials": 90,
+      "expected_trials": 90,
+      "complete": true,
+      "metrics": {
+        "clarification_f1": {
+          "mean": 0.4703703703703704,
+          "std": 0.05701779377163204,
+          "replicate_means": [
+            0.4222222222222222,
+            0.5333333333333333,
+            0.45555555555555555
+          ],
+          "valid_trials": 90,
+          "trial_std": 0.4941495861002746
+        },
+        "clarification_precision": {
+          "mean": 0.533937728937729,
+          "std": 0.08464100392329656,
+          "replicate_means": [
+            0.44642857142857145,
+            0.6153846153846154,
+            0.54
+          ],
+          "valid_trials": 79,
+          "trial_std": 0.4926149043617733
+        },
+        "clarification_recall": {
+          "mean": 0.745897435897436,
+          "std": 0.06394493439756177,
+          "replicate_means": [
+            0.75,
+            0.8076923076923077,
+            0.68
+          ],
+          "valid_trials": 79,
+          "trial_std": 0.43482440600804223
+        },
+        "conflict_evidence_coverage": {
+          "mean": 1.0,
+          "std": 0.0,
+          "replicate_means": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "valid_trials": 79,
+          "trial_std": 0.0
+        },
+        "conflict_f1": {
+          "mean": 0.6666666666666666,
+          "std": 0.033333333333333326,
+          "replicate_means": [
+            0.7,
+            0.6666666666666666,
+            0.6333333333333333
+          ],
+          "valid_trials": 90,
+          "trial_std": 0.4714045207910317
+        },
+        "elapsed_seconds": {
+          "mean": 2.279792677777778,
+          "std": 0.046899961501836104,
+          "replicate_means": [
+            2.2900406666666666,
+            2.320721266666667,
+            2.2286161
+          ],
+          "valid_trials": 90,
+          "trial_std": 0.7585542544576174
+        },
+        "evidence_coverage": {
+          "mean": 0.8777777777777778,
+          "std": 0.05091750772173154,
+          "replicate_means": [
+            0.9333333333333333,
+            0.8666666666666667,
+            0.8333333333333334
+          ],
+          "valid_trials": 90,
+          "trial_std": 0.3275422882885261
+        },
+        "field_f1": {
+          "mean": 0.5091542408209075,
+          "std": 0.021149897629748147,
+          "replicate_means": [
+            0.5302380952380953,
+            0.5092857142857142,
+            0.48793891293891295
+          ],
+          "valid_trials": 90,
+          "trial_std": 0.29888669954024677
+        },
+        "field_precision": {
+          "mean": 0.6888888888888889,
+          "std": 0.04547418206595806,
+          "replicate_means": [
+            0.7388888888888889,
+            0.6777777777777778,
+            0.65
+          ],
+          "valid_trials": 90,
+          "trial_std": 0.348010216963685
+        },
+        "field_recall": {
+          "mean": 0.44702821869488535,
+          "std": 0.014047627351140289,
+          "replicate_means": [
+            0.4610846560846561,
+            0.447010582010582,
+            0.432989417989418
+          ],
+          "valid_trials": 90,
+          "trial_std": 0.310266656218065
+        },
+        "hallucinated_assumption_rate": {
+          "mean": 0.21542735042735042,
+          "std": 0.006228623315880739,
+          "replicate_means": [
+            0.20833333333333331,
+            0.21794871794871795,
+            0.22
+          ],
+          "valid_trials": 79,
+          "trial_std": 0.2503891468259475
+        },
+        "input_tokens": {
+          "mean": 1911.9333333333334,
+          "std": 0.0,
+          "replicate_means": [
+            1911.9333333333334,
+            1911.9333333333334,
+            1911.9333333333334
+          ],
+          "valid_trials": 90,
+          "trial_std": 29.439127402527102
+        },
+        "marked_assumption_precision": {
+          "mean": 1.0,
+          "std": 0.0,
+          "replicate_means": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "valid_trials": 79,
+          "trial_std": 0.0
+        },
+        "model_calls": {
+          "mean": 1.0,
+          "std": 0.0,
+          "replicate_means": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "valid_trials": 90,
+          "trial_std": 0.0
+        },
+        "output_tokens": {
+          "mean": 510.8111111111111,
+          "std": 9.12178913574728,
+          "replicate_means": [
+            517.4,
+            514.6333333333333,
+            500.4
+          ],
+          "valid_trials": 90,
+          "trial_std": 199.04739214817073
+        },
+        "passed": {
+          "mean": 0.044444444444444446,
+          "std": 0.019245008972987525,
+          "replicate_means": [
+            0.03333333333333333,
+            0.03333333333333333,
+            0.06666666666666667
+          ],
+          "valid_trials": 90,
+          "trial_std": 0.20608041101101565
+        },
+        "rate_limit_errors": {
+          "mean": 0.0,
+          "std": 0.0,
+          "replicate_means": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "valid_trials": 90,
+          "trial_std": 0.0
+        },
+        "schema_validity": {
+          "mean": 0.8777777777777778,
+          "std": 0.05091750772173154,
+          "replicate_means": [
+            0.9333333333333333,
+            0.8666666666666667,
+            0.8333333333333334
+          ],
+          "valid_trials": 90,
+          "trial_std": 0.3275422882885261
+        }
+      },
+      "by_level": {
+        "ambiguous": {
+          "trials": 30,
+          "passed": 4,
+          "field_f1": 0.6849206349206349
+        },
+        "clear": {
+          "trials": 30,
+          "passed": 0,
+          "field_f1": 0.3042881192881193
+        },
+        "conflicting_or_missing": {
+          "trials": 30,
+          "passed": 0,
+          "field_f1": 0.5382539682539682
+        }
+      }
+    }
+  ]
+}

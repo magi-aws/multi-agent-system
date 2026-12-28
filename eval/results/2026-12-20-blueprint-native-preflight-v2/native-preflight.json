@@ -1,0 +1,11 @@
+{
+  "total_cases": 48,
+  "native_pass": 36,
+  "authored_complete_projects": 16,
+  "authored_complete_pass": 16,
+  "api_calls": 0,
+  "labels_generated": 0,
+  "benchmark_started": false,
+  "training_started": false,
+  "deploy": "NOT_RUN"
+}

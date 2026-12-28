@@ -1,0 +1,81 @@
+{
+  "schema": "magi.iacgen-experiment-plan.v1",
+  "dataset_sha256": "217636cb7ae8904b08a03abd82b3d7232d78b2e064125f083a458a62770f8a8f",
+  "screen_case_ids": [
+    "iacgen-native-000",
+    "iacgen-native-003",
+    "iacgen-native-007",
+    "iacgen-native-014",
+    "iacgen-native-020",
+    "iacgen-native-001",
+    "iacgen-native-006",
+    "iacgen-native-009",
+    "iacgen-native-034",
+    "iacgen-native-024"
+  ],
+  "validation_case_ids": [
+    "iacgen-native-002",
+    "iacgen-native-008",
+    "iacgen-native-012",
+    "iacgen-native-062",
+    "iacgen-native-030",
+    "iacgen-native-004",
+    "iacgen-native-010",
+    "iacgen-native-015",
+    "iacgen-native-063",
+    "iacgen-native-031",
+    "iacgen-native-005",
+    "iacgen-native-013",
+    "iacgen-native-017",
+    "iacgen-native-076",
+    "iacgen-native-035",
+    "iacgen-native-011",
+    "iacgen-native-016",
+    "iacgen-native-018",
+    "iacgen-native-094",
+    "iacgen-native-037"
+  ],
+  "repeats": 3,
+  "prompt_tuning": "Only outcomes on the ten screening cases were inspected before freezing mapping instructions/examples. No further prompt edits after full validation starts.",
+  "full_configurations": [
+    {
+      "profile": "flash",
+      "method": "structured"
+    },
+    {
+      "profile": "flash",
+      "method": "format_instruction"
+    },
+    {
+      "profile": "flash",
+      "method": "fewshot_format"
+    },
+    {
+      "profile": "pro",
+      "method": "fewshot_format"
+    }
+  ],
+  "comparison_control": "structured is the matched canonical-output zero-shot control. Legacy app projection is diagnostic, not a semantic zero-score baseline.",
+  "selection": "Rank schema-valid configurations with evidence coverage >=0.95 by validation field F1. Within 0.01 F1, prefer lower observed-usage cost estimate, then latency. Report precision/recall and unsupported-fact rate independently.",
+  "validation_note": "The 20 cases are not used for prompt edits; final model/config choice uses them. No additional independent test split or deployability claim.",
+  "annotation_scope": [
+    "services.*",
+    "region",
+    "compute.instance_type",
+    "compute.count",
+    "networking.vpc_cidr",
+    "networking.subnet_cidrs",
+    "storage.versioning",
+    "storage.database_engine",
+    "security.public_access",
+    "security.ssh",
+    "security.tls",
+    "ha_dr.multi_az",
+    "ha_dr.availability_percent",
+    "ha_dr.rpo_minutes",
+    "ha_dr.rto_minutes",
+    "budget.maximum_monthly_usd",
+    "budget.hard_limit",
+    "constraints.output_format"
+  ]
+}

@@ -168,6 +168,31 @@ def current_update(**values):
         observation.update(**values)
 
 
+def record_model_usage(*, input_tokens=None, output_tokens=None, cache_read_tokens=None,
+                       cache_write_tokens=None, cache_miss_tokens=None):
+    """Attach provider usage, including cache counters when the provider reports them."""
+    counts = {
+        'input': input_tokens,
+        'output': output_tokens,
+        'cache_read_input': cache_read_tokens,
+        'cache_write_input': cache_write_tokens,
+        'cache_miss_input': cache_miss_tokens,
+    }
+    usage = {name: value for name, value in counts.items()
+             if type(value) is int and value >= 0}
+    metadata_names = {
+        'cache_read_input': 'prompt_cache_hit_tokens',
+        'cache_write_input': 'prompt_cache_write_tokens',
+        'cache_miss_input': 'prompt_cache_miss_tokens',
+    }
+    metadata = {metadata_names[name]: value for name, value in usage.items()
+                if name in metadata_names}
+    if metadata:
+        current_update(usage_details=usage, metadata=metadata)
+    elif usage:
+        current_update(usage_details=usage)
+
+
 def observe(name, kind='span', *, session_arg=None):
     def decorate(function):
         parameters = list(inspect.signature(function).parameters)

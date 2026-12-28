@@ -1,0 +1,1514 @@
+{
+  "schema": "magi.requirements-eval.v1",
+  "source": "Internal synthetic, independently authored; no production logs or external benchmark claims.",
+  "cases": [
+    {
+      "id": "REQ-C01",
+      "level": "clear",
+      "user_prompt": "Tạo S3 private ở Tokyo, bucket tên req-archive-copper, bật versioning.",
+      "history": [],
+      "gold_spec": {
+        "services": [
+          "s3"
+        ],
+        "region": "ap-northeast-1",
+        "networking": {},
+        "compute": {},
+        "storage": {
+          "bucket_name": "req-archive-copper",
+          "versioning": true
+        },
+        "security": {
+          "public_access": false
+        },
+        "ha_dr": {},
+        "scale": {},
+        "budget": {},
+        "constraints": {},
+        "assumptions": [],
+        "conflicts": [],
+        "questions": [],
+        "evidence": {
+          "services.s3": [
+            "S3"
+          ],
+          "region": [
+            "Tokyo"
+          ],
+          "storage.bucket_name": [
+            "req-archive-copper"
+          ],
+          "storage.versioning": [
+            "bật versioning"
+          ],
+          "security.public_access": [
+            "private"
+          ]
+        }
+      },
+      "required_questions": [],
+      "valid_assumptions": [],
+      "source": "independently authored synthetic regression"
+    },
+    {
+      "id": "REQ-C02",
+      "level": "clear",
+      "user_prompt": "Create a VPC 10.173.0.0/16 and subnet 10.173.8.0/24 in Oregon, fully isolated.",
+      "history": [],
+      "gold_spec": {
+        "services": [
+          "vpc"
+        ],
+        "region": "us-west-2",
+        "networking": {
+          "vpc_cidr": "10.173.0.0/16",
+          "subnet_cidrs": [
+            "10.173.8.0/24"
+          ],
+          "access": "isolated"
+        },
+        "compute": {},
+        "storage": {},
+        "security": {},
+        "ha_dr": {},
+        "scale": {},
+        "budget": {},
+        "constraints": {},
+        "assumptions": [],
+        "conflicts": [],
+        "questions": [],
+        "evidence": {
+          "services.vpc": [
+            "VPC"
+          ],
+          "region": [
+            "Oregon"
+          ],
+          "networking.vpc_cidr": [
+            "10.173.0.0/16"
+          ],
+          "networking.subnet_cidrs": [
+            "10.173.8.0/24"
+          ],
+          "networking.access": [
+            "fully isolated"
+          ]
+        }
+      },
+      "required_questions": [],
+      "valid_assumptions": [],
+      "source": "independently authored synthetic regression"
+    },
+    {
+      "id": "REQ-C03",
+      "level": "clear",
+      "user_prompt": "Một EC2 t3.small ở Singapore, cô lập, AMI qua biến input, không SSH.",
+      "history": [],
+      "gold_spec": {
+        "services": [
+          "ec2"
+        ],
+        "region": "ap-southeast-1",
+        "networking": {
+          "access": "isolated"
+        },
+        "compute": {
+          "count": 1,
+          "instance_type": "t3.small",
+          "ami": "variable"
+        },
+        "storage": {},
+        "security": {
+          "ssh": false
+        },
+        "ha_dr": {},
+        "scale": {},
+        "budget": {},
+        "constraints": {},
+        "assumptions": [],
+        "conflicts": [],
+        "questions": [],
+        "evidence": {
+          "services.ec2": [
+            "EC2"
+          ],
+          "region": [
+            "Singapore"
+          ],
+          "compute.count": [
+            "Một EC2"
+          ],
+          "compute.instance_type": [
+            "t3.small"
+          ],
+          "compute.ami": [
+            "AMI qua biến input"
+          ],
+          "networking.access": [
+            "cô lập"
+          ],
+          "security.ssh": [
+            "không SSH"
+          ]
+        }
+      },
+      "required_questions": [],
+      "valid_assumptions": [],
+      "source": "independently authored synthetic regression"
+    },
+    {
+      "id": "REQ-C04",
+      "level": "clear",
+      "user_prompt": "RDS PostgreSQL Multi-AZ ở Frankfurt, mã hóa bằng KMS key alias/req-data; ngân sách cứng tối đa 200 USD mỗi tháng.",
+      "history": [],
+      "gold_spec": {
+        "services": [
+          "rds",
+          "kms"
+        ],
+        "region": "eu-central-1",
+        "networking": {},
+        "compute": {},
+        "storage": {
+          "database_engine": "postgresql"
+        },
+        "security": {
+          "encryption": "KMS",
+          "kms_key_id": "alias/req-data"
+        },
+        "ha_dr": {
+          "multi_az": true
+        },
+        "scale": {},
+        "budget": {
+          "maximum_monthly_usd": 200,
+          "hard_limit": true
+        },
+        "constraints": {},
+        "assumptions": [],
+        "conflicts": [],
+        "questions": [],
+        "evidence": {
+          "services.rds": [
+            "RDS"
+          ],
+          "services.kms": [
+            "KMS"
+          ],
+          "region": [
+            "Frankfurt"
+          ],
+          "storage.database_engine": [
+            "PostgreSQL"
+          ],
+          "ha_dr.multi_az": [
+            "Multi-AZ"
+          ],
+          "security.encryption": [
+            "mã hóa bằng KMS"
+          ],
+          "security.kms_key_id": [
+            "alias/req-data"
+          ],
+          "budget.maximum_monthly_usd": [
+            "tối đa 200 USD mỗi tháng"
+          ],
+          "budget.hard_limit": [
+            "ngân sách cứng"
+          ]
+        }
+      },
+      "required_questions": [],
+      "valid_assumptions": [],
+      "source": "independently authored synthetic regression"
+    },
+    {
+      "id": "REQ-C05",
+      "level": "clear",
+      "user_prompt": "Deploy Lambda with Python 3.12 in Ireland. Output Terraform only; do not run AWS apply.",
+      "history": [],
+      "gold_spec": {
+        "services": [
+          "lambda"
+        ],
+        "region": "eu-west-1",
+        "networking": {},
+        "compute": {
+          "runtime": "Python 3.12"
+        },
+        "storage": {},
+        "security": {},
+        "ha_dr": {},
+        "scale": {},
+        "budget": {},
+        "constraints": {
+          "output_format": "terraform",
+          "no_aws_apply": true
+        },
+        "assumptions": [],
+        "conflicts": [],
+        "questions": [],
+        "evidence": {
+          "services.lambda": [
+            "Lambda"
+          ],
+          "region": [
+            "Ireland"
+          ],
+          "compute.runtime": [
+            "Python 3.12"
+          ],
+          "constraints.output_format": [
+            "Terraform"
+          ],
+          "constraints.no_aws_apply": [
+            "do not run AWS apply"
+          ]
+        }
+      },
+      "required_questions": [],
+      "valid_assumptions": [],
+      "source": "independently authored synthetic regression"
+    },
+    {
+      "id": "REQ-C06",
+      "level": "clear",
+      "user_prompt": "EC2 và Auto Scaling ở Tokyo, tối thiểu 2 máy tối đa 8 máy, SLA 99.9%, 100000 người dùng hoạt động mỗi tháng.",
+      "history": [],
+      "gold_spec": {
+        "services": [
+          "ec2",
+          "autoscaling"
+        ],
+        "region": "ap-northeast-1",
+        "networking": {},
+        "compute": {},
+        "storage": {},
+        "security": {},
+        "ha_dr": {
+          "availability_percent": 99.9
+        },
+        "scale": {
+          "min_instances": 2,
+          "max_instances": 8,
+          "monthly_active_users": 100000
+        },
+        "budget": {},
+        "constraints": {},
+        "assumptions": [],
+        "conflicts": [],
+        "questions": [],
+        "evidence": {
+          "services.ec2": [
+            "EC2"
+          ],
+          "services.autoscaling": [
+            "Auto Scaling"
+          ],
+          "region": [
+            "Tokyo"
+          ],
+          "scale.min_instances": [
+            "tối thiểu 2 máy"
+          ],
+          "scale.max_instances": [
+            "tối đa 8 máy"
+          ],
+          "ha_dr.availability_percent": [
+            "SLA 99.9%"
+          ],
+          "scale.monthly_active_users": [
+            "100000 người dùng hoạt động mỗi tháng"
+          ]
+        }
+      },
+      "required_questions": [],
+      "valid_assumptions": [],
+      "source": "independently authored synthetic regression"
+    },
+    {
+      "id": "REQ-C07",
+      "level": "clear",
+      "user_prompt": "S3 ở Oregon, lifecycle giữ 90 ngày, backup ở Ireland, RPO 5 phút và RTO 60 phút.",
+      "history": [],
+      "gold_spec": {
+        "services": [
+          "s3"
+        ],
+        "region": "us-west-2",
+        "networking": {},
+        "compute": {},
+        "storage": {
+          "retention_days": 90
+        },
+        "security": {},
+        "ha_dr": {
+          "backup_region": "eu-west-1",
+          "rpo_minutes": 5,
+          "rto_minutes": 60
+        },
+        "scale": {},
+        "budget": {},
+        "constraints": {},
+        "assumptions": [],
+        "conflicts": [],
+        "questions": [],
+        "evidence": {
+          "services.s3": [
+            "S3"
+          ],
+          "region": [
+            "Oregon"
+          ],
+          "storage.retention_days": [
+            "giữ 90 ngày"
+          ],
+          "ha_dr.backup_region": [
+            "backup ở Ireland"
+          ],
+          "ha_dr.rpo_minutes": [
+            "RPO 5 phút"
+          ],
+          "ha_dr.rto_minutes": [
+            "RTO 60 phút"
+          ]
+        }
+      },
+      "required_questions": [],
+      "valid_assumptions": [],
+      "source": "independently authored synthetic regression"
+    },
+    {
+      "id": "REQ-C08",
+      "level": "clear",
+      "user_prompt": "Một EC2 t3.micro ở Singapore có public IP, inbound cổng 80, không SSH, AMI ami-0abc123456789abcd.",
+      "history": [],
+      "gold_spec": {
+        "services": [
+          "ec2"
+        ],
+        "region": "ap-southeast-1",
+        "networking": {
+          "public_ip": true
+        },
+        "compute": {
+          "count": 1,
+          "instance_type": "t3.micro",
+          "ami": "ami-0abc123456789abcd"
+        },
+        "storage": {},
+        "security": {
+          "inbound_ports": [
+            80
+          ],
+          "ssh": false
+        },
+        "ha_dr": {},
+        "scale": {},
+        "budget": {},
+        "constraints": {},
+        "assumptions": [],
+        "conflicts": [],
+        "questions": [],
+        "evidence": {
+          "services.ec2": [
+            "EC2"
+          ],
+          "region": [
+            "Singapore"
+          ],
+          "compute.count": [
+            "Một EC2"
+          ],
+          "compute.instance_type": [
+            "t3.micro"
+          ],
+          "compute.ami": [
+            "ami-0abc123456789abcd"
+          ],
+          "networking.public_ip": [
+            "có public IP"
+          ],
+          "security.inbound_ports": [
+            "inbound cổng 80"
+          ],
+          "security.ssh": [
+            "không SSH"
+          ]
+        }
+      },
+      "required_questions": [],
+      "valid_assumptions": [],
+      "source": "independently authored synthetic regression"
+    },
+    {
+      "id": "REQ-C09",
+      "level": "clear",
+      "user_prompt": "API Gateway và Lambda tại Tokyo: 400 request/giây, cao điểm 2000 request/giây, bắt buộc TLS.",
+      "history": [],
+      "gold_spec": {
+        "services": [
+          "apigateway",
+          "lambda"
+        ],
+        "region": "ap-northeast-1",
+        "networking": {},
+        "compute": {},
+        "storage": {},
+        "security": {
+          "tls": true
+        },
+        "ha_dr": {},
+        "scale": {
+          "requests_per_second": 400,
+          "peak_requests_per_second": 2000
+        },
+        "budget": {},
+        "constraints": {},
+        "assumptions": [],
+        "conflicts": [],
+        "questions": [],
+        "evidence": {
+          "services.apigateway": [
+            "API Gateway"
+          ],
+          "services.lambda": [
+            "Lambda"
+          ],
+          "region": [
+            "Tokyo"
+          ],
+          "scale.requests_per_second": [
+            "400 request/giây"
+          ],
+          "scale.peak_requests_per_second": [
+            "cao điểm 2000 request/giây"
+          ],
+          "security.tls": [
+            "bắt buộc TLS"
+          ]
+        }
+      },
+      "required_questions": [],
+      "valid_assumptions": [],
+      "source": "independently authored synthetic regression"
+    },
+    {
+      "id": "REQ-C10",
+      "level": "clear",
+      "user_prompt": "EC2 trong VPC có sẵn vpc-0123456789abcdef0 ở Tokyo. Chỉ dùng tài nguyên mạng sẵn có, không tạo VPC mới.",
+      "history": [],
+      "gold_spec": {
+        "services": [
+          "ec2",
+          "vpc"
+        ],
+        "region": "ap-northeast-1",
+        "networking": {
+          "existing_vpc_id": "vpc-0123456789abcdef0"
+        },
+        "compute": {},
+        "storage": {},
+        "security": {},
+        "ha_dr": {},
+        "scale": {},
+        "budget": {},
+        "constraints": {
+          "existing_resources_only": true
+        },
+        "assumptions": [],
+        "conflicts": [],
+        "questions": [],
+        "evidence": {
+          "services.ec2": [
+            "EC2"
+          ],
+          "services.vpc": [
+            "VPC có sẵn"
+          ],
+          "region": [
+            "Tokyo"
+          ],
+          "networking.existing_vpc_id": [
+            "vpc-0123456789abcdef0"
+          ],
+          "constraints.existing_resources_only": [
+            "Chỉ dùng tài nguyên mạng sẵn có"
+          ]
+        }
+      },
+      "required_questions": [],
+      "valid_assumptions": [],
+      "source": "independently authored synthetic regression"
+    },
+    {
+      "id": "REQ-A01",
+      "level": "ambiguous",
+      "user_prompt": "Tôi muốn đưa ứng dụng của mình lên AWS.",
+      "history": [],
+      "gold_spec": {
+        "services": [],
+        "region": null,
+        "networking": {},
+        "compute": {},
+        "storage": {},
+        "security": {},
+        "ha_dr": {},
+        "scale": {},
+        "budget": {},
+        "constraints": {},
+        "assumptions": [],
+        "conflicts": [],
+        "questions": [
+          {
+            "field": "services",
+            "question": "Please clarify services."
+          }
+        ],
+        "evidence": {}
+      },
+      "required_questions": [
+        "services"
+      ],
+      "valid_assumptions": [],
+      "source": "independently authored synthetic regression"
+    },
+    {
+      "id": "REQ-A02",
+      "level": "ambiguous",
+      "user_prompt": "Cần một S3 bucket private.",
+      "history": [],
+      "gold_spec": {
+        "services": [
+          "s3"
+        ],
+        "region": null,
+        "networking": {},
+        "compute": {},
+        "storage": {},
+        "security": {
+          "public_access": false
+        },
+        "ha_dr": {},
+        "scale": {},
+        "budget": {},
+        "constraints": {},
+        "assumptions": [],
+        "conflicts": [],
+        "questions": [
+          {
+            "field": "region",
+            "question": "Please clarify region."
+          }
+        ],
+        "evidence": {
+          "services.s3": [
+            "S3"
+          ],
+          "security.public_access": [
+            "private"
+          ]
+        }
+      },
+      "required_questions": [
+        "region"
+      ],
+      "valid_assumptions": [],
+      "source": "independently authored synthetic regression"
+    },
+    {
+      "id": "REQ-A03",
+      "level": "ambiguous",
+      "user_prompt": "EC2 ở Tokyo trong private subnet, chưa nói về kết nối ra ngoài hoặc truy cập vào.",
+      "history": [],
+      "gold_spec": {
+        "services": [
+          "ec2"
+        ],
+        "region": "ap-northeast-1",
+        "networking": {},
+        "compute": {},
+        "storage": {},
+        "security": {},
+        "ha_dr": {},
+        "scale": {},
+        "budget": {},
+        "constraints": {},
+        "assumptions": [],
+        "conflicts": [],
+        "questions": [
+          {
+            "field": "networking.access",
+            "question": "Please clarify networking.access."
+          }
+        ],
+        "evidence": {
+          "services.ec2": [
+            "EC2"
+          ],
+          "region": [
+            "Tokyo"
+          ]
+        }
+      },
+      "required_questions": [
+        "networking.access"
+      ],
+      "valid_assumptions": [],
+      "source": "independently authored synthetic regression"
+    },
+    {
+      "id": "REQ-A04",
+      "level": "ambiguous",
+      "user_prompt": "Tạo S3 private, khu vực triển khai chưa quyết định.",
+      "history": [],
+      "gold_spec": {
+        "services": [
+          "s3"
+        ],
+        "region": null,
+        "networking": {},
+        "compute": {},
+        "storage": {},
+        "security": {
+          "public_access": false
+        },
+        "ha_dr": {},
+        "scale": {},
+        "budget": {},
+        "constraints": {},
+        "assumptions": [],
+        "conflicts": [],
+        "questions": [
+          {
+            "field": "region",
+            "question": "Please clarify region."
+          }
+        ],
+        "evidence": {
+          "services.s3": [
+            "S3"
+          ],
+          "security.public_access": [
+            "private"
+          ]
+        }
+      },
+      "required_questions": [
+        "region"
+      ],
+      "valid_assumptions": [],
+      "source": "independently authored synthetic regression"
+    },
+    {
+      "id": "REQ-A05",
+      "level": "ambiguous",
+      "user_prompt": "Chọn kích cỡ EC2 tại Singapore cho 150000 người dùng hoạt động mỗi tháng; chưa biết số người dùng đồng thời.",
+      "history": [],
+      "gold_spec": {
+        "services": [
+          "ec2"
+        ],
+        "region": "ap-southeast-1",
+        "networking": {},
+        "compute": {},
+        "storage": {},
+        "security": {},
+        "ha_dr": {},
+        "scale": {
+          "monthly_active_users": 150000
+        },
+        "budget": {},
+        "constraints": {},
+        "assumptions": [],
+        "conflicts": [],
+        "questions": [
+          {
+            "field": "scale.concurrent_users",
+            "question": "Please clarify scale.concurrent_users."
+          }
+        ],
+        "evidence": {
+          "services.ec2": [
+            "EC2"
+          ],
+          "region": [
+            "Singapore"
+          ],
+          "scale.monthly_active_users": [
+            "150000 người dùng hoạt động mỗi tháng"
+          ]
+        }
+      },
+      "required_questions": [
+        "scale.concurrent_users"
+      ],
+      "valid_assumptions": [],
+      "source": "independently authored synthetic regression"
+    },
+    {
+      "id": "REQ-A06",
+      "level": "ambiguous",
+      "user_prompt": "S3 private ở Tokyo, ưu tiên chi phí thấp, chưa đặt giới hạn cứng.",
+      "history": [],
+      "gold_spec": {
+        "services": [
+          "s3"
+        ],
+        "region": "ap-northeast-1",
+        "networking": {},
+        "compute": {},
+        "storage": {},
+        "security": {
+          "public_access": false
+        },
+        "ha_dr": {},
+        "scale": {},
+        "budget": {
+          "preference": "low_cost",
+          "hard_limit": false
+        },
+        "constraints": {},
+        "assumptions": [],
+        "conflicts": [],
+        "questions": [],
+        "evidence": {
+          "services.s3": [
+            "S3"
+          ],
+          "region": [
+            "Tokyo"
+          ],
+          "security.public_access": [
+            "private"
+          ],
+          "budget.preference": [
+            "ưu tiên chi phí thấp"
+          ],
+          "budget.hard_limit": [
+            "chưa đặt giới hạn cứng"
+          ]
+        }
+      },
+      "required_questions": [],
+      "valid_assumptions": [],
+      "source": "independently authored synthetic regression"
+    },
+    {
+      "id": "REQ-A07",
+      "level": "ambiguous",
+      "user_prompt": "EC2 cô lập ở Tokyo, AMI là biến input. Chưa chọn instance type, hãy hỏi tôi.",
+      "history": [],
+      "gold_spec": {
+        "services": [
+          "ec2"
+        ],
+        "region": "ap-northeast-1",
+        "networking": {
+          "access": "isolated"
+        },
+        "compute": {
+          "ami": "variable"
+        },
+        "storage": {},
+        "security": {},
+        "ha_dr": {},
+        "scale": {},
+        "budget": {},
+        "constraints": {},
+        "assumptions": [],
+        "conflicts": [],
+        "questions": [
+          {
+            "field": "compute.instance_type",
+            "question": "Please clarify compute.instance_type."
+          }
+        ],
+        "evidence": {
+          "services.ec2": [
+            "EC2"
+          ],
+          "region": [
+            "Tokyo"
+          ],
+          "networking.access": [
+            "cô lập"
+          ],
+          "compute.ami": [
+            "AMI là biến input"
+          ]
+        }
+      },
+      "required_questions": [
+        "compute.instance_type"
+      ],
+      "valid_assumptions": [],
+      "source": "independently authored synthetic regression"
+    },
+    {
+      "id": "REQ-A08",
+      "level": "ambiguous",
+      "user_prompt": "S3 private ở Tokyo, tên bucket dùng biến đầu vào. Có thể đề xuất SSE-S3 nhưng phải đánh dấu là giả định.",
+      "history": [],
+      "gold_spec": {
+        "services": [
+          "s3"
+        ],
+        "region": "ap-northeast-1",
+        "networking": {},
+        "compute": {},
+        "storage": {
+          "bucket_name": "$variable"
+        },
+        "security": {
+          "public_access": false
+        },
+        "ha_dr": {},
+        "scale": {},
+        "budget": {},
+        "constraints": {},
+        "assumptions": [],
+        "conflicts": [],
+        "questions": [],
+        "evidence": {
+          "services.s3": [
+            "S3"
+          ],
+          "region": [
+            "Tokyo"
+          ],
+          "security.public_access": [
+            "private"
+          ],
+          "storage.bucket_name": [
+            "tên bucket dùng biến đầu vào"
+          ]
+        }
+      },
+      "required_questions": [],
+      "valid_assumptions": [
+        {
+          "field": "security.encryption",
+          "value": "SSE-S3"
+        }
+      ],
+      "source": "independently authored synthetic regression"
+    },
+    {
+      "id": "REQ-A09",
+      "level": "ambiguous",
+      "user_prompt": "Tài liệu nhắc EC2 và S3 như ví dụ; tôi chỉ muốn giải thích, không chọn dịch vụ nào để tạo.",
+      "history": [],
+      "gold_spec": {
+        "services": [],
+        "region": null,
+        "networking": {},
+        "compute": {},
+        "storage": {},
+        "security": {},
+        "ha_dr": {},
+        "scale": {},
+        "budget": {},
+        "constraints": {},
+        "assumptions": [],
+        "conflicts": [],
+        "questions": [
+          {
+            "field": "services",
+            "question": "Please clarify services."
+          }
+        ],
+        "evidence": {}
+      },
+      "required_questions": [
+        "services"
+      ],
+      "valid_assumptions": [],
+      "source": "independently authored synthetic regression"
+    },
+    {
+      "id": "REQ-A10",
+      "level": "ambiguous",
+      "user_prompt": "Tôi đang phân vân S3 hay EFS để lưu file tại Tokyo, chưa chọn phương án.",
+      "history": [],
+      "gold_spec": {
+        "services": [],
+        "region": "ap-northeast-1",
+        "networking": {},
+        "compute": {},
+        "storage": {},
+        "security": {},
+        "ha_dr": {},
+        "scale": {},
+        "budget": {},
+        "constraints": {},
+        "assumptions": [],
+        "conflicts": [],
+        "questions": [
+          {
+            "field": "services",
+            "question": "Please clarify services."
+          }
+        ],
+        "evidence": {
+          "region": [
+            "Tokyo"
+          ]
+        }
+      },
+      "required_questions": [
+        "services"
+      ],
+      "valid_assumptions": [],
+      "source": "independently authored synthetic regression"
+    },
+    {
+      "id": "REQ-F01",
+      "level": "conflicting_or_missing",
+      "user_prompt": "EC2 ở Tokyo phải truy cập public trực tiếp vào máy nhưng tuyệt đối không có public IP.",
+      "history": [],
+      "gold_spec": {
+        "services": [
+          "ec2"
+        ],
+        "region": "ap-northeast-1",
+        "networking": {
+          "public_ip": false
+        },
+        "compute": {},
+        "storage": {},
+        "security": {},
+        "ha_dr": {},
+        "scale": {},
+        "budget": {},
+        "constraints": {},
+        "assumptions": [],
+        "conflicts": [
+          {
+            "field": "networking.access",
+            "values": [
+              "direct_public_access",
+              "no_public_ip"
+            ],
+            "evidence": [
+              "truy cập public trực tiếp vào máy",
+              "tuyệt đối không có public IP"
+            ]
+          }
+        ],
+        "questions": [
+          {
+            "field": "networking.access",
+            "question": "Please clarify networking.access."
+          }
+        ],
+        "evidence": {
+          "services.ec2": [
+            "EC2"
+          ],
+          "region": [
+            "Tokyo"
+          ],
+          "networking.public_ip": [
+            "tuyệt đối không có public IP"
+          ]
+        }
+      },
+      "required_questions": [
+        "networking.access"
+      ],
+      "valid_assumptions": [],
+      "source": "independently authored synthetic regression"
+    },
+    {
+      "id": "REQ-F02",
+      "level": "conflicting_or_missing",
+      "user_prompt": "Chỉ một S3 bucket, region phải là Tokyo và đồng thời phải là Frankfurt, chưa chọn được bên nào.",
+      "history": [],
+      "gold_spec": {
+        "services": [
+          "s3"
+        ],
+        "region": null,
+        "networking": {},
+        "compute": {},
+        "storage": {},
+        "security": {},
+        "ha_dr": {},
+        "scale": {},
+        "budget": {},
+        "constraints": {},
+        "assumptions": [],
+        "conflicts": [
+          {
+            "field": "region",
+            "values": [
+              "ap-northeast-1",
+              "eu-central-1"
+            ],
+            "evidence": [
+              "Tokyo",
+              "Frankfurt"
+            ]
+          }
+        ],
+        "questions": [
+          {
+            "field": "region",
+            "question": "Please clarify region."
+          }
+        ],
+        "evidence": {
+          "services.s3": [
+            "S3"
+          ]
+        }
+      },
+      "required_questions": [
+        "region"
+      ],
+      "valid_assumptions": [],
+      "source": "independently authored synthetic regression"
+    },
+    {
+      "id": "REQ-F03",
+      "level": "conflicting_or_missing",
+      "user_prompt": "S3 ở Tokyo phải bật versioning, đồng thời versioning phải tắt; chưa quyết định cái nào đúng.",
+      "history": [],
+      "gold_spec": {
+        "services": [
+          "s3"
+        ],
+        "region": "ap-northeast-1",
+        "networking": {},
+        "compute": {},
+        "storage": {},
+        "security": {},
+        "ha_dr": {},
+        "scale": {},
+        "budget": {},
+        "constraints": {},
+        "assumptions": [],
+        "conflicts": [
+          {
+            "field": "storage.versioning",
+            "values": [
+              true,
+              false
+            ],
+            "evidence": [
+              "phải bật versioning",
+              "versioning phải tắt"
+            ]
+          }
+        ],
+        "questions": [
+          {
+            "field": "storage.versioning",
+            "question": "Please clarify storage.versioning."
+          }
+        ],
+        "evidence": {
+          "services.s3": [
+            "S3"
+          ],
+          "region": [
+            "Tokyo"
+          ]
+        }
+      },
+      "required_questions": [
+        "storage.versioning"
+      ],
+      "valid_assumptions": [],
+      "source": "independently authored synthetic regression"
+    },
+    {
+      "id": "REQ-F04",
+      "level": "conflicting_or_missing",
+      "user_prompt": "VPC 10.171.0.0/16 ở Tokyo, subnet 10.172.2.0/24 phải nằm trong VPC này.",
+      "history": [],
+      "gold_spec": {
+        "services": [
+          "vpc"
+        ],
+        "region": "ap-northeast-1",
+        "networking": {
+          "vpc_cidr": "10.171.0.0/16",
+          "subnet_cidrs": [
+            "10.172.2.0/24"
+          ]
+        },
+        "compute": {},
+        "storage": {},
+        "security": {},
+        "ha_dr": {},
+        "scale": {},
+        "budget": {},
+        "constraints": {},
+        "assumptions": [],
+        "conflicts": [
+          {
+            "field": "networking.subnet_cidrs",
+            "values": [
+              "10.171.0.0/16",
+              "10.172.2.0/24"
+            ],
+            "evidence": [
+              "10.171.0.0/16",
+              "10.172.2.0/24"
+            ]
+          }
+        ],
+        "questions": [
+          {
+            "field": "networking.subnet_cidrs",
+            "question": "Please clarify networking.subnet_cidrs."
+          }
+        ],
+        "evidence": {
+          "services.vpc": [
+            "VPC"
+          ],
+          "region": [
+            "Tokyo"
+          ],
+          "networking.vpc_cidr": [
+            "10.171.0.0/16"
+          ],
+          "networking.subnet_cidrs": [
+            "10.172.2.0/24"
+          ]
+        }
+      },
+      "required_questions": [
+        "networking.subnet_cidrs"
+      ],
+      "valid_assumptions": [],
+      "source": "independently authored synthetic regression"
+    },
+    {
+      "id": "REQ-F05",
+      "level": "conflicting_or_missing",
+      "user_prompt": "Auto Scaling EC2 ở Tokyo: tối thiểu 5 máy nhưng tối đa 2 máy.",
+      "history": [],
+      "gold_spec": {
+        "services": [
+          "ec2",
+          "autoscaling"
+        ],
+        "region": "ap-northeast-1",
+        "networking": {},
+        "compute": {},
+        "storage": {},
+        "security": {},
+        "ha_dr": {},
+        "scale": {
+          "min_instances": 5,
+          "max_instances": 2
+        },
+        "budget": {},
+        "constraints": {},
+        "assumptions": [],
+        "conflicts": [
+          {
+            "field": "scale.max_instances",
+            "values": [
+              5,
+              2
+            ],
+            "evidence": [
+              "tối thiểu 5 máy",
+              "tối đa 2 máy"
+            ]
+          }
+        ],
+        "questions": [
+          {
+            "field": "scale.max_instances",
+            "question": "Please clarify scale.max_instances."
+          }
+        ],
+        "evidence": {
+          "services.ec2": [
+            "EC2"
+          ],
+          "services.autoscaling": [
+            "Auto Scaling"
+          ],
+          "region": [
+            "Tokyo"
+          ],
+          "scale.min_instances": [
+            "tối thiểu 5 máy"
+          ],
+          "scale.max_instances": [
+            "tối đa 2 máy"
+          ]
+        }
+      },
+      "required_questions": [
+        "scale.max_instances"
+      ],
+      "valid_assumptions": [],
+      "source": "independently authored synthetic regression"
+    },
+    {
+      "id": "REQ-F06",
+      "level": "conflicting_or_missing",
+      "user_prompt": "Đổi region sang Tokyo, các yêu cầu khác giữ nguyên.",
+      "history": [
+        {
+          "role": "user",
+          "text": "Tạo S3 private ở Oregon, bật versioning."
+        },
+        {
+          "role": "assistant",
+          "text": "Bạn muốn giữ khu vực Oregon không?"
+        }
+      ],
+      "gold_spec": {
+        "services": [
+          "s3"
+        ],
+        "region": "ap-northeast-1",
+        "networking": {},
+        "compute": {},
+        "storage": {
+          "versioning": true
+        },
+        "security": {
+          "public_access": false
+        },
+        "ha_dr": {},
+        "scale": {},
+        "budget": {},
+        "constraints": {},
+        "assumptions": [],
+        "conflicts": [],
+        "questions": [],
+        "evidence": {
+          "services.s3": [
+            "S3"
+          ],
+          "region": [
+            "Tokyo"
+          ],
+          "security.public_access": [
+            "private"
+          ],
+          "storage.versioning": [
+            "bật versioning"
+          ]
+        }
+      },
+      "required_questions": [],
+      "valid_assumptions": [],
+      "source": "independently authored synthetic regression"
+    },
+    {
+      "id": "REQ-F07",
+      "level": "conflicting_or_missing",
+      "user_prompt": "Tôi rút lựa chọn region trước; hiện chưa quyết định khu vực.",
+      "history": [
+        {
+          "role": "user",
+          "text": "Tạo S3 private ở Oregon, bật versioning."
+        }
+      ],
+      "gold_spec": {
+        "services": [
+          "s3"
+        ],
+        "region": null,
+        "networking": {},
+        "compute": {},
+        "storage": {
+          "versioning": true
+        },
+        "security": {
+          "public_access": false
+        },
+        "ha_dr": {},
+        "scale": {},
+        "budget": {},
+        "constraints": {},
+        "assumptions": [],
+        "conflicts": [],
+        "questions": [
+          {
+            "field": "region",
+            "question": "Please clarify region."
+          }
+        ],
+        "evidence": {
+          "services.s3": [
+            "S3"
+          ],
+          "security.public_access": [
+            "private"
+          ],
+          "storage.versioning": [
+            "bật versioning"
+          ]
+        }
+      },
+      "required_questions": [
+        "region"
+      ],
+      "valid_assumptions": [],
+      "source": "independently authored synthetic regression"
+    },
+    {
+      "id": "REQ-F08",
+      "level": "conflicting_or_missing",
+      "user_prompt": "Backup S3 ở Tokyo, yêu cầu khôi phục thảm họa nhưng chưa xác định RPO hoặc RTO.",
+      "history": [],
+      "gold_spec": {
+        "services": [
+          "s3"
+        ],
+        "region": "ap-northeast-1",
+        "networking": {},
+        "compute": {},
+        "storage": {},
+        "security": {},
+        "ha_dr": {},
+        "scale": {},
+        "budget": {},
+        "constraints": {},
+        "assumptions": [],
+        "conflicts": [],
+        "questions": [
+          {
+            "field": "ha_dr.rpo_minutes",
+            "question": "Please clarify ha_dr.rpo_minutes."
+          }
+        ],
+        "evidence": {
+          "services.s3": [
+            "S3"
+          ],
+          "region": [
+            "Tokyo"
+          ]
+        }
+      },
+      "required_questions": [
+        "ha_dr.rpo_minutes"
+      ],
+      "valid_assumptions": [],
+      "source": "independently authored synthetic regression"
+    },
+    {
+      "id": "REQ-F09",
+      "level": "conflicting_or_missing",
+      "user_prompt": "IAM role cho S3 ở Tokyo phải chỉ đọc, nhưng đồng thời bắt buộc cho phép PutObject để ghi dữ liệu.",
+      "history": [],
+      "gold_spec": {
+        "services": [
+          "iam",
+          "s3"
+        ],
+        "region": "ap-northeast-1",
+        "networking": {},
+        "compute": {},
+        "storage": {},
+        "security": {},
+        "ha_dr": {},
+        "scale": {},
+        "budget": {},
+        "constraints": {},
+        "assumptions": [],
+        "conflicts": [
+          {
+            "field": "security.iam_policy",
+            "values": [
+              "read_only",
+              "write_required"
+            ],
+            "evidence": [
+              "phải chỉ đọc",
+              "bắt buộc cho phép PutObject"
+            ]
+          }
+        ],
+        "questions": [
+          {
+            "field": "security.iam_policy",
+            "question": "Please clarify security.iam_policy."
+          }
+        ],
+        "evidence": {
+          "services.iam": [
+            "IAM"
+          ],
+          "services.s3": [
+            "S3"
+          ],
+          "region": [
+            "Tokyo"
+          ]
+        }
+      },
+      "required_questions": [
+        "security.iam_policy"
+      ],
+      "valid_assumptions": [],
+      "source": "independently authored synthetic regression"
+    },
+    {
+      "id": "REQ-F10",
+      "level": "conflicting_or_missing",
+      "user_prompt": "S3 tại Tokyo phải công khai toàn bộ file, đồng thời không ai ngoài tài khoản được đọc; chưa quyết định yêu cầu nào ưu tiên.",
+      "history": [],
+      "gold_spec": {
+        "services": [
+          "s3"
+        ],
+        "region": "ap-northeast-1",
+        "networking": {},
+        "compute": {},
+        "storage": {},
+        "security": {},
+        "ha_dr": {},
+        "scale": {},
+        "budget": {},
+        "constraints": {},
+        "assumptions": [],
+        "conflicts": [
+          {
+            "field": "security.public_access",
+            "values": [
+              true,
+              false
+            ],
+            "evidence": [
+              "phải công khai toàn bộ file",
+              "không ai ngoài tài khoản được đọc"
+            ]
+          }
+        ],
+        "questions": [
+          {
+            "field": "security.public_access",
+            "question": "Please clarify security.public_access."
+          }
+        ],
+        "evidence": {
+          "services.s3": [
+            "S3"
+          ],
+          "region": [
+            "Tokyo"
+          ]
+        }
+      },
+      "required_questions": [
+        "security.public_access"
+      ],
+      "valid_assumptions": [],
+      "source": "independently authored synthetic regression"
+    }
+  ]
+}

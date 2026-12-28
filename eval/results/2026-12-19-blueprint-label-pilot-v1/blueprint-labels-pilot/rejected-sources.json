@@ -1,0 +1,6 @@
+[
+  {
+    "seed_id": "cfn-d1cf176017994d25",
+    "reason": "Unsupported CloudFormation intrinsic: Rain::Embed"
+  }
+]

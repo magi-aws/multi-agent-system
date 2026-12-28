@@ -1,0 +1,36 @@
+{"case_id": "MAGI-000126", "mode": "full", "stage": "REQUIREMENTS", "call": 7, "code": "MODEL_OUTPUT_INVALID", "message": "Requirement Agent tr\u1ea3 d\u1eef li\u1ec7u kh\u00e1c schema."}
+{"case_id": "MAGI-000126", "mode": "full", "stage": "REQUIREMENTS", "call": 8, "code": "MODEL_OUTPUT_INVALID", "message": "Requirement Agent tr\u1ea3 d\u1eef li\u1ec7u kh\u00e1c schema."}
+{"case_id": "MAGI-000411", "mode": "full", "stage": "REQUIREMENTS", "call": 24, "code": "MODEL_OUTPUT_INVALID", "message": "Requirement Agent tr\u1ea3 d\u1eef li\u1ec7u kh\u00e1c schema."}
+{"case_id": "MAGI-000411", "mode": "full", "stage": "REQUIREMENTS", "call": 25, "code": "MODEL_OUTPUT_INVALID", "message": "Requirement Agent tr\u1ea3 d\u1eef li\u1ec7u kh\u00e1c schema."}
+{"case_id": "MAGI-000521", "mode": "full", "stage": "REQUIREMENTS", "call": 26, "code": "MODEL_OUTPUT_INVALID", "message": "Requirement Agent tr\u1ea3 d\u1eef li\u1ec7u kh\u00e1c schema."}
+{"case_id": "MAGI-000521", "mode": "full", "stage": "REQUIREMENTS", "call": 27, "code": "MODEL_OUTPUT_INVALID", "message": "Requirement Agent tr\u1ea3 d\u1eef li\u1ec7u kh\u00e1c schema."}
+{"case_id": "MAGI-000613", "mode": "full", "stage": "REQUIREMENTS", "call": 29, "code": "MODEL_OUTPUT_INVALID", "message": "Question wording must contain only prompt and reason."}
+{"case_id": "MAGI-000613", "mode": "full", "stage": "REQUIREMENTS", "call": 30, "code": "MODEL_OUTPUT_INVALID", "message": "Question wording must contain only prompt and reason."}
+{"case_id": "MAGI-000800", "mode": "full", "stage": "REQUIREMENTS", "call": 41, "code": "MODEL_OUTPUT_INVALID", "message": "Requirement Agent tr\u1ea3 d\u1eef li\u1ec7u kh\u00e1c schema."}
+{"case_id": "MAGI-000773", "mode": "full", "stage": "REQUIREMENTS", "call": 51, "code": "MODEL_OUTPUT_INVALID", "message": "Requirement Agent tr\u1ea3 d\u1eef li\u1ec7u kh\u00e1c schema."}
+{"case_id": "MAGI-000773", "mode": "full", "stage": "REQUIREMENTS", "call": 52, "code": "MODEL_OUTPUT_INVALID", "message": "Requirement Agent tr\u1ea3 d\u1eef li\u1ec7u kh\u00e1c schema."}
+{"case_id": "MAGI-000855", "mode": "full", "stage": "REQUIREMENTS", "call": 57, "code": "MODEL_OUTPUT_INVALID", "message": "Question wording must contain only prompt and reason."}
+{"case_id": "MAGI-000951", "mode": "full", "stage": "REQUIREMENTS", "call": 59, "code": "MODEL_OUTPUT_INVALID", "message": "Requirement Agent tr\u1ea3 d\u1eef li\u1ec7u kh\u00e1c schema."}
+{"case_id": "MAGI-000951", "mode": "full", "stage": "REQUIREMENTS", "call": 60, "code": "MODEL_OUTPUT_INVALID", "message": "Requirement Agent tr\u1ea3 d\u1eef li\u1ec7u kh\u00e1c schema."}
+{"case_id": "MAGI-000930", "mode": "full", "stage": "REQUIREMENTS", "call": 61, "code": "MODEL_OUTPUT_INVALID", "message": "Requirement Agent tr\u1ea3 d\u1eef li\u1ec7u kh\u00e1c schema."}
+{"case_id": "MAGI-000930", "mode": "full", "stage": "REQUIREMENTS", "call": 62, "code": "MODEL_OUTPUT_INVALID", "message": "Requirement Agent tr\u1ea3 d\u1eef li\u1ec7u kh\u00e1c schema."}
+{"case_id": "MAGI-000976", "mode": "full", "stage": "REQUIREMENTS", "call": 63, "code": "MODEL_OUTPUT_INVALID", "message": "Requirement Agent tr\u1ea3 d\u1eef li\u1ec7u kh\u00e1c schema."}
+{"case_id": "MAGI-000976", "mode": "full", "stage": "REQUIREMENTS", "call": 64, "code": "MODEL_OUTPUT_INVALID", "message": "Requirement Agent tr\u1ea3 d\u1eef li\u1ec7u kh\u00e1c schema."}
+{"case_id": "MAGI-000126", "mode": "catalog_fast", "stage": "REQUIREMENTS", "call": 67, "code": "MODEL_OUTPUT_INVALID", "message": "Requirement Agent tr\u1ea3 d\u1eef li\u1ec7u kh\u00e1c schema."}
+{"case_id": "MAGI-000126", "mode": "catalog_fast", "stage": "REQUIREMENTS", "call": 68, "code": "MODEL_OUTPUT_INVALID", "message": "Requirement Agent tr\u1ea3 d\u1eef li\u1ec7u kh\u00e1c schema."}
+{"case_id": "MAGI-000411", "mode": "catalog_fast", "stage": "REQUIREMENTS", "call": 78, "code": "MODEL_OUTPUT_INVALID", "message": "Requirement Agent tr\u1ea3 d\u1eef li\u1ec7u kh\u00e1c schema."}
+{"case_id": "MAGI-000411", "mode": "catalog_fast", "stage": "REQUIREMENTS", "call": 79, "code": "MODEL_OUTPUT_INVALID", "message": "Requirement Agent tr\u1ea3 d\u1eef li\u1ec7u kh\u00e1c schema."}
+{"case_id": "MAGI-000521", "mode": "catalog_fast", "stage": "REQUIREMENTS", "call": 80, "code": "MODEL_OUTPUT_INVALID", "message": "Requirement Agent tr\u1ea3 d\u1eef li\u1ec7u kh\u00e1c schema."}
+{"case_id": "MAGI-000521", "mode": "catalog_fast", "stage": "REQUIREMENTS", "call": 81, "code": "MODEL_OUTPUT_INVALID", "message": "Requirement Agent tr\u1ea3 d\u1eef li\u1ec7u kh\u00e1c schema."}
+{"case_id": "MAGI-000613", "mode": "catalog_fast", "stage": "REQUIREMENTS", "call": 83, "code": "MODEL_OUTPUT_INVALID", "message": "Question wording must contain only prompt and reason."}
+{"case_id": "MAGI-000613", "mode": "catalog_fast", "stage": "REQUIREMENTS", "call": 84, "code": "MODEL_OUTPUT_INVALID", "message": "Question wording must contain only prompt and reason."}
+{"case_id": "MAGI-000800", "mode": "catalog_fast", "stage": "REQUIREMENTS", "call": 91, "code": "MODEL_OUTPUT_INVALID", "message": "Requirement Agent tr\u1ea3 d\u1eef li\u1ec7u kh\u00e1c schema."}
+{"case_id": "MAGI-000773", "mode": "catalog_fast", "stage": "REQUIREMENTS", "call": 95, "code": "MODEL_OUTPUT_INVALID", "message": "Requirement Agent tr\u1ea3 d\u1eef li\u1ec7u kh\u00e1c schema."}
+{"case_id": "MAGI-000773", "mode": "catalog_fast", "stage": "REQUIREMENTS", "call": 96, "code": "MODEL_OUTPUT_INVALID", "message": "Requirement Agent tr\u1ea3 d\u1eef li\u1ec7u kh\u00e1c schema."}
+{"case_id": "MAGI-000855", "mode": "catalog_fast", "stage": "REQUIREMENTS", "call": 101, "code": "MODEL_OUTPUT_INVALID", "message": "Question wording must contain only prompt and reason."}
+{"case_id": "MAGI-000951", "mode": "catalog_fast", "stage": "REQUIREMENTS", "call": 103, "code": "MODEL_OUTPUT_INVALID", "message": "Requirement Agent tr\u1ea3 d\u1eef li\u1ec7u kh\u00e1c schema."}
+{"case_id": "MAGI-000951", "mode": "catalog_fast", "stage": "REQUIREMENTS", "call": 104, "code": "MODEL_OUTPUT_INVALID", "message": "Requirement Agent tr\u1ea3 d\u1eef li\u1ec7u kh\u00e1c schema."}
+{"case_id": "MAGI-000930", "mode": "catalog_fast", "stage": "REQUIREMENTS", "call": 105, "code": "MODEL_OUTPUT_INVALID", "message": "Requirement Agent tr\u1ea3 d\u1eef li\u1ec7u kh\u00e1c schema."}
+{"case_id": "MAGI-000930", "mode": "catalog_fast", "stage": "REQUIREMENTS", "call": 106, "code": "MODEL_OUTPUT_INVALID", "message": "Requirement Agent tr\u1ea3 d\u1eef li\u1ec7u kh\u00e1c schema."}
+{"case_id": "MAGI-000976", "mode": "catalog_fast", "stage": "REQUIREMENTS", "call": 107, "code": "MODEL_OUTPUT_INVALID", "message": "Requirement Agent tr\u1ea3 d\u1eef li\u1ec7u kh\u00e1c schema."}
+{"case_id": "MAGI-000976", "mode": "catalog_fast", "stage": "REQUIREMENTS", "call": 108, "code": "MODEL_OUTPUT_INVALID", "message": "Requirement Agent tr\u1ea3 d\u1eef li\u1ec7u kh\u00e1c schema."}

@@ -1,0 +1,21 @@
+{
+  "selected_on_development": "full_prompt_legacy_fewshot_lmfe",
+  "candidate_predeclared_before_holdout": true,
+  "holdout_passes": {
+    "control": 53,
+    "candidate": 68,
+    "total": 90
+  },
+  "holdout_correct_generations": {
+    "control": 16,
+    "candidate": 23,
+    "total": 36
+  },
+  "holdout_false_successes": {
+    "control": 12,
+    "candidate": 3
+  },
+  "holdout_validates_development_choice": true,
+  "repeats_per_case": 1,
+  "limits": "Internal synthetic catalog/HCL evaluation; no Terraform CLI/security/deployment claims; not the new three-repeat app benchmark."
+}

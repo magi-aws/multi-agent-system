@@ -1,0 +1,49 @@
+{
+  "dataset_sha256": "5ebdcf7d1a486c0684a22abf28b3d65d8bf49f4a017dcd0d3ac5c91daa1048ce",
+  "case_ids": [
+    "REQ-C01",
+    "REQ-A01",
+    "REQ-F01",
+    "REQ-C02",
+    "REQ-A02",
+    "REQ-F02",
+    "REQ-C03",
+    "REQ-A03",
+    "REQ-F03",
+    "REQ-C04"
+  ],
+  "roles": {
+    "extractor": "deepseek-flash",
+    "critic": "deepseek-flash",
+    "synthesizer": "deepseek-flash"
+  },
+  "method": "reflection",
+  "repeats": 3,
+  "max_tokens": 1024,
+  "temperature": 0,
+  "thinking": false,
+  "self_consistency_temperature": 0.7,
+  "created_at": "2026-12-18T16:07:15.002809+00:00",
+  "prompt_hashes": {
+    "critic-v1.md": "ec1e5a4f3e64ebde14622b208b565f72341d9f11f6caf5fcd7685a4947ece506",
+    "examples-v1.json": "4452624cdad829b60a757c6960f5837acaf377c067670a074ed8e7dcb1b6cc29",
+    "gaps-v1.md": "9f4079de3b72029a8e31b266c843f031189a4bc5c83e1e1b0b1df28fd759329f",
+    "legacy-app-v1.md": "357e3d0f3c8940c0b16c2b78598a123c6ba382195735150754e85f7480be408b",
+    "structured-v1.md": "8fd96b65f963b60be88a59362511ae96c75cf370b817414c61da2bb3be664ace",
+    "synthesize-v1.md": "42cc802bb466b063a2440fdab387e672c74f06f7fc41391190eb391c4f733e61",
+    "verify-v1.md": "7b1e62dcce7e5f59852c4287cbf5322fafbdb65e16ca24dc1d24526d8aa5fa7b"
+  },
+  "method_hashes": {
+    "baseline.py": "4492d08d7d2dbb37a0f60a89156d582ce3f13cdcff8c325def0fc8e7da337057",
+    "reflection.py": "39dcaa59faef08281ef334856425f7daefd44702058ac1fa4e19d710051dc3e8",
+    "structured.py": "bb1a75a6f493975a1bc54b655c17abb222e3434ff77242221fa7c12f38314ffc",
+    "fewshot.py": "f0b9ac61b9cd85688247ca4df396048fa740b8c0937169324a1df055298befae",
+    "common.py": "ea12f874e36d755ed9f36e108ac60d55477bb89fe6275fcdd490c20854652bbb",
+    "gaps.py": "bb3791970162a88f6696249c5c7b74c5f50a5461fd471d2252612e8e4e6c80a9",
+    "__init__.py": "28f1b2fcfd4d8f09df60170196a1eaa88ae22b141cf4dff11ae220fa16f754c1",
+    "consistency.py": "8c124ffd5856f1b60c12d261a87f7e86eb781bfa21cecfa647cf3d3ca42aa1f8",
+    "decomposed.py": "b65e2c05482025b9f7657e43d1544857a2096a458299d8ddf8fa863b83a351ae"
+  },
+  "decoder": "JSON-object mode plus post-generation schema validation; not token-level schema filtering",
+  "cache_policy": "same independent trial only; no cross-replicate deduplication"
+}

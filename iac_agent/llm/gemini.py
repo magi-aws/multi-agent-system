@@ -1,6 +1,6 @@
 """Gemini Developer API adapter using native generateContent JSON mode."""
 
-from ..tracing import observe, current_update
+from ..tracing import observe, record_model_usage
 
 import json
 import re
@@ -38,6 +38,14 @@ class Gemini:
             self.endpoint, data=json.dumps(payload).encode(), headers=self.headers, method="POST",
         )
         result = post_json(request, timeout=self.timeout)
+        usage = result.get("usageMetadata", {})
+        if not isinstance(usage, dict):
+            usage = {}
+        record_model_usage(
+            input_tokens=usage.get("promptTokenCount"),
+            output_tokens=usage.get("candidatesTokenCount"),
+            cache_read_tokens=usage.get("cachedContentTokenCount"),
+        )
         try:
             feedback = result.get("promptFeedback", {})
             if feedback.get("blockReason") not in (None, "BLOCK_REASON_UNSPECIFIED"):

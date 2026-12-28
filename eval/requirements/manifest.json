@@ -1,0 +1,16 @@
+{
+  "schema": "magi.requirements-dataset-freeze.v1",
+  "cases": 30,
+  "levels": {
+    "clear": 10,
+    "ambiguous": 10,
+    "conflicting_or_missing": 10
+  },
+  "hashes": {
+    "cases.json": "5ebdcf7d1a486c0684a22abf28b3d65d8bf49f4a017dcd0d3ac5c91daa1048ce",
+    "spec.schema.json": "42be698adbc58caa6f52cfb1b139a43260672ad651539cb358c220bda6e9c6ee"
+  },
+  "author_sha256": "3713b2e1ec889299129a3fc95586f5b49c6403075ad0b28174328495222214bf",
+  "frozen_before_comparative_baseline": true,
+  "data_kind": "internal synthetic; no production logs or external benchmark"
+}

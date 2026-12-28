@@ -31,3 +31,7 @@ logs:
 config:
 	$(DC) --profile '*' config --quiet
 	$(DC) -f compose.yaml -f compose.shared-observability.yaml config --quiet
+
+.PHONY: ci
+ci:
+	bash ci/test.sh

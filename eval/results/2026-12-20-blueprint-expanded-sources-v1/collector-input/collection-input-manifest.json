@@ -1,0 +1,11 @@
+{
+  "schema": "magi.blueprint-collection-input.v1",
+  "stage": "collect_code_seeds",
+  "per_format": 64,
+  "sources": {
+    "blueprint_data.py": "ff66865f0bcbc3866addb19fa477ce1f8eba2e95cc0cd03db1883aec9815b3c5",
+    "collect.py": "47d5f53697600e0b4e100cf8e4d37d03aaf1d69403531514563f0a3a12af6523",
+    "LICENSE.txt": "76fe09a6dbee451f1cf2840851196760c7cbab21a182e930c2b2a5ec777dbfb6"
+  },
+  "no_credentials_or_private_user_data": true
+}

@@ -28,6 +28,14 @@ class OtelObservation:
             count = values.get('usage_details', {}).get(key)
             if type(count) is int and count >= 0:
                 self.span.set_attribute(attribute, count)
+        for key, attribute in [
+            ('cache_read_input', 'gen_ai.usage.cache_read.input_tokens'),
+            ('cache_write_input', 'gen_ai.usage.cache_write.input_tokens'),
+            ('cache_miss_input', 'gen_ai.usage.cache_miss.input_tokens'),
+        ]:
+            count = values.get('usage_details', {}).get(key)
+            if type(count) is int and count >= 0:
+                self.span.set_attribute(attribute, count)
         if values.get('level') == 'ERROR':
             code = str(values.get('status_message', 'Operation failed'))[:200]
             self.span.set_attribute('error.type', code)

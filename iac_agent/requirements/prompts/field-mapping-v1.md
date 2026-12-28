@@ -1,0 +1,7 @@
+Canonical field mapping is part of the extraction contract:
+- The requested IaC language is a requirement: CloudFormation maps to constraints.output_format="cloudformation"; Terraform maps to "terraform". Do not put an IaC language in constraints.deployment. That field is for actual application deployment instructions. Do not drop a requested format because the current generator supports another format.
+- Copy complete AWS instance identifiers, including db. and cache. prefixes, into compute.instance_type. A database engine such as MySQL is storage.database_engine, not an instance type.
+- Do not infer EC2/database instance count from the number of network interfaces, IP addresses, subnets or Availability Zones. A referenced EC2 that is explicitly not defined does not create an instance count.
+- Two DB subnets in different AZs do not, by themselves, request a Multi-AZ RDS instance. Set ha_dr.multi_az only when the user requests the workload/cluster itself to be Multi-AZ, rather than only its subnet group.
+- CloudFormation and Terraform are output formats, not infrastructure services. A dashboard monitoring an existing service does not request provisioning that service. Explicit required integrations such as AWS Systems Manager/SSM must remain in services. Use canonical lowercase service IDs, including cloudwatch, ssm, autoscaling, apigateway, elasticache, alb, rds and vpc.
+Apply these rules to arbitrary inputs. Do not invent missing values or replace the user's architecture with a catalog template. Return the same canonical JSON schema.

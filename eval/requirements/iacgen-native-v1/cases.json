@@ -1,0 +1,2324 @@
+{
+  "schema": "magi.requirements-iacgen-scoped.v1",
+  "upstream": "https://github.com/Tianyi2/IaCGen",
+  "revision": "f2c609a104e4d2d81fd55c8a81d3510dfd5a65fb",
+  "source_sha256": "132b2d55021eb30c907b7c2edd2099a8557fca627b8c2f55c2a3916a6c286cea",
+  "source_import_sha256": "ca7436c79f537d5ce74977192d49d98d13286c2b8c05500826388719da86955b",
+  "selection": "First six upstream cases per difficulty; interleaved across levels 1-5. Screen is first two per level.",
+  "annotation_scope": [
+    "services.*",
+    "region",
+    "compute.instance_type",
+    "compute.count",
+    "networking.vpc_cidr",
+    "networking.subnet_cidrs",
+    "storage.versioning",
+    "storage.database_engine",
+    "security.public_access",
+    "security.ssh",
+    "security.tls",
+    "ha_dr.multi_az",
+    "ha_dr.availability_percent",
+    "ha_dr.rpo_minutes",
+    "ha_dr.rto_minutes",
+    "budget.maximum_monthly_usd",
+    "budget.hard_limit",
+    "constraints.output_format"
+  ],
+  "limitations": [
+    "Original CloudFormation wording is preserved; this measures requirement extraction, not Terraform generation.",
+    "Gold covers declared typed fields only, not every AWS-specific property in the long prompts.",
+    "Reference templates/resources are not user facts and are never sent to the model.",
+    "Questions, conflicts and marked assumptions lack upstream gold and are not scored.",
+    "Optional services are explicitly declared ambiguous references, neither rewarded nor penalized.",
+    "No native DPIaC-Eval deployability score, AWS apply, LocalStack or scanner pass is claimed."
+  ],
+  "cases": [
+    {
+      "id": "iacgen-native-000",
+      "level": "clear",
+      "user_prompt": "We need a CloudFormation template that creates an AWS SQS queue with basic configuration.",
+      "history": [],
+      "source_difficulty": 1,
+      "source_title": "sqs_easy",
+      "source_row_number": 0,
+      "prompt_sha256": "9d8663c360c9725c736efdd9102792fb93d8dd675b891f9ae0da2424ba006a3a",
+      "gold_spec": {
+        "services": [
+          "sqs"
+        ],
+        "region": null,
+        "networking": {},
+        "compute": {},
+        "storage": {},
+        "security": {},
+        "ha_dr": {},
+        "scale": {},
+        "budget": {},
+        "constraints": {
+          "output_format": "cloudformation"
+        },
+        "assumptions": [],
+        "conflicts": [],
+        "questions": [],
+        "evidence": {
+          "services.sqs": [
+            "SQS"
+          ],
+          "constraints.output_format": [
+            "CloudFormation"
+          ]
+        }
+      },
+      "scored_fields": [
+        "services.*",
+        "region",
+        "compute.instance_type",
+        "compute.count",
+        "networking.vpc_cidr",
+        "networking.subnet_cidrs",
+        "storage.versioning",
+        "storage.database_engine",
+        "security.public_access",
+        "security.ssh",
+        "security.tls",
+        "ha_dr.multi_az",
+        "ha_dr.availability_percent",
+        "ha_dr.rpo_minutes",
+        "ha_dr.rto_minutes",
+        "budget.maximum_monthly_usd",
+        "budget.hard_limit",
+        "constraints.output_format"
+      ],
+      "optional_services": [],
+      "case_insensitive_fields": [
+        "constraints.output_format",
+        "storage.database_engine"
+      ],
+      "required_questions": [],
+      "valid_assumptions": [],
+      "evaluate_questions": false,
+      "evaluate_conflicts": false,
+      "evaluate_assumptions": false,
+      "source": "Unmodified IaCGen prompt; manually scoped explicit-fact annotation, not complete architecture gold."
+    },
+    {
+      "id": "iacgen-native-003",
+      "level": "clear",
+      "user_prompt": "We need a CloudFormation template that creates an Amazon S3 bucket for website hosting and with a DeletionPolicy",
+      "history": [],
+      "source_difficulty": 2,
+      "source_title": "s3_webhost_and_deletion_policy",
+      "source_row_number": 3,
+      "prompt_sha256": "3c9d6ab0b12e1cc7d7374c15881d684c48bd2e3d75a39280cf652ff9069a1030",
+      "gold_spec": {
+        "services": [
+          "s3"
+        ],
+        "region": null,
+        "networking": {},
+        "compute": {},
+        "storage": {},
+        "security": {},
+        "ha_dr": {},
+        "scale": {},
+        "budget": {},
+        "constraints": {
+          "output_format": "cloudformation"
+        },
+        "assumptions": [],
+        "conflicts": [],
+        "questions": [],
+        "evidence": {
+          "services.s3": [
+            "S3"
+          ],
+          "constraints.output_format": [
+            "CloudFormation"
+          ]
+        }
+      },
+      "scored_fields": [
+        "services.*",
+        "region",
+        "compute.instance_type",
+        "compute.count",
+        "networking.vpc_cidr",
+        "networking.subnet_cidrs",
+        "storage.versioning",
+        "storage.database_engine",
+        "security.public_access",
+        "security.ssh",
+        "security.tls",
+        "ha_dr.multi_az",
+        "ha_dr.availability_percent",
+        "ha_dr.rpo_minutes",
+        "ha_dr.rto_minutes",
+        "budget.maximum_monthly_usd",
+        "budget.hard_limit",
+        "constraints.output_format"
+      ],
+      "optional_services": [],
+      "case_insensitive_fields": [
+        "constraints.output_format",
+        "storage.database_engine"
+      ],
+      "required_questions": [],
+      "valid_assumptions": [],
+      "evaluate_questions": false,
+      "evaluate_conflicts": false,
+      "evaluate_assumptions": false,
+      "source": "Unmodified IaCGen prompt; manually scoped explicit-fact annotation, not complete architecture gold."
+    },
+    {
+      "id": "iacgen-native-007",
+      "level": "clear",
+      "user_prompt": "We need a CloudFormation template that creates a basic EC2 instance (`t3.micro`) with secure remote management capabilities using AWS Systems Manager (SSM). The solution uses region-specific AMIs for compatibility and attaches a minimal security group to the instance.",
+      "history": [],
+      "source_difficulty": 3,
+      "source_title": "virtualmachine",
+      "source_row_number": 7,
+      "prompt_sha256": "d802886d2f1c87c6557fae8c618a5dbc2e43eba103d70edb1d1b60f849db48f0",
+      "gold_spec": {
+        "services": [
+          "ec2",
+          "ssm"
+        ],
+        "region": null,
+        "networking": {},
+        "compute": {
+          "instance_type": "t3.micro"
+        },
+        "storage": {},
+        "security": {},
+        "ha_dr": {},
+        "scale": {},
+        "budget": {},
+        "constraints": {
+          "output_format": "cloudformation"
+        },
+        "assumptions": [],
+        "conflicts": [],
+        "questions": [],
+        "evidence": {
+          "services.ec2": [
+            "EC2"
+          ],
+          "services.ssm": [
+            "AWS Systems Manager"
+          ],
+          "constraints.output_format": [
+            "CloudFormation"
+          ],
+          "compute.instance_type": [
+            "t3.micro"
+          ]
+        }
+      },
+      "scored_fields": [
+        "services.*",
+        "region",
+        "compute.instance_type",
+        "compute.count",
+        "networking.vpc_cidr",
+        "networking.subnet_cidrs",
+        "storage.versioning",
+        "storage.database_engine",
+        "security.public_access",
+        "security.ssh",
+        "security.tls",
+        "ha_dr.multi_az",
+        "ha_dr.availability_percent",
+        "ha_dr.rpo_minutes",
+        "ha_dr.rto_minutes",
+        "budget.maximum_monthly_usd",
+        "budget.hard_limit",
+        "constraints.output_format"
+      ],
+      "optional_services": [],
+      "case_insensitive_fields": [
+        "constraints.output_format",
+        "storage.database_engine"
+      ],
+      "required_questions": [],
+      "valid_assumptions": [],
+      "evaluate_questions": false,
+      "evaluate_conflicts": false,
+      "evaluate_assumptions": false,
+      "source": "Unmodified IaCGen prompt; manually scoped explicit-fact annotation, not complete architecture gold."
+    },
+    {
+      "id": "iacgen-native-014",
+      "level": "clear",
+      "user_prompt": "We need a CloudFormation template that creates a single Elastic Network Interface (ENI) with two Elastic IPs (EIPs) and secondary private IPs which enables a single EC2 instance (not explicitly defined) to handle multiple public-facing IP addresses through one network interface.",
+      "history": [],
+      "source_difficulty": 4,
+      "source_title": "SingleENIwithMultipleEIPs",
+      "source_row_number": 14,
+      "prompt_sha256": "75052fd4837d99ae8fb96f307b4a45b021e9f6ba225a0822a9e625676bbc8426",
+      "gold_spec": {
+        "services": [
+          "ec2"
+        ],
+        "region": null,
+        "networking": {},
+        "compute": {},
+        "storage": {},
+        "security": {},
+        "ha_dr": {},
+        "scale": {},
+        "budget": {},
+        "constraints": {
+          "output_format": "cloudformation"
+        },
+        "assumptions": [],
+        "conflicts": [],
+        "questions": [],
+        "evidence": {
+          "services.ec2": [
+            "Elastic Network Interface"
+          ],
+          "constraints.output_format": [
+            "CloudFormation"
+          ]
+        }
+      },
+      "scored_fields": [
+        "services.*",
+        "region",
+        "compute.instance_type",
+        "compute.count",
+        "networking.vpc_cidr",
+        "networking.subnet_cidrs",
+        "storage.versioning",
+        "storage.database_engine",
+        "security.public_access",
+        "security.ssh",
+        "security.tls",
+        "ha_dr.multi_az",
+        "ha_dr.availability_percent",
+        "ha_dr.rpo_minutes",
+        "ha_dr.rto_minutes",
+        "budget.maximum_monthly_usd",
+        "budget.hard_limit",
+        "constraints.output_format"
+      ],
+      "optional_services": [
+        "vpc"
+      ],
+      "case_insensitive_fields": [
+        "constraints.output_format",
+        "storage.database_engine"
+      ],
+      "required_questions": [],
+      "valid_assumptions": [],
+      "evaluate_questions": false,
+      "evaluate_conflicts": false,
+      "evaluate_assumptions": false,
+      "source": "Unmodified IaCGen prompt; manually scoped explicit-fact annotation, not complete architecture gold."
+    },
+    {
+      "id": "iacgen-native-020",
+      "level": "clear",
+      "user_prompt": "We need a CloudFormation template that creates a CloudWatch Dashboard and a set of CloudWatch Logs Insights queries to monitor and analyze AWS Client VPN usage patterns. The solution should aggregate metrics such as connection durations, data transfer volumes (ingress/egress), and user activity across different authentication methods (AD/SAML, Mutual Auth, and Mixed Auth). The template must organize queries into a logical folder structure and display results in a centralized dashboard with tables showing endpoint-specific usage, distinct user statistics, and authentication-type breakdowns.",
+      "history": [],
+      "source_difficulty": 5,
+      "source_title": "CloudWatch_Dashboard_ClientVPN",
+      "source_row_number": 20,
+      "prompt_sha256": "3b0ad185b62ad5ca5c7313d14adb28f3fc47ec2477dc5410f79296ce0fc3bee6",
+      "gold_spec": {
+        "services": [
+          "cloudwatch"
+        ],
+        "region": null,
+        "networking": {},
+        "compute": {},
+        "storage": {},
+        "security": {},
+        "ha_dr": {},
+        "scale": {},
+        "budget": {},
+        "constraints": {
+          "output_format": "cloudformation"
+        },
+        "assumptions": [],
+        "conflicts": [],
+        "questions": [],
+        "evidence": {
+          "services.cloudwatch": [
+            "CloudWatch Dashboard"
+          ],
+          "constraints.output_format": [
+            "CloudFormation"
+          ]
+        }
+      },
+      "scored_fields": [
+        "services.*",
+        "region",
+        "compute.instance_type",
+        "compute.count",
+        "networking.vpc_cidr",
+        "networking.subnet_cidrs",
+        "storage.versioning",
+        "storage.database_engine",
+        "security.public_access",
+        "security.ssh",
+        "security.tls",
+        "ha_dr.multi_az",
+        "ha_dr.availability_percent",
+        "ha_dr.rpo_minutes",
+        "ha_dr.rto_minutes",
+        "budget.maximum_monthly_usd",
+        "budget.hard_limit",
+        "constraints.output_format"
+      ],
+      "optional_services": [
+        "vpc",
+        "ec2"
+      ],
+      "case_insensitive_fields": [
+        "constraints.output_format",
+        "storage.database_engine"
+      ],
+      "required_questions": [],
+      "valid_assumptions": [],
+      "evaluate_questions": false,
+      "evaluate_conflicts": false,
+      "evaluate_assumptions": false,
+      "source": "Unmodified IaCGen prompt; manually scoped explicit-fact annotation, not complete architecture gold."
+    },
+    {
+      "id": "iacgen-native-001",
+      "level": "clear",
+      "user_prompt": "We need a CloudFormation template that creates an AWS SNS with notification sending to email \"test@test.com\".",
+      "history": [],
+      "source_difficulty": 1,
+      "source_title": "sns_easy",
+      "source_row_number": 1,
+      "prompt_sha256": "4845e1365ba23a319c3f5673190b8dffdef6a283d4680228441e6f8662df1f82",
+      "gold_spec": {
+        "services": [
+          "sns"
+        ],
+        "region": null,
+        "networking": {},
+        "compute": {},
+        "storage": {},
+        "security": {},
+        "ha_dr": {},
+        "scale": {},
+        "budget": {},
+        "constraints": {
+          "output_format": "cloudformation"
+        },
+        "assumptions": [],
+        "conflicts": [],
+        "questions": [],
+        "evidence": {
+          "services.sns": [
+            "SNS"
+          ],
+          "constraints.output_format": [
+            "CloudFormation"
+          ]
+        }
+      },
+      "scored_fields": [
+        "services.*",
+        "region",
+        "compute.instance_type",
+        "compute.count",
+        "networking.vpc_cidr",
+        "networking.subnet_cidrs",
+        "storage.versioning",
+        "storage.database_engine",
+        "security.public_access",
+        "security.ssh",
+        "security.tls",
+        "ha_dr.multi_az",
+        "ha_dr.availability_percent",
+        "ha_dr.rpo_minutes",
+        "ha_dr.rto_minutes",
+        "budget.maximum_monthly_usd",
+        "budget.hard_limit",
+        "constraints.output_format"
+      ],
+      "optional_services": [],
+      "case_insensitive_fields": [
+        "constraints.output_format",
+        "storage.database_engine"
+      ],
+      "required_questions": [],
+      "valid_assumptions": [],
+      "evaluate_questions": false,
+      "evaluate_conflicts": false,
+      "evaluate_assumptions": false,
+      "source": "Unmodified IaCGen prompt; manually scoped explicit-fact annotation, not complete architecture gold."
+    },
+    {
+      "id": "iacgen-native-006",
+      "level": "clear",
+      "user_prompt": "We need a CloudFormation template that creates an EC2 instance with Security Group that is able to deploy on AWS successfully.",
+      "history": [],
+      "source_difficulty": 2,
+      "source_title": "EC2InstanceWithSecurityGroupSample",
+      "source_row_number": 6,
+      "prompt_sha256": "924b19f7f739cd469312eb8d00655baa8d83e5a2621ae97216abb8fefbb2ae41",
+      "gold_spec": {
+        "services": [
+          "ec2"
+        ],
+        "region": null,
+        "networking": {},
+        "compute": {},
+        "storage": {},
+        "security": {},
+        "ha_dr": {},
+        "scale": {},
+        "budget": {},
+        "constraints": {
+          "output_format": "cloudformation"
+        },
+        "assumptions": [],
+        "conflicts": [],
+        "questions": [],
+        "evidence": {
+          "services.ec2": [
+            "EC2"
+          ],
+          "constraints.output_format": [
+            "CloudFormation"
+          ]
+        }
+      },
+      "scored_fields": [
+        "services.*",
+        "region",
+        "compute.instance_type",
+        "compute.count",
+        "networking.vpc_cidr",
+        "networking.subnet_cidrs",
+        "storage.versioning",
+        "storage.database_engine",
+        "security.public_access",
+        "security.ssh",
+        "security.tls",
+        "ha_dr.multi_az",
+        "ha_dr.availability_percent",
+        "ha_dr.rpo_minutes",
+        "ha_dr.rto_minutes",
+        "budget.maximum_monthly_usd",
+        "budget.hard_limit",
+        "constraints.output_format"
+      ],
+      "optional_services": [],
+      "case_insensitive_fields": [
+        "constraints.output_format",
+        "storage.database_engine"
+      ],
+      "required_questions": [],
+      "valid_assumptions": [],
+      "evaluate_questions": false,
+      "evaluate_conflicts": false,
+      "evaluate_assumptions": false,
+      "source": "Unmodified IaCGen prompt; manually scoped explicit-fact annotation, not complete architecture gold."
+    },
+    {
+      "id": "iacgen-native-009",
+      "level": "clear",
+      "user_prompt": "We need a CloudFormation template that creates an encrypted One Zone file system in the us-east-1a Availability Zone.",
+      "history": [],
+      "source_difficulty": 3,
+      "source_title": "EFS_encrypted_one_zone",
+      "source_row_number": 9,
+      "prompt_sha256": "390d8b70d0377fd02497588620b9c00a7658cbd13091b7739ddcaabf79860161",
+      "gold_spec": {
+        "services": [
+          "efs"
+        ],
+        "region": "us-east-1",
+        "networking": {},
+        "compute": {},
+        "storage": {},
+        "security": {},
+        "ha_dr": {},
+        "scale": {},
+        "budget": {},
+        "constraints": {
+          "output_format": "cloudformation"
+        },
+        "assumptions": [],
+        "conflicts": [],
+        "questions": [],
+        "evidence": {
+          "services.efs": [
+            "One Zone file system"
+          ],
+          "constraints.output_format": [
+            "CloudFormation"
+          ],
+          "region": [
+            "us-east-1a"
+          ]
+        }
+      },
+      "scored_fields": [
+        "services.*",
+        "region",
+        "compute.instance_type",
+        "compute.count",
+        "networking.vpc_cidr",
+        "networking.subnet_cidrs",
+        "storage.versioning",
+        "storage.database_engine",
+        "security.public_access",
+        "security.ssh",
+        "security.tls",
+        "ha_dr.multi_az",
+        "ha_dr.availability_percent",
+        "ha_dr.rpo_minutes",
+        "ha_dr.rto_minutes",
+        "budget.maximum_monthly_usd",
+        "budget.hard_limit",
+        "constraints.output_format"
+      ],
+      "optional_services": [],
+      "case_insensitive_fields": [
+        "constraints.output_format",
+        "storage.database_engine"
+      ],
+      "required_questions": [],
+      "valid_assumptions": [],
+      "evaluate_questions": false,
+      "evaluate_conflicts": false,
+      "evaluate_assumptions": false,
+      "source": "Unmodified IaCGen prompt; manually scoped explicit-fact annotation, not complete architecture gold."
+    },
+    {
+      "id": "iacgen-native-034",
+      "level": "clear",
+      "user_prompt": "We need a CloudFormation template that creates a MySQL RDS instance (db.r5.large) with Provisioned IOPS (io1 storage) within a VPC. The solution should deploy the database across two private subnets in different Availability Zones using a DB subnet group, with network isolation via a dedicated VPC and a security group restricting access to port 3306 for internal VPC traffic.",
+      "history": [],
+      "source_difficulty": 4,
+      "source_title": "RDS_PIOPS",
+      "source_row_number": 34,
+      "prompt_sha256": "784c8f03263b65755db19acda54db9edbb08b9d23ec90fda6ee5c0b4c1cad6c5",
+      "gold_spec": {
+        "services": [
+          "rds",
+          "vpc"
+        ],
+        "region": null,
+        "networking": {},
+        "compute": {
+          "instance_type": "db.r5.large"
+        },
+        "storage": {
+          "database_engine": "mysql"
+        },
+        "security": {},
+        "ha_dr": {},
+        "scale": {},
+        "budget": {},
+        "constraints": {
+          "output_format": "cloudformation"
+        },
+        "assumptions": [],
+        "conflicts": [],
+        "questions": [],
+        "evidence": {
+          "services.rds": [
+            "RDS"
+          ],
+          "services.vpc": [
+            "VPC"
+          ],
+          "constraints.output_format": [
+            "CloudFormation"
+          ],
+          "compute.instance_type": [
+            "db.r5.large"
+          ],
+          "storage.database_engine": [
+            "MySQL"
+          ]
+        }
+      },
+      "scored_fields": [
+        "services.*",
+        "region",
+        "compute.instance_type",
+        "compute.count",
+        "networking.vpc_cidr",
+        "networking.subnet_cidrs",
+        "storage.versioning",
+        "storage.database_engine",
+        "security.public_access",
+        "security.ssh",
+        "security.tls",
+        "ha_dr.multi_az",
+        "ha_dr.availability_percent",
+        "ha_dr.rpo_minutes",
+        "ha_dr.rto_minutes",
+        "budget.maximum_monthly_usd",
+        "budget.hard_limit",
+        "constraints.output_format"
+      ],
+      "optional_services": [],
+      "case_insensitive_fields": [
+        "constraints.output_format",
+        "storage.database_engine"
+      ],
+      "required_questions": [],
+      "valid_assumptions": [],
+      "evaluate_questions": false,
+      "evaluate_conflicts": false,
+      "evaluate_assumptions": false,
+      "source": "Unmodified IaCGen prompt; manually scoped explicit-fact annotation, not complete architecture gold."
+    },
+    {
+      "id": "iacgen-native-024",
+      "level": "clear",
+      "user_prompt": "We need a CloudFormation template that creates a VPC containing two subnets and an auto scaling group containing instances with Internet access and ElastiCache configured with automated snapshot management and failover capabilities. It must allow optional configuration of snapshot retention policies, with a Lambda function and IAM role to enable/disable snapshotting dynamically. The template should enforce minimal infrastructure costs by defaulting to the `cache.m3.medium` instance type and include regional AZ mappings for subnet placement.",
+      "history": [],
+      "source_difficulty": 5,
+      "source_title": "Elasticache-snapshot",
+      "source_row_number": 24,
+      "prompt_sha256": "396f260670309ac5b7dcb800cd58dae34743afdce5e5eb0cd14d7b5f31b8d473",
+      "gold_spec": {
+        "services": [
+          "vpc",
+          "autoscaling",
+          "ec2",
+          "elasticache",
+          "lambda",
+          "iam"
+        ],
+        "region": null,
+        "networking": {},
+        "compute": {
+          "instance_type": "cache.m3.medium"
+        },
+        "storage": {},
+        "security": {},
+        "ha_dr": {},
+        "scale": {},
+        "budget": {},
+        "constraints": {
+          "output_format": "cloudformation"
+        },
+        "assumptions": [],
+        "conflicts": [],
+        "questions": [],
+        "evidence": {
+          "services.vpc": [
+            "VPC"
+          ],
+          "services.autoscaling": [
+            "auto scaling group"
+          ],
+          "services.ec2": [
+            "instances with Internet access"
+          ],
+          "services.elasticache": [
+            "ElastiCache"
+          ],
+          "services.lambda": [
+            "Lambda"
+          ],
+          "services.iam": [
+            "IAM role"
+          ],
+          "constraints.output_format": [
+            "CloudFormation"
+          ],
+          "compute.instance_type": [
+            "cache.m3.medium"
+          ]
+        }
+      },
+      "scored_fields": [
+        "services.*",
+        "region",
+        "compute.instance_type",
+        "compute.count",
+        "networking.vpc_cidr",
+        "networking.subnet_cidrs",
+        "storage.versioning",
+        "storage.database_engine",
+        "security.public_access",
+        "security.ssh",
+        "security.tls",
+        "ha_dr.multi_az",
+        "ha_dr.availability_percent",
+        "ha_dr.rpo_minutes",
+        "ha_dr.rto_minutes",
+        "budget.maximum_monthly_usd",
+        "budget.hard_limit",
+        "constraints.output_format"
+      ],
+      "optional_services": [],
+      "case_insensitive_fields": [
+        "constraints.output_format",
+        "storage.database_engine"
+      ],
+      "required_questions": [],
+      "valid_assumptions": [],
+      "evaluate_questions": false,
+      "evaluate_conflicts": false,
+      "evaluate_assumptions": false,
+      "source": "Unmodified IaCGen prompt; manually scoped explicit-fact annotation, not complete architecture gold."
+    },
+    {
+      "id": "iacgen-native-002",
+      "level": "clear",
+      "user_prompt": "We need a CloudFormation template that creates an Amazon S3 bucket with defaults",
+      "history": [],
+      "source_difficulty": 1,
+      "source_title": "s3_easy",
+      "source_row_number": 2,
+      "prompt_sha256": "fa8cb09ec4577d4c64368134a1cd12bb52dd1617b54295ec0c0e81f29d64d28e",
+      "gold_spec": {
+        "services": [
+          "s3"
+        ],
+        "region": null,
+        "networking": {},
+        "compute": {},
+        "storage": {},
+        "security": {},
+        "ha_dr": {},
+        "scale": {},
+        "budget": {},
+        "constraints": {
+          "output_format": "cloudformation"
+        },
+        "assumptions": [],
+        "conflicts": [],
+        "questions": [],
+        "evidence": {
+          "services.s3": [
+            "S3"
+          ],
+          "constraints.output_format": [
+            "CloudFormation"
+          ]
+        }
+      },
+      "scored_fields": [
+        "services.*",
+        "region",
+        "compute.instance_type",
+        "compute.count",
+        "networking.vpc_cidr",
+        "networking.subnet_cidrs",
+        "storage.versioning",
+        "storage.database_engine",
+        "security.public_access",
+        "security.ssh",
+        "security.tls",
+        "ha_dr.multi_az",
+        "ha_dr.availability_percent",
+        "ha_dr.rpo_minutes",
+        "ha_dr.rto_minutes",
+        "budget.maximum_monthly_usd",
+        "budget.hard_limit",
+        "constraints.output_format"
+      ],
+      "optional_services": [],
+      "case_insensitive_fields": [
+        "constraints.output_format",
+        "storage.database_engine"
+      ],
+      "required_questions": [],
+      "valid_assumptions": [],
+      "evaluate_questions": false,
+      "evaluate_conflicts": false,
+      "evaluate_assumptions": false,
+      "source": "Unmodified IaCGen prompt; manually scoped explicit-fact annotation, not complete architecture gold."
+    },
+    {
+      "id": "iacgen-native-008",
+      "level": "clear",
+      "user_prompt": "We need a CloudFormation template that creates a CloudWatch Dashboard with four CloudWatch Logs Insights log widgets that query VPC flow logs for NAT Gateway. The solution should iclude widgets for top source IPs by outbound traffic and rejected connections, using CloudWatch Logs Insights queries to filter and aggregate NAT Gateway-specific data (`interfaceId like 'eni-'`).",
+      "history": [],
+      "source_difficulty": 2,
+      "source_title": "CloudWatch_Dashboard_NAT_FlowLogs",
+      "source_row_number": 8,
+      "prompt_sha256": "6238a3467e458658278847567af34803d36fc782e33a3e7d150f18772b34ca3a",
+      "gold_spec": {
+        "services": [
+          "cloudwatch"
+        ],
+        "region": null,
+        "networking": {},
+        "compute": {},
+        "storage": {},
+        "security": {},
+        "ha_dr": {},
+        "scale": {},
+        "budget": {},
+        "constraints": {
+          "output_format": "cloudformation"
+        },
+        "assumptions": [],
+        "conflicts": [],
+        "questions": [],
+        "evidence": {
+          "services.cloudwatch": [
+            "CloudWatch Dashboard"
+          ],
+          "constraints.output_format": [
+            "CloudFormation"
+          ]
+        }
+      },
+      "scored_fields": [
+        "services.*",
+        "region",
+        "compute.instance_type",
+        "compute.count",
+        "networking.vpc_cidr",
+        "networking.subnet_cidrs",
+        "storage.versioning",
+        "storage.database_engine",
+        "security.public_access",
+        "security.ssh",
+        "security.tls",
+        "ha_dr.multi_az",
+        "ha_dr.availability_percent",
+        "ha_dr.rpo_minutes",
+        "ha_dr.rto_minutes",
+        "budget.maximum_monthly_usd",
+        "budget.hard_limit",
+        "constraints.output_format"
+      ],
+      "optional_services": [
+        "vpc"
+      ],
+      "case_insensitive_fields": [
+        "constraints.output_format",
+        "storage.database_engine"
+      ],
+      "required_questions": [],
+      "valid_assumptions": [],
+      "evaluate_questions": false,
+      "evaluate_conflicts": false,
+      "evaluate_assumptions": false,
+      "source": "Unmodified IaCGen prompt; manually scoped explicit-fact annotation, not complete architecture gold."
+    },
+    {
+      "id": "iacgen-native-012",
+      "level": "clear",
+      "user_prompt": "We need a CloudFormation template that creates an EC2 instance with an Elastic IP address and SSH access controls associated that is able to deploy on AWS successfully. Note the EC2 instance can just create in the default vpc/subnet.",
+      "history": [],
+      "source_difficulty": 3,
+      "source_title": "EIP_With_Association",
+      "source_row_number": 12,
+      "prompt_sha256": "f8cca35c977a3949908e3b7cc8d7c17816c214dfc7d832afb24fe9251f8d61a7",
+      "gold_spec": {
+        "services": [
+          "ec2",
+          "vpc"
+        ],
+        "region": null,
+        "networking": {},
+        "compute": {},
+        "storage": {},
+        "security": {
+          "ssh": true
+        },
+        "ha_dr": {},
+        "scale": {},
+        "budget": {},
+        "constraints": {
+          "output_format": "cloudformation"
+        },
+        "assumptions": [],
+        "conflicts": [],
+        "questions": [],
+        "evidence": {
+          "services.ec2": [
+            "EC2"
+          ],
+          "services.vpc": [
+            "default vpc/subnet"
+          ],
+          "constraints.output_format": [
+            "CloudFormation"
+          ],
+          "security.ssh": [
+            "SSH access controls"
+          ]
+        }
+      },
+      "scored_fields": [
+        "services.*",
+        "region",
+        "compute.instance_type",
+        "compute.count",
+        "networking.vpc_cidr",
+        "networking.subnet_cidrs",
+        "storage.versioning",
+        "storage.database_engine",
+        "security.public_access",
+        "security.ssh",
+        "security.tls",
+        "ha_dr.multi_az",
+        "ha_dr.availability_percent",
+        "ha_dr.rpo_minutes",
+        "ha_dr.rto_minutes",
+        "budget.maximum_monthly_usd",
+        "budget.hard_limit",
+        "constraints.output_format"
+      ],
+      "optional_services": [],
+      "case_insensitive_fields": [
+        "constraints.output_format",
+        "storage.database_engine"
+      ],
+      "required_questions": [],
+      "valid_assumptions": [],
+      "evaluate_questions": false,
+      "evaluate_conflicts": false,
+      "evaluate_assumptions": false,
+      "source": "Unmodified IaCGen prompt; manually scoped explicit-fact annotation, not complete architecture gold."
+    },
+    {
+      "id": "iacgen-native-062",
+      "level": "clear",
+      "user_prompt": "We need a CloudFormation template that creates a Amazon Aurora MySQL cluster with two database instances and customized database parameter groups. It must include two publicly accessible `db.t3.large` instances for redundancy, with parameter groups enforcing database-specific settings like `time_zone` and `sql_mode`.",
+      "history": [],
+      "source_difficulty": 4,
+      "source_title": "rds_2db_instance",
+      "source_row_number": 62,
+      "prompt_sha256": "ea935b3726d9c11fcfbc902a880a0c299752f138aefbd2695906c81eabc8d1e6",
+      "gold_spec": {
+        "services": [
+          "rds"
+        ],
+        "region": null,
+        "networking": {},
+        "compute": {
+          "instance_type": "db.t3.large",
+          "count": 2
+        },
+        "storage": {
+          "database_engine": "mysql"
+        },
+        "security": {
+          "public_access": true
+        },
+        "ha_dr": {},
+        "scale": {},
+        "budget": {},
+        "constraints": {
+          "output_format": "cloudformation"
+        },
+        "assumptions": [],
+        "conflicts": [],
+        "questions": [],
+        "evidence": {
+          "services.rds": [
+            "Amazon Aurora MySQL"
+          ],
+          "constraints.output_format": [
+            "CloudFormation"
+          ],
+          "compute.instance_type": [
+            "db.t3.large"
+          ],
+          "compute.count": [
+            "two database instances"
+          ],
+          "storage.database_engine": [
+            "MySQL"
+          ],
+          "security.public_access": [
+            "publicly accessible"
+          ]
+        }
+      },
+      "scored_fields": [
+        "services.*",
+        "region",
+        "compute.instance_type",
+        "compute.count",
+        "networking.vpc_cidr",
+        "networking.subnet_cidrs",
+        "storage.versioning",
+        "storage.database_engine",
+        "security.public_access",
+        "security.ssh",
+        "security.tls",
+        "ha_dr.multi_az",
+        "ha_dr.availability_percent",
+        "ha_dr.rpo_minutes",
+        "ha_dr.rto_minutes",
+        "budget.maximum_monthly_usd",
+        "budget.hard_limit",
+        "constraints.output_format"
+      ],
+      "optional_services": [],
+      "case_insensitive_fields": [
+        "constraints.output_format",
+        "storage.database_engine"
+      ],
+      "required_questions": [],
+      "valid_assumptions": [],
+      "evaluate_questions": false,
+      "evaluate_conflicts": false,
+      "evaluate_assumptions": false,
+      "source": "Unmodified IaCGen prompt; manually scoped explicit-fact annotation, not complete architecture gold."
+    },
+    {
+      "id": "iacgen-native-030",
+      "level": "clear",
+      "user_prompt": "We need a CloudFormation template that creates a EFS file system with cross-AZ EC2 instances and performance monitoring which provides shared storage for applications requiring multi-AZ accessibility. The solution should also launch two EC2 instances in separate AZs with IAM roles granting EFS access and SSM permissions, automating EFS mounting via user data scripts that retry until mount targets are available. Configure CloudWatch alarms to monitor EFS I/O limits and throughput utilization, triggering alerts at 95% I/O limit and 80% throughput thresholds. Note to establish a VPC with public subnets, internet gateway, and network ACLs to support EFS and EC2 connectivity while enforcing security group rules for controlled NFS access. Use cfn-signal and CreationPolicies to ensure instances successfully mount EFS before stack completion, avoiding partial deployments.",
+      "history": [],
+      "source_difficulty": 5,
+      "source_title": "efs-provisioned",
+      "source_row_number": 30,
+      "prompt_sha256": "9d99457c7b7561511a363e1858013db92e47779770f05bedc1eba367673742bd",
+      "gold_spec": {
+        "services": [
+          "efs",
+          "ec2",
+          "iam",
+          "ssm",
+          "cloudwatch",
+          "vpc"
+        ],
+        "region": null,
+        "networking": {},
+        "compute": {
+          "count": 2
+        },
+        "storage": {},
+        "security": {},
+        "ha_dr": {
+          "multi_az": true
+        },
+        "scale": {},
+        "budget": {},
+        "constraints": {
+          "output_format": "cloudformation"
+        },
+        "assumptions": [],
+        "conflicts": [],
+        "questions": [],
+        "evidence": {
+          "services.efs": [
+            "EFS"
+          ],
+          "services.ec2": [
+            "EC2"
+          ],
+          "services.iam": [
+            "IAM roles"
+          ],
+          "services.ssm": [
+            "SSM"
+          ],
+          "services.cloudwatch": [
+            "CloudWatch"
+          ],
+          "services.vpc": [
+            "VPC"
+          ],
+          "constraints.output_format": [
+            "CloudFormation"
+          ],
+          "compute.count": [
+            "two EC2 instances"
+          ],
+          "ha_dr.multi_az": [
+            "multi-AZ accessibility"
+          ]
+        }
+      },
+      "scored_fields": [
+        "services.*",
+        "region",
+        "compute.instance_type",
+        "compute.count",
+        "networking.vpc_cidr",
+        "networking.subnet_cidrs",
+        "storage.versioning",
+        "storage.database_engine",
+        "security.public_access",
+        "security.ssh",
+        "security.tls",
+        "ha_dr.multi_az",
+        "ha_dr.availability_percent",
+        "ha_dr.rpo_minutes",
+        "ha_dr.rto_minutes",
+        "budget.maximum_monthly_usd",
+        "budget.hard_limit",
+        "constraints.output_format"
+      ],
+      "optional_services": [],
+      "case_insensitive_fields": [
+        "constraints.output_format",
+        "storage.database_engine"
+      ],
+      "required_questions": [],
+      "valid_assumptions": [],
+      "evaluate_questions": false,
+      "evaluate_conflicts": false,
+      "evaluate_assumptions": false,
+      "source": "Unmodified IaCGen prompt; manually scoped explicit-fact annotation, not complete architecture gold."
+    },
+    {
+      "id": "iacgen-native-004",
+      "level": "clear",
+      "user_prompt": "We need a CloudFormation template that creates an EC2 instance with the latest Amazon Linux 2 AMI",
+      "history": [],
+      "source_difficulty": 1,
+      "source_title": "ec2_easy",
+      "source_row_number": 4,
+      "prompt_sha256": "4b905567d920654ed65207ee63c4ed6f1b85c2dfae05c37c147af5d770948a53",
+      "gold_spec": {
+        "services": [
+          "ec2"
+        ],
+        "region": null,
+        "networking": {},
+        "compute": {},
+        "storage": {},
+        "security": {},
+        "ha_dr": {},
+        "scale": {},
+        "budget": {},
+        "constraints": {
+          "output_format": "cloudformation"
+        },
+        "assumptions": [],
+        "conflicts": [],
+        "questions": [],
+        "evidence": {
+          "services.ec2": [
+            "EC2"
+          ],
+          "constraints.output_format": [
+            "CloudFormation"
+          ]
+        }
+      },
+      "scored_fields": [
+        "services.*",
+        "region",
+        "compute.instance_type",
+        "compute.count",
+        "networking.vpc_cidr",
+        "networking.subnet_cidrs",
+        "storage.versioning",
+        "storage.database_engine",
+        "security.public_access",
+        "security.ssh",
+        "security.tls",
+        "ha_dr.multi_az",
+        "ha_dr.availability_percent",
+        "ha_dr.rpo_minutes",
+        "ha_dr.rto_minutes",
+        "budget.maximum_monthly_usd",
+        "budget.hard_limit",
+        "constraints.output_format"
+      ],
+      "optional_services": [],
+      "case_insensitive_fields": [
+        "constraints.output_format",
+        "storage.database_engine"
+      ],
+      "required_questions": [],
+      "valid_assumptions": [],
+      "evaluate_questions": false,
+      "evaluate_conflicts": false,
+      "evaluate_assumptions": false,
+      "source": "Unmodified IaCGen prompt; manually scoped explicit-fact annotation, not complete architecture gold."
+    },
+    {
+      "id": "iacgen-native-010",
+      "level": "clear",
+      "user_prompt": "We need a CloudFormation template that creates an EC2 instance with ephemeral drives attached using EC2 block device mappings that is able to deploy on AWS successfully. This template should automatically fetch the latest Amazon Linux 2 AMI via SSM Parameter Store and create an SSH key pair for secure access. Note the template should deploy the EC2 in pre-exist default vpc/subnet.",
+      "history": [],
+      "source_difficulty": 2,
+      "source_title": "EC2_Instance_With_Ephemeral_Drives",
+      "source_row_number": 10,
+      "prompt_sha256": "987f79e2f23853f9d18afd0e952e7afcf791ed8ed418bb8a5831555cb17b0dbf",
+      "gold_spec": {
+        "services": [
+          "ec2",
+          "ssm",
+          "vpc"
+        ],
+        "region": null,
+        "networking": {},
+        "compute": {},
+        "storage": {},
+        "security": {
+          "ssh": true
+        },
+        "ha_dr": {},
+        "scale": {},
+        "budget": {},
+        "constraints": {
+          "output_format": "cloudformation"
+        },
+        "assumptions": [],
+        "conflicts": [],
+        "questions": [],
+        "evidence": {
+          "services.ec2": [
+            "EC2"
+          ],
+          "services.ssm": [
+            "SSM Parameter Store"
+          ],
+          "services.vpc": [
+            "default vpc/subnet"
+          ],
+          "constraints.output_format": [
+            "CloudFormation"
+          ],
+          "security.ssh": [
+            "SSH key pair"
+          ]
+        }
+      },
+      "scored_fields": [
+        "services.*",
+        "region",
+        "compute.instance_type",
+        "compute.count",
+        "networking.vpc_cidr",
+        "networking.subnet_cidrs",
+        "storage.versioning",
+        "storage.database_engine",
+        "security.public_access",
+        "security.ssh",
+        "security.tls",
+        "ha_dr.multi_az",
+        "ha_dr.availability_percent",
+        "ha_dr.rpo_minutes",
+        "ha_dr.rto_minutes",
+        "budget.maximum_monthly_usd",
+        "budget.hard_limit",
+        "constraints.output_format"
+      ],
+      "optional_services": [],
+      "case_insensitive_fields": [
+        "constraints.output_format",
+        "storage.database_engine"
+      ],
+      "required_questions": [],
+      "valid_assumptions": [],
+      "evaluate_questions": false,
+      "evaluate_conflicts": false,
+      "evaluate_assumptions": false,
+      "source": "Unmodified IaCGen prompt; manually scoped explicit-fact annotation, not complete architecture gold."
+    },
+    {
+      "id": "iacgen-native-015",
+      "level": "clear",
+      "user_prompt": "We need a CloudFormation template that creates an API Gateway with lambda non-proxy integration for RESTApi that is able to deploy on AWS successfully.",
+      "history": [],
+      "source_difficulty": 3,
+      "source_title": "apigateway_lambda_integration",
+      "source_row_number": 15,
+      "prompt_sha256": "bab26a31bd0b8e9c9a36d9eebfd1ba70978f705070af8fce47cca1da271d275a",
+      "gold_spec": {
+        "services": [
+          "apigateway",
+          "lambda"
+        ],
+        "region": null,
+        "networking": {},
+        "compute": {},
+        "storage": {},
+        "security": {},
+        "ha_dr": {},
+        "scale": {},
+        "budget": {},
+        "constraints": {
+          "output_format": "cloudformation"
+        },
+        "assumptions": [],
+        "conflicts": [],
+        "questions": [],
+        "evidence": {
+          "services.apigateway": [
+            "API Gateway"
+          ],
+          "services.lambda": [
+            "lambda"
+          ],
+          "constraints.output_format": [
+            "CloudFormation"
+          ]
+        }
+      },
+      "scored_fields": [
+        "services.*",
+        "region",
+        "compute.instance_type",
+        "compute.count",
+        "networking.vpc_cidr",
+        "networking.subnet_cidrs",
+        "storage.versioning",
+        "storage.database_engine",
+        "security.public_access",
+        "security.ssh",
+        "security.tls",
+        "ha_dr.multi_az",
+        "ha_dr.availability_percent",
+        "ha_dr.rpo_minutes",
+        "ha_dr.rto_minutes",
+        "budget.maximum_monthly_usd",
+        "budget.hard_limit",
+        "constraints.output_format"
+      ],
+      "optional_services": [],
+      "case_insensitive_fields": [
+        "constraints.output_format",
+        "storage.database_engine"
+      ],
+      "required_questions": [],
+      "valid_assumptions": [],
+      "evaluate_questions": false,
+      "evaluate_conflicts": false,
+      "evaluate_assumptions": false,
+      "source": "Unmodified IaCGen prompt; manually scoped explicit-fact annotation, not complete architecture gold."
+    },
+    {
+      "id": "iacgen-native-063",
+      "level": "clear",
+      "user_prompt": "We need a CloudFormation template that creates an Amazon Aurora MySQL cluster with CloudWatch Logs integration. The template should deploy a multi-AZ Aurora cluster with two publicly accessible instances (`db.t3.large`) across two subnets. It must enable error log exports to CloudWatch for monitoring and troubleshooting.",
+      "history": [],
+      "source_difficulty": 4,
+      "source_title": "rds_psql_export",
+      "source_row_number": 63,
+      "prompt_sha256": "3e730784710398db294db65ad5749fc0a1f2d3db535c466e243ce80183ca8d7c",
+      "gold_spec": {
+        "services": [
+          "rds",
+          "cloudwatch"
+        ],
+        "region": null,
+        "networking": {},
+        "compute": {
+          "instance_type": "db.t3.large",
+          "count": 2
+        },
+        "storage": {
+          "database_engine": "mysql"
+        },
+        "security": {
+          "public_access": true
+        },
+        "ha_dr": {
+          "multi_az": true
+        },
+        "scale": {},
+        "budget": {},
+        "constraints": {
+          "output_format": "cloudformation"
+        },
+        "assumptions": [],
+        "conflicts": [],
+        "questions": [],
+        "evidence": {
+          "services.rds": [
+            "Amazon Aurora MySQL"
+          ],
+          "services.cloudwatch": [
+            "CloudWatch"
+          ],
+          "constraints.output_format": [
+            "CloudFormation"
+          ],
+          "compute.instance_type": [
+            "db.t3.large"
+          ],
+          "compute.count": [
+            "two publicly accessible instances"
+          ],
+          "storage.database_engine": [
+            "MySQL"
+          ],
+          "security.public_access": [
+            "publicly accessible"
+          ],
+          "ha_dr.multi_az": [
+            "multi-AZ Aurora cluster"
+          ]
+        }
+      },
+      "scored_fields": [
+        "services.*",
+        "region",
+        "compute.instance_type",
+        "compute.count",
+        "networking.vpc_cidr",
+        "networking.subnet_cidrs",
+        "storage.versioning",
+        "storage.database_engine",
+        "security.public_access",
+        "security.ssh",
+        "security.tls",
+        "ha_dr.multi_az",
+        "ha_dr.availability_percent",
+        "ha_dr.rpo_minutes",
+        "ha_dr.rto_minutes",
+        "budget.maximum_monthly_usd",
+        "budget.hard_limit",
+        "constraints.output_format"
+      ],
+      "optional_services": [],
+      "case_insensitive_fields": [
+        "constraints.output_format",
+        "storage.database_engine"
+      ],
+      "required_questions": [],
+      "valid_assumptions": [],
+      "evaluate_questions": false,
+      "evaluate_conflicts": false,
+      "evaluate_assumptions": false,
+      "source": "Unmodified IaCGen prompt; manually scoped explicit-fact annotation, not complete architecture gold."
+    },
+    {
+      "id": "iacgen-native-031",
+      "level": "clear",
+      "user_prompt": "We need a CloudFormation template that creates an automated deployment pipeline for the Etherpad application using AWS CodeDeploy. The template should deploy Etherpad on EC2 instances within an Auto Scaling group across two subnets, fronted by an internet-facing Application Load Balancer for traffic distribution. It must provision a MySQL RDS instance for database storage and integrate AWS Systems Manager (SSM) for secure parameter storage. The solution should automate instance provisioning with a launch template that installs dependencies (Node.js, CodeDeploy agent) and signals CloudFormation upon readiness. An S3 bucket stores deployment artifacts, while CodeDeploy resources manage application updates.",
+      "history": [],
+      "source_difficulty": 5,
+      "source_title": "codedeploy",
+      "source_row_number": 31,
+      "prompt_sha256": "68c47bbfb4d40e70f8f361d52ae38e21c243a7aae9d68d10d8297081c9c50b34",
+      "gold_spec": {
+        "services": [
+          "codedeploy",
+          "ec2",
+          "autoscaling",
+          "alb",
+          "rds",
+          "ssm",
+          "s3"
+        ],
+        "region": null,
+        "networking": {},
+        "compute": {},
+        "storage": {
+          "database_engine": "mysql"
+        },
+        "security": {},
+        "ha_dr": {},
+        "scale": {},
+        "budget": {},
+        "constraints": {
+          "output_format": "cloudformation"
+        },
+        "assumptions": [],
+        "conflicts": [],
+        "questions": [],
+        "evidence": {
+          "services.codedeploy": [
+            "AWS CodeDeploy"
+          ],
+          "services.ec2": [
+            "EC2"
+          ],
+          "services.autoscaling": [
+            "Auto Scaling"
+          ],
+          "services.alb": [
+            "Application Load Balancer"
+          ],
+          "services.rds": [
+            "RDS"
+          ],
+          "services.ssm": [
+            "AWS Systems Manager"
+          ],
+          "services.s3": [
+            "S3"
+          ],
+          "constraints.output_format": [
+            "CloudFormation"
+          ],
+          "storage.database_engine": [
+            "MySQL"
+          ]
+        }
+      },
+      "scored_fields": [
+        "services.*",
+        "region",
+        "compute.instance_type",
+        "compute.count",
+        "networking.vpc_cidr",
+        "networking.subnet_cidrs",
+        "storage.versioning",
+        "storage.database_engine",
+        "security.public_access",
+        "security.ssh",
+        "security.tls",
+        "ha_dr.multi_az",
+        "ha_dr.availability_percent",
+        "ha_dr.rpo_minutes",
+        "ha_dr.rto_minutes",
+        "budget.maximum_monthly_usd",
+        "budget.hard_limit",
+        "constraints.output_format"
+      ],
+      "optional_services": [],
+      "case_insensitive_fields": [
+        "constraints.output_format",
+        "storage.database_engine"
+      ],
+      "required_questions": [],
+      "valid_assumptions": [],
+      "evaluate_questions": false,
+      "evaluate_conflicts": false,
+      "evaluate_assumptions": false,
+      "source": "Unmodified IaCGen prompt; manually scoped explicit-fact annotation, not complete architecture gold."
+    },
+    {
+      "id": "iacgen-native-005",
+      "level": "clear",
+      "user_prompt": "We need a CloudFormation template that creates a DynamoDB table about ArtistId, Concert, and TicketSales.",
+      "history": [],
+      "source_difficulty": 1,
+      "source_title": "DynamoDB_easy",
+      "source_row_number": 5,
+      "prompt_sha256": "2740d0403ccbdc3f57083dd037b9fa902c5fed4fc6b7d98ddb44c80db3b3771d",
+      "gold_spec": {
+        "services": [
+          "dynamodb"
+        ],
+        "region": null,
+        "networking": {},
+        "compute": {},
+        "storage": {},
+        "security": {},
+        "ha_dr": {},
+        "scale": {},
+        "budget": {},
+        "constraints": {
+          "output_format": "cloudformation"
+        },
+        "assumptions": [],
+        "conflicts": [],
+        "questions": [],
+        "evidence": {
+          "services.dynamodb": [
+            "DynamoDB"
+          ],
+          "constraints.output_format": [
+            "CloudFormation"
+          ]
+        }
+      },
+      "scored_fields": [
+        "services.*",
+        "region",
+        "compute.instance_type",
+        "compute.count",
+        "networking.vpc_cidr",
+        "networking.subnet_cidrs",
+        "storage.versioning",
+        "storage.database_engine",
+        "security.public_access",
+        "security.ssh",
+        "security.tls",
+        "ha_dr.multi_az",
+        "ha_dr.availability_percent",
+        "ha_dr.rpo_minutes",
+        "ha_dr.rto_minutes",
+        "budget.maximum_monthly_usd",
+        "budget.hard_limit",
+        "constraints.output_format"
+      ],
+      "optional_services": [],
+      "case_insensitive_fields": [
+        "constraints.output_format",
+        "storage.database_engine"
+      ],
+      "required_questions": [],
+      "valid_assumptions": [],
+      "evaluate_questions": false,
+      "evaluate_conflicts": false,
+      "evaluate_assumptions": false,
+      "source": "Unmodified IaCGen prompt; manually scoped explicit-fact annotation, not complete architecture gold."
+    },
+    {
+      "id": "iacgen-native-013",
+      "level": "clear",
+      "user_prompt": "We need a CloudFormation template that creates EC2 instance with cfn-init and cfn-signal that is able to deploy on AWS successfully. The solution should deploy an EC2 instance preconfigured with Apache HTTP Server via `cfn-init` package installation and service setup. Automate web server initialization by creating a sample `index.html` page and configuring `cfn-hup` for metadata updates, enabling automatic reconfiguration if stack parameters change. Use a CreationPolicy with ResourceSignal to pause stack creation until `cfn-signal` confirms successful instance bootstrapping (timeout: 5 minutes), preventing incomplete deployments.",
+      "history": [],
+      "source_difficulty": 2,
+      "source_title": "InstanceWithCfnInit",
+      "source_row_number": 13,
+      "prompt_sha256": "3eb8c239385ca9b399e683be08adb001b356e25be6ca1de37d524b09a9666305",
+      "gold_spec": {
+        "services": [
+          "ec2"
+        ],
+        "region": null,
+        "networking": {},
+        "compute": {},
+        "storage": {},
+        "security": {},
+        "ha_dr": {},
+        "scale": {},
+        "budget": {},
+        "constraints": {
+          "output_format": "cloudformation"
+        },
+        "assumptions": [],
+        "conflicts": [],
+        "questions": [],
+        "evidence": {
+          "services.ec2": [
+            "EC2"
+          ],
+          "constraints.output_format": [
+            "CloudFormation"
+          ]
+        }
+      },
+      "scored_fields": [
+        "services.*",
+        "region",
+        "compute.instance_type",
+        "compute.count",
+        "networking.vpc_cidr",
+        "networking.subnet_cidrs",
+        "storage.versioning",
+        "storage.database_engine",
+        "security.public_access",
+        "security.ssh",
+        "security.tls",
+        "ha_dr.multi_az",
+        "ha_dr.availability_percent",
+        "ha_dr.rpo_minutes",
+        "ha_dr.rto_minutes",
+        "budget.maximum_monthly_usd",
+        "budget.hard_limit",
+        "constraints.output_format"
+      ],
+      "optional_services": [],
+      "case_insensitive_fields": [
+        "constraints.output_format",
+        "storage.database_engine"
+      ],
+      "required_questions": [],
+      "valid_assumptions": [],
+      "evaluate_questions": false,
+      "evaluate_conflicts": false,
+      "evaluate_assumptions": false,
+      "source": "Unmodified IaCGen prompt; manually scoped explicit-fact annotation, not complete architecture gold."
+    },
+    {
+      "id": "iacgen-native-017",
+      "level": "clear",
+      "user_prompt": "We need a CloudFormation template that creates multi-threshold AWS billing alarms using CloudWatch and SNS which monitor monthly AWS costs and send email alerts when spending exceeds predefined levels. The solution should deploy four CloudWatch alarms tracking the `EstimatedCharges` metric, triggering at $5, $10, $20, and $40 thresholds respectively. Configure an SNS topic with an email subscription to notify email address (xxxxx@gmail.com) when any alarm threshold is breached. Please monitor charges with alarms evaluated every 6 hours to balance responsiveness and noise reduction.",
+      "history": [],
+      "source_difficulty": 3,
+      "source_title": "billing-alarms",
+      "source_row_number": 17,
+      "prompt_sha256": "44f49f373f09297655f07ea2d04ee4f10285cf1fa82a20ca49fec7d1b573677b",
+      "gold_spec": {
+        "services": [
+          "cloudwatch",
+          "sns"
+        ],
+        "region": null,
+        "networking": {},
+        "compute": {},
+        "storage": {},
+        "security": {},
+        "ha_dr": {},
+        "scale": {},
+        "budget": {},
+        "constraints": {
+          "output_format": "cloudformation"
+        },
+        "assumptions": [],
+        "conflicts": [],
+        "questions": [],
+        "evidence": {
+          "services.cloudwatch": [
+            "CloudWatch"
+          ],
+          "services.sns": [
+            "SNS"
+          ],
+          "constraints.output_format": [
+            "CloudFormation"
+          ]
+        }
+      },
+      "scored_fields": [
+        "services.*",
+        "region",
+        "compute.instance_type",
+        "compute.count",
+        "networking.vpc_cidr",
+        "networking.subnet_cidrs",
+        "storage.versioning",
+        "storage.database_engine",
+        "security.public_access",
+        "security.ssh",
+        "security.tls",
+        "ha_dr.multi_az",
+        "ha_dr.availability_percent",
+        "ha_dr.rpo_minutes",
+        "ha_dr.rto_minutes",
+        "budget.maximum_monthly_usd",
+        "budget.hard_limit",
+        "constraints.output_format"
+      ],
+      "optional_services": [],
+      "case_insensitive_fields": [
+        "constraints.output_format",
+        "storage.database_engine"
+      ],
+      "required_questions": [],
+      "valid_assumptions": [],
+      "evaluate_questions": false,
+      "evaluate_conflicts": false,
+      "evaluate_assumptions": false,
+      "source": "Unmodified IaCGen prompt; manually scoped explicit-fact annotation, not complete architecture gold."
+    },
+    {
+      "id": "iacgen-native-076",
+      "level": "clear",
+      "user_prompt": "We need a CloudFormation template that creates four IAM roles with tiered permissions to manage access controls. The template should define distinct roles for Security Admins, Admins, Users, and Non-Users, each with granular policies:\n\nSecurity Admins get full FIS access, role-passing privileges for workshop-specific service roles, and permission to create service-linked roles.\n\nAdmins inherit similar permissions but explicitly deny access to FIS resources tagged as \"prod\" environments.\n\nUsers are restricted to starting/stopping experiments, viewing FIS resources, and tagging experiments while blocking production access.\n\nNon-Users retain read-only AWS access but are explicitly denied all FIS actions.\n\nAll roles should include foundational permissions like AWS ReadOnlyAccess and conditional role-passing to FIS.",
+      "history": [],
+      "source_difficulty": 4,
+      "source_title": "setup-users",
+      "source_row_number": 76,
+      "prompt_sha256": "0cbe59d59f3edb260dcd3fdb86d97cabbed79932eaa7fe320ce587aeafae0124",
+      "gold_spec": {
+        "services": [
+          "iam"
+        ],
+        "region": null,
+        "networking": {},
+        "compute": {},
+        "storage": {},
+        "security": {},
+        "ha_dr": {},
+        "scale": {},
+        "budget": {},
+        "constraints": {
+          "output_format": "cloudformation"
+        },
+        "assumptions": [],
+        "conflicts": [],
+        "questions": [],
+        "evidence": {
+          "services.iam": [
+            "IAM roles"
+          ],
+          "constraints.output_format": [
+            "CloudFormation"
+          ]
+        }
+      },
+      "scored_fields": [
+        "services.*",
+        "region",
+        "compute.instance_type",
+        "compute.count",
+        "networking.vpc_cidr",
+        "networking.subnet_cidrs",
+        "storage.versioning",
+        "storage.database_engine",
+        "security.public_access",
+        "security.ssh",
+        "security.tls",
+        "ha_dr.multi_az",
+        "ha_dr.availability_percent",
+        "ha_dr.rpo_minutes",
+        "ha_dr.rto_minutes",
+        "budget.maximum_monthly_usd",
+        "budget.hard_limit",
+        "constraints.output_format"
+      ],
+      "optional_services": [
+        "fis"
+      ],
+      "case_insensitive_fields": [
+        "constraints.output_format",
+        "storage.database_engine"
+      ],
+      "required_questions": [],
+      "valid_assumptions": [],
+      "evaluate_questions": false,
+      "evaluate_conflicts": false,
+      "evaluate_assumptions": false,
+      "source": "Unmodified IaCGen prompt; manually scoped explicit-fact annotation, not complete architecture gold."
+    },
+    {
+      "id": "iacgen-native-035",
+      "level": "clear",
+      "user_prompt": "We need a CloudFormation template that creates MySQL RDS instance (db.t3.micro) with automated snapshots and basic networking infrastructure. The template should deploy the database in a VPC with public subnets across two Availability Zones, using a route table and internet gateway for external connectivity.",
+      "history": [],
+      "source_difficulty": 5,
+      "source_title": "RDS_Snapshot_On_Delete",
+      "source_row_number": 35,
+      "prompt_sha256": "38d24fd0704e9660353a93e3fc217bfd5d6b71a6a4d16f1177c1b2a5d9fb491d",
+      "gold_spec": {
+        "services": [
+          "rds",
+          "vpc"
+        ],
+        "region": null,
+        "networking": {},
+        "compute": {
+          "instance_type": "db.t3.micro"
+        },
+        "storage": {
+          "database_engine": "mysql"
+        },
+        "security": {},
+        "ha_dr": {},
+        "scale": {},
+        "budget": {},
+        "constraints": {
+          "output_format": "cloudformation"
+        },
+        "assumptions": [],
+        "conflicts": [],
+        "questions": [],
+        "evidence": {
+          "services.rds": [
+            "RDS"
+          ],
+          "services.vpc": [
+            "VPC"
+          ],
+          "constraints.output_format": [
+            "CloudFormation"
+          ],
+          "compute.instance_type": [
+            "db.t3.micro"
+          ],
+          "storage.database_engine": [
+            "MySQL"
+          ]
+        }
+      },
+      "scored_fields": [
+        "services.*",
+        "region",
+        "compute.instance_type",
+        "compute.count",
+        "networking.vpc_cidr",
+        "networking.subnet_cidrs",
+        "storage.versioning",
+        "storage.database_engine",
+        "security.public_access",
+        "security.ssh",
+        "security.tls",
+        "ha_dr.multi_az",
+        "ha_dr.availability_percent",
+        "ha_dr.rpo_minutes",
+        "ha_dr.rto_minutes",
+        "budget.maximum_monthly_usd",
+        "budget.hard_limit",
+        "constraints.output_format"
+      ],
+      "optional_services": [],
+      "case_insensitive_fields": [
+        "constraints.output_format",
+        "storage.database_engine"
+      ],
+      "required_questions": [],
+      "valid_assumptions": [],
+      "evaluate_questions": false,
+      "evaluate_conflicts": false,
+      "evaluate_assumptions": false,
+      "source": "Unmodified IaCGen prompt; manually scoped explicit-fact annotation, not complete architecture gold."
+    },
+    {
+      "id": "iacgen-native-011",
+      "level": "clear",
+      "user_prompt": "We need a CloudFormation template that creates a DynamoDB table for mobile notifications reporting. The DynamoDB table should has a global secondary index on `type` and `sentTime` for time-based queries. Configure pay-per-request billing for cost efficiency with unpredictable workloads and TTL auto-expiry for automatic cleanup of stale data.",
+      "history": [],
+      "source_difficulty": 1,
+      "source_title": "dynamo",
+      "source_row_number": 11,
+      "prompt_sha256": "b72c91414c12eeaf0083b57aa1377d740c95f8b2e061d63eeaed7fff5d33369f",
+      "gold_spec": {
+        "services": [
+          "dynamodb"
+        ],
+        "region": null,
+        "networking": {},
+        "compute": {},
+        "storage": {},
+        "security": {},
+        "ha_dr": {},
+        "scale": {},
+        "budget": {},
+        "constraints": {
+          "output_format": "cloudformation"
+        },
+        "assumptions": [],
+        "conflicts": [],
+        "questions": [],
+        "evidence": {
+          "services.dynamodb": [
+            "DynamoDB"
+          ],
+          "constraints.output_format": [
+            "CloudFormation"
+          ]
+        }
+      },
+      "scored_fields": [
+        "services.*",
+        "region",
+        "compute.instance_type",
+        "compute.count",
+        "networking.vpc_cidr",
+        "networking.subnet_cidrs",
+        "storage.versioning",
+        "storage.database_engine",
+        "security.public_access",
+        "security.ssh",
+        "security.tls",
+        "ha_dr.multi_az",
+        "ha_dr.availability_percent",
+        "ha_dr.rpo_minutes",
+        "ha_dr.rto_minutes",
+        "budget.maximum_monthly_usd",
+        "budget.hard_limit",
+        "constraints.output_format"
+      ],
+      "optional_services": [],
+      "case_insensitive_fields": [
+        "constraints.output_format",
+        "storage.database_engine"
+      ],
+      "required_questions": [],
+      "valid_assumptions": [],
+      "evaluate_questions": false,
+      "evaluate_conflicts": false,
+      "evaluate_assumptions": false,
+      "source": "Unmodified IaCGen prompt; manually scoped explicit-fact annotation, not complete architecture gold."
+    },
+    {
+      "id": "iacgen-native-016",
+      "level": "clear",
+      "user_prompt": "We need a CloudFormation template that creates AWS Glue resources for crawling and cataloging CloudTrail logs stored in S3 which attempts to enable structured querying via Athena. The solution should deploy a Glue Database and Crawler to analyze CloudTrail logs in an S3 bucket (`s3://kk-admin/cloud-trail/AWSLogs/`), automatically inferring schemas and creating metadata tables. Define crawler settings to handle schema updates and prefix tables with `cloudtrail_` for organizational clarity.",
+      "history": [],
+      "source_difficulty": 2,
+      "source_title": "glue-for-cloudtrail",
+      "source_row_number": 16,
+      "prompt_sha256": "735266f5d136e8ba10d65ed6e95f0c11f628c6982a63bfc4904fa445f5e44022",
+      "gold_spec": {
+        "services": [
+          "glue",
+          "s3"
+        ],
+        "region": null,
+        "networking": {},
+        "compute": {},
+        "storage": {},
+        "security": {},
+        "ha_dr": {},
+        "scale": {},
+        "budget": {},
+        "constraints": {
+          "output_format": "cloudformation"
+        },
+        "assumptions": [],
+        "conflicts": [],
+        "questions": [],
+        "evidence": {
+          "services.glue": [
+            "AWS Glue"
+          ],
+          "services.s3": [
+            "S3"
+          ],
+          "constraints.output_format": [
+            "CloudFormation"
+          ]
+        }
+      },
+      "scored_fields": [
+        "services.*",
+        "region",
+        "compute.instance_type",
+        "compute.count",
+        "networking.vpc_cidr",
+        "networking.subnet_cidrs",
+        "storage.versioning",
+        "storage.database_engine",
+        "security.public_access",
+        "security.ssh",
+        "security.tls",
+        "ha_dr.multi_az",
+        "ha_dr.availability_percent",
+        "ha_dr.rpo_minutes",
+        "ha_dr.rto_minutes",
+        "budget.maximum_monthly_usd",
+        "budget.hard_limit",
+        "constraints.output_format"
+      ],
+      "optional_services": [
+        "athena",
+        "cloudtrail"
+      ],
+      "case_insensitive_fields": [
+        "constraints.output_format",
+        "storage.database_engine"
+      ],
+      "required_questions": [],
+      "valid_assumptions": [],
+      "evaluate_questions": false,
+      "evaluate_conflicts": false,
+      "evaluate_assumptions": false,
+      "source": "Unmodified IaCGen prompt; manually scoped explicit-fact annotation, not complete architecture gold."
+    },
+    {
+      "id": "iacgen-native-018",
+      "level": "clear",
+      "user_prompt": "We need a CloudFormation template that creates an integration between DynamoDB streams and Amazon EventBridge to automate event-driven workflows based on specific data changes. The template must configure an EventBridge Pipe to filter DynamoDB stream events (e.g., when a user's 'avatarUrl' field ends with '.png') and route matching events to the bus with predefined metadata (`DetailType` and `Source`).",
+      "history": [],
+      "source_difficulty": 3,
+      "source_title": "dynamodb_with_eventbridge",
+      "source_row_number": 18,
+      "prompt_sha256": "29624147c9e34329cf48e90281110fc9d07df1270afdc83897e6e25964fab5f5",
+      "gold_spec": {
+        "services": [
+          "dynamodb",
+          "eventbridge"
+        ],
+        "region": null,
+        "networking": {},
+        "compute": {},
+        "storage": {},
+        "security": {},
+        "ha_dr": {},
+        "scale": {},
+        "budget": {},
+        "constraints": {
+          "output_format": "cloudformation"
+        },
+        "assumptions": [],
+        "conflicts": [],
+        "questions": [],
+        "evidence": {
+          "services.dynamodb": [
+            "DynamoDB"
+          ],
+          "services.eventbridge": [
+            "Amazon EventBridge"
+          ],
+          "constraints.output_format": [
+            "CloudFormation"
+          ]
+        }
+      },
+      "scored_fields": [
+        "services.*",
+        "region",
+        "compute.instance_type",
+        "compute.count",
+        "networking.vpc_cidr",
+        "networking.subnet_cidrs",
+        "storage.versioning",
+        "storage.database_engine",
+        "security.public_access",
+        "security.ssh",
+        "security.tls",
+        "ha_dr.multi_az",
+        "ha_dr.availability_percent",
+        "ha_dr.rpo_minutes",
+        "ha_dr.rto_minutes",
+        "budget.maximum_monthly_usd",
+        "budget.hard_limit",
+        "constraints.output_format"
+      ],
+      "optional_services": [],
+      "case_insensitive_fields": [
+        "constraints.output_format",
+        "storage.database_engine"
+      ],
+      "required_questions": [],
+      "valid_assumptions": [],
+      "evaluate_questions": false,
+      "evaluate_conflicts": false,
+      "evaluate_assumptions": false,
+      "source": "Unmodified IaCGen prompt; manually scoped explicit-fact annotation, not complete architecture gold."
+    },
+    {
+      "id": "iacgen-native-094",
+      "level": "clear",
+      "user_prompt": "We need a CloudFormation template that creates an EC2 instance with automated OS updates, Nginx installation, and validation workflows using AWS Systems Manager (SSM) Automation. The template should:\n\nDeploy an EC2 instance (Linux 2) with the latest Amazon Linux AMI and an IAM role granting SSM permissions for command execution, S3 log storage access, and CloudWatch monitoring.\n\nDefine a custom SSM Automation document to orchestrate a multi-step process: OS updates with reboot checks, Nginx installation, and curl-based validation of the web server, ensuring end-to-end configuration integrity.\n\nConfigure centralized logging to an S3 bucket for auditability and leverage IAM roles to enforce least-privilege access for SSM operations (e.g., associations, command execution).",
+      "history": [],
+      "source_difficulty": 4,
+      "source_title": "BashScriptSSMAutomation",
+      "source_row_number": 94,
+      "prompt_sha256": "0e655b49d6ffce8549836686ad4aedcb7a0dc6673dbe515d21bcfe9d7aa99c56",
+      "gold_spec": {
+        "services": [
+          "ec2",
+          "ssm",
+          "iam",
+          "s3",
+          "cloudwatch"
+        ],
+        "region": null,
+        "networking": {},
+        "compute": {},
+        "storage": {},
+        "security": {},
+        "ha_dr": {},
+        "scale": {},
+        "budget": {},
+        "constraints": {
+          "output_format": "cloudformation"
+        },
+        "assumptions": [],
+        "conflicts": [],
+        "questions": [],
+        "evidence": {
+          "services.ec2": [
+            "EC2"
+          ],
+          "services.ssm": [
+            "AWS Systems Manager"
+          ],
+          "services.iam": [
+            "IAM role"
+          ],
+          "services.s3": [
+            "S3"
+          ],
+          "services.cloudwatch": [
+            "CloudWatch"
+          ],
+          "constraints.output_format": [
+            "CloudFormation"
+          ]
+        }
+      },
+      "scored_fields": [
+        "services.*",
+        "region",
+        "compute.instance_type",
+        "compute.count",
+        "networking.vpc_cidr",
+        "networking.subnet_cidrs",
+        "storage.versioning",
+        "storage.database_engine",
+        "security.public_access",
+        "security.ssh",
+        "security.tls",
+        "ha_dr.multi_az",
+        "ha_dr.availability_percent",
+        "ha_dr.rpo_minutes",
+        "ha_dr.rto_minutes",
+        "budget.maximum_monthly_usd",
+        "budget.hard_limit",
+        "constraints.output_format"
+      ],
+      "optional_services": [],
+      "case_insensitive_fields": [
+        "constraints.output_format",
+        "storage.database_engine"
+      ],
+      "required_questions": [],
+      "valid_assumptions": [],
+      "evaluate_questions": false,
+      "evaluate_conflicts": false,
+      "evaluate_assumptions": false,
+      "source": "Unmodified IaCGen prompt; manually scoped explicit-fact annotation, not complete architecture gold."
+    },
+    {
+      "id": "iacgen-native-037",
+      "level": "clear",
+      "user_prompt": "We need a CloudFormation template that creates a secure bucket that passes default security scanning checks. Includes a bucket to store replicas and an access log bucket. Server side encryption is enabled. Public access is disabled. The bucket policy requires secure transport.",
+      "history": [],
+      "source_difficulty": 5,
+      "source_title": "compliant-bucket",
+      "source_row_number": 37,
+      "prompt_sha256": "5890bf6c7c53037c0850ac2612c31bb67350df8fa184447cb08357213408c102",
+      "gold_spec": {
+        "services": [
+          "s3"
+        ],
+        "region": null,
+        "networking": {},
+        "compute": {},
+        "storage": {},
+        "security": {
+          "public_access": false,
+          "tls": true
+        },
+        "ha_dr": {},
+        "scale": {},
+        "budget": {},
+        "constraints": {
+          "output_format": "cloudformation"
+        },
+        "assumptions": [],
+        "conflicts": [],
+        "questions": [],
+        "evidence": {
+          "services.s3": [
+            "secure bucket"
+          ],
+          "constraints.output_format": [
+            "CloudFormation"
+          ],
+          "security.public_access": [
+            "Public access is disabled"
+          ],
+          "security.tls": [
+            "requires secure transport"
+          ]
+        }
+      },
+      "scored_fields": [
+        "services.*",
+        "region",
+        "compute.instance_type",
+        "compute.count",
+        "networking.vpc_cidr",
+        "networking.subnet_cidrs",
+        "storage.versioning",
+        "storage.database_engine",
+        "security.public_access",
+        "security.ssh",
+        "security.tls",
+        "ha_dr.multi_az",
+        "ha_dr.availability_percent",
+        "ha_dr.rpo_minutes",
+        "ha_dr.rto_minutes",
+        "budget.maximum_monthly_usd",
+        "budget.hard_limit",
+        "constraints.output_format"
+      ],
+      "optional_services": [],
+      "case_insensitive_fields": [
+        "constraints.output_format",
+        "storage.database_engine"
+      ],
+      "required_questions": [],
+      "valid_assumptions": [],
+      "evaluate_questions": false,
+      "evaluate_conflicts": false,
+      "evaluate_assumptions": false,
+      "source": "Unmodified IaCGen prompt; manually scoped explicit-fact annotation, not complete architecture gold."
+    }
+  ]
+}

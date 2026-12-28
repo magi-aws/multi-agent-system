@@ -1,0 +1,162 @@
+{
+  "environment": {
+    "model": "Qwen/Qwen2.5-3B-Instruct",
+    "model_revision": "aa8e72537993ba99e69dfaafa59ed015b17504d1",
+    "model_load_seconds": 46.147,
+    "python": "3.13.16",
+    "packages": {
+      "torch": "2.11.0+cu130",
+      "transformers": "4.51.3",
+      "accelerate": "1.6.0",
+      "python-hcl2": "8.2.0"
+    },
+    "gpu": "Tesla T4",
+    "dtype": "float16",
+    "seed": 20261213,
+    "max_new_tokens": 512,
+    "decoding": "greedy",
+    "validation": "catalog",
+    "source_dataset_sha256": "3e7267fb153cd19b2c6418874eb004f06b5baf2b45c4f707007138a9e05557be",
+    "bundle_sha256": "0d3f31e6da950d78cf818e9ac86bb9bca374743ec9bb5194fdb42877190c62f4",
+    "cases_sha256": "92c629ba91faf4d7595f4f2b24d38e740c615594e333e9c2c0b0999e2bc7e410",
+    "deployability_measured": false,
+    "dataset_kind": "internal synthetic template-derived regression",
+    "inspection_calls_model": false
+  },
+  "elapsed_seconds": 315.841,
+  "modes": [
+    {
+      "mode": "full",
+      "total": 30,
+      "planned": 30,
+      "complete": true,
+      "behavior_passed": 14,
+      "behavior_pass_rate": 0.4666666666666667,
+      "model_cases_total": 27,
+      "model_cases_passed": 11,
+      "model_calls": 64,
+      "model_stages": {
+        "REQUIREMENTS": {
+          "calls": 44,
+          "elapsed_seconds": 136.336,
+          "input_tokens": 27181,
+          "output_tokens": 3259,
+          "json_errors": 0,
+          "truncated": 0
+        },
+        "DESIGN": {
+          "calls": 10,
+          "elapsed_seconds": 7.036,
+          "input_tokens": 2340,
+          "output_tokens": 171,
+          "json_errors": 0,
+          "truncated": 0
+        },
+        "GENERATING": {
+          "calls": 10,
+          "elapsed_seconds": 38.333,
+          "input_tokens": 3134,
+          "output_tokens": 993,
+          "json_errors": 0,
+          "truncated": 0
+        }
+      },
+      "errors": {
+        "MODEL_OUTPUT_INVALID": 7,
+        "UNSUPPORTED_REQUIREMENT": 3
+      },
+      "median_case_seconds": 5.577,
+      "by_task": {
+        "clarify": {
+          "total": 6,
+          "passed": 3
+        },
+        "generate": {
+          "total": 12,
+          "passed": 6
+        },
+        "inspect": {
+          "total": 3,
+          "passed": 3
+        },
+        "reject": {
+          "total": 9,
+          "passed": 2
+        }
+      },
+      "by_level": {
+        "easy": {
+          "total": 10,
+          "passed": 6
+        },
+        "hard": {
+          "total": 10,
+          "passed": 5
+        },
+        "medium": {
+          "total": 10,
+          "passed": 3
+        }
+      }
+    },
+    {
+      "mode": "catalog_fast",
+      "total": 30,
+      "planned": 30,
+      "complete": true,
+      "behavior_passed": 14,
+      "behavior_pass_rate": 0.4666666666666667,
+      "model_cases_total": 27,
+      "model_cases_passed": 11,
+      "model_calls": 44,
+      "model_stages": {
+        "REQUIREMENTS": {
+          "calls": 44,
+          "elapsed_seconds": 133.658,
+          "input_tokens": 27181,
+          "output_tokens": 3259,
+          "json_errors": 0,
+          "truncated": 0
+        }
+      },
+      "errors": {
+        "MODEL_OUTPUT_INVALID": 7,
+        "UNSUPPORTED_REQUIREMENT": 3
+      },
+      "median_case_seconds": 3.536,
+      "by_task": {
+        "clarify": {
+          "total": 6,
+          "passed": 3
+        },
+        "generate": {
+          "total": 12,
+          "passed": 6
+        },
+        "inspect": {
+          "total": 3,
+          "passed": 3
+        },
+        "reject": {
+          "total": 9,
+          "passed": 2
+        }
+      },
+      "by_level": {
+        "easy": {
+          "total": 10,
+          "passed": 6
+        },
+        "hard": {
+          "total": 10,
+          "passed": 5
+        },
+        "medium": {
+          "total": 10,
+          "passed": 3
+        }
+      }
+    }
+  ],
+  "complete": true
+}

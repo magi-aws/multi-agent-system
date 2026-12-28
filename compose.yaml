@@ -46,10 +46,13 @@ services:
       IAC_API_TOKEN: ${IAC_API_TOKEN:?Set an engine token using .env.compose.example}
       IAC_VALIDATION: ${IAC_VALIDATION:-catalog}
       IAC_WORKFLOW: ${IAC_WORKFLOW:-python}
+      IAC_LLM_CALL_MODE: ${IAC_LLM_CALL_MODE:-full}
+      IAC_INTAKE_MODE: ${IAC_INTAKE_MODE:-legacy}
+      IAC_EC2_ACCESS_POLICY: ${IAC_EC2_ACCESS_POLICY:-require_explicit}
       IAC_COST_PROVIDER: ${IAC_COST_PROVIDER:-aws-public}
-      IAC_MCP_TERRAFORM_URL: http://terraform-mcp:8080/mcp
-      IAC_MCP_AWS_KNOWLEDGE_URL: https://knowledge-mcp.global.api.aws
-      IAC_MCP_AWS_API_URL: http://aws-api-mcp:8000/mcp
+      IAC_MCP_TERRAFORM_URL: ${IAC_MCP_TERRAFORM_URL:-}
+      IAC_MCP_AWS_KNOWLEDGE_URL: ${IAC_MCP_AWS_KNOWLEDGE_URL:-}
+      IAC_MCP_AWS_API_URL: ${IAC_MCP_AWS_API_URL:-}
       IAC_LANGFUSE: ${IAC_LANGFUSE:-0}
       IAC_TRACE_PROVIDER: ${IAC_TRACE_PROVIDER:-langsmith}
       IAC_TRACING: ${IAC_TRACING:-0}
@@ -70,6 +73,7 @@ services:
       - 127.0.0.1:${ENGINE_PORT:-8001}:8000
     volumes:
       - engine-data:/data
+      - ./terraform-tools:/opt/terraform:ro
     depends_on:
       terraform-mcp:
         condition: service_started

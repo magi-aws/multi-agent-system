@@ -1,0 +1,77 @@
+{
+  "model": "Qwen/Qwen2.5-3B-Instruct",
+  "revision": "aa8e72537993ba99e69dfaafa59ed015b17504d1",
+  "gpu": null,
+  "cases": [
+    {
+      "variant": "baseline",
+      "case": "s3",
+      "selected": true,
+      "mcp": "ok",
+      "outputs": [
+        "{\"lookup\": \"search_aws_documentation\"}",
+        "{\"action\": \"final\", \"design\": {\"topology\": \"private_s3\", \"ec2_subnet_index\": null}}"
+      ],
+      "status": "valid_design"
+    },
+    {
+      "variant": "baseline",
+      "case": "vpc",
+      "selected": true,
+      "mcp": "ok",
+      "outputs": [
+        "{\"lookup\": \"search_aws_documentation\"}",
+        "{\"action\": \"lookup\", \"tool\": \"search_aws_documentation\", \"status\": \"ok\", \"result\": {\"source\": \"aws-knowledge\", \"text\": \"[reference omitted]"
+      ],
+      "status": "invalid_json",
+      "reference_redacted": true
+    },
+    {
+      "variant": "baseline",
+      "case": "ec2-s3",
+      "selected": true,
+      "mcp": "ok",
+      "outputs": [
+        "{\"lookup\": \"search_aws_documentation\"}",
+        "{\"action\": \"lookup\", \"tool\": \"search_aws_documentation\", \"status\": \"ok\", \"result\": {\"source\": \"aws-knowledge\", \"text\": \"[reference omitted]"
+      ],
+      "status": "invalid_json",
+      "reference_redacted": true
+    },
+    {
+      "variant": "explicit",
+      "case": "s3",
+      "selected": true,
+      "mcp": "ok",
+      "outputs": [
+        "{\"lookup\": \"search_aws_documentation\"}",
+        "{\"action\": \"lookup\", \"design\": {\"topology\": \"private_s3\", \"ec2_subnet_index\": null}}"
+      ],
+      "status": "unexpected_action"
+    },
+    {
+      "variant": "explicit",
+      "case": "vpc",
+      "selected": true,
+      "mcp": "ok",
+      "outputs": [
+        "{\"lookup\": \"search_aws_documentation\"}",
+        "{\"action\": \"lookup\", \"tool\": \"search_aws_documentation\", \"status\": \"ok\", \"result\": {\"source\": \"aws-knowledge\", \"text\": \"[reference omitted]"
+      ],
+      "status": "invalid_json",
+      "reference_redacted": true
+    },
+    {
+      "variant": "explicit",
+      "case": "ec2-s3",
+      "selected": true,
+      "mcp": "ok",
+      "outputs": [
+        "{\"lookup\": \"search_aws_documentation\"}",
+        "{\"action\": \"lookup\", \"tool\": \"search_aws_documentation\", \"status\": \"ok\", \"result\": {\"source\": \"aws-knowledge\", \"text\": \"[reference omitted]"
+      ],
+      "status": "invalid_json",
+      "reference_redacted": true
+    }
+  ]
+}

@@ -1,0 +1,151 @@
+{
+  "complete": true,
+  "paired_cases": 90,
+  "experiment_id": "magi-aws-legacy-fewshot-20261218:holdout",
+  "baseline_mode": "full_lmfe",
+  "dataset_kind": "predeclared single candidate and control on a frozen internal holdout; no holdout-driven prompt tuning",
+  "timing_note": "Summed case latency, not notebook duration; fixed variant order and warm-up can affect timing.",
+  "variants": [
+    {
+      "mode": "full_lmfe",
+      "total": 90,
+      "passed": 53,
+      "pass_rate": 0.5888888888888889,
+      "delta_percentage_points": 0.0,
+      "model_cases_total": 84,
+      "model_cases_passed": 47,
+      "false_success_ids": [
+        "INTAKE-HOLD-004",
+        "INTAKE-HOLD-011",
+        "INTAKE-HOLD-021",
+        "INTAKE-HOLD-022",
+        "INTAKE-HOLD-025",
+        "INTAKE-HOLD-027",
+        "MAGI-000041",
+        "MAGI-000064",
+        "MAGI-000473",
+        "MAGI-000543",
+        "MAGI-000718",
+        "MAGI-000884"
+      ],
+      "false_success_count": 12,
+      "terminal_model_output_invalid": 0,
+      "validation_errors": 0,
+      "validation_errors_by_message": {},
+      "model_calls": 163,
+      "case_wall_seconds_sum": 786.176,
+      "input_tokens": 79729,
+      "output_tokens": 11381,
+      "by_task": {
+        "clarify": {
+          "total": 20,
+          "passed": 14
+        },
+        "generate": {
+          "total": 36,
+          "passed": 16
+        },
+        "inspect": {
+          "total": 6,
+          "passed": 6
+        },
+        "reject": {
+          "total": 28,
+          "passed": 17
+        }
+      },
+      "improved_ids": [],
+      "regressed_ids": [],
+      "unhandled_errors": 0
+    },
+    {
+      "mode": "full_prompt_legacy_fewshot_lmfe",
+      "total": 90,
+      "passed": 68,
+      "pass_rate": 0.7555555555555555,
+      "delta_percentage_points": 16.666666666666668,
+      "model_cases_total": 84,
+      "model_cases_passed": 62,
+      "false_success_ids": [
+        "INTAKE-HOLD-021",
+        "INTAKE-HOLD-025",
+        "MAGI-000710"
+      ],
+      "false_success_count": 3,
+      "terminal_model_output_invalid": 0,
+      "validation_errors": 0,
+      "validation_errors_by_message": {},
+      "model_calls": 160,
+      "case_wall_seconds_sum": 626.461,
+      "input_tokens": 130316,
+      "output_tokens": 9146,
+      "by_task": {
+        "clarify": {
+          "total": 20,
+          "passed": 16
+        },
+        "generate": {
+          "total": 36,
+          "passed": 23
+        },
+        "inspect": {
+          "total": 6,
+          "passed": 6
+        },
+        "reject": {
+          "total": 28,
+          "passed": 23
+        }
+      },
+      "improved_ids": [
+        "INTAKE-HOLD-001",
+        "INTAKE-HOLD-003",
+        "INTAKE-HOLD-004",
+        "INTAKE-HOLD-011",
+        "INTAKE-HOLD-012",
+        "INTAKE-HOLD-022",
+        "INTAKE-HOLD-023",
+        "INTAKE-HOLD-027",
+        "MAGI-000041",
+        "MAGI-000064",
+        "MAGI-000093",
+        "MAGI-000135",
+        "MAGI-000187",
+        "MAGI-000208",
+        "MAGI-000238",
+        "MAGI-000322",
+        "MAGI-000447",
+        "MAGI-000506",
+        "MAGI-000543",
+        "MAGI-000608",
+        "MAGI-000666",
+        "MAGI-000718",
+        "MAGI-000764",
+        "MAGI-000788",
+        "MAGI-000884",
+        "MAGI-000888",
+        "MAGI-000921"
+      ],
+      "regressed_ids": [
+        "INTAKE-HOLD-005",
+        "INTAKE-HOLD-008",
+        "INTAKE-HOLD-010",
+        "INTAKE-HOLD-018",
+        "MAGI-000026",
+        "MAGI-000076",
+        "MAGI-000637",
+        "MAGI-000710",
+        "MAGI-000818",
+        "MAGI-000838",
+        "MAGI-000847",
+        "MAGI-000865"
+      ],
+      "unhandled_errors": 0,
+      "control": "full_lmfe",
+      "delta_passes": 15,
+      "eligible": true
+    }
+  ],
+  "selected_mode": "full_prompt_legacy_fewshot_lmfe",
+  "selection_rule": "More passes than the matching decoding control, no generation regression, no additional false successes or unhandled errors; rank passes/false successes/generation/time/calls."
+}

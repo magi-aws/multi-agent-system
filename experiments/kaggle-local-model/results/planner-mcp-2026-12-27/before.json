@@ -1,0 +1,67 @@
+{
+  "model": "Qwen/Qwen2.5-3B-Instruct",
+  "revision": "aa8e72537993ba99e69dfaafa59ed015b17504d1",
+  "gpu": null,
+  "cases": [
+    {
+      "variant": "baseline",
+      "case": "s3",
+      "selected": false,
+      "mcp": "skipped",
+      "outputs": [
+        "{\"action\":\"call_tool\",\"tool\":\"search_aws_documentation\",\"arguments\":{\"service\":\"S3\",\"security_guidance\":true}}"
+      ],
+      "status": "unexpected_action"
+    },
+    {
+      "variant": "baseline",
+      "case": "vpc",
+      "selected": false,
+      "mcp": "skipped",
+      "outputs": [
+        "{\"action\":\"call_tool\",\"tool\":\"search_aws_documentation\",\"arguments\":{\"services\":[\"ec2\",\"s3\"],\"security_guidance\":true}}"
+      ],
+      "status": "unexpected_action"
+    },
+    {
+      "variant": "baseline",
+      "case": "ec2-s3",
+      "selected": false,
+      "mcp": "skipped",
+      "outputs": [
+        "{\"action\":\"call_tool\",\"tool\":\"search_aws_documentation\",\"arguments\":{\"services\":[\"EC2\",\"S3\"],\"security_guidance\":true}}"
+      ],
+      "status": "unexpected_action"
+    },
+    {
+      "variant": "explicit",
+      "case": "s3",
+      "selected": false,
+      "mcp": "skipped",
+      "outputs": [
+        "{\"action\":\"call_tool\",\"tool\":\"search_aws_documentation\",\"arguments\":{\"query\":\"private S3 bucket ap-northeast-1\"}}"
+      ],
+      "status": "unexpected_action"
+    },
+    {
+      "variant": "explicit",
+      "case": "vpc",
+      "selected": false,
+      "mcp": "skipped",
+      "outputs": [
+        "{\"action\":\"call_tool\",\"tool\":\"search_aws_documentation\",\"arguments\":{\"query\":\"isolated network architecture eu-central-1\"}}"
+      ],
+      "status": "unexpected_action"
+    },
+    {
+      "variant": "explicit",
+      "case": "ec2-s3",
+      "selected": false,
+      "mcp": "skipped",
+      "outputs": [
+        "{\"action\":\"call_tool\",\"tool\":\"search_aws_documentation\",\"arguments\":{\"query\":\"creating isolated EC2 and S3 setup in ap-southeast-1 region\"}}"
+      ],
+      "status": "unexpected_action"
+    }
+  ]
+}

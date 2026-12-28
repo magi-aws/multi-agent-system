@@ -1,0 +1,35 @@
+{
+  "schema": "magi.source-context-audit-evidence.v1",
+  "recorded_at": "2026-12-20T03:30:04.254602+00:00",
+  "kernel": "phanmnhtn/magi-aws-blueprint-source-context-20261220/2",
+  "terminal_status": "COMPLETE",
+  "summary": {
+    "schema": "magi.source-context-audit.v1",
+    "source_fixtures_checked": 32,
+    "fixtures_with_context_gaps": 11,
+    "model_calls": 0,
+    "labels_generated": 0,
+    "final_dataset_review_complete": false,
+    "training_ready": false,
+    "benchmark_started": false,
+    "input_manifest_sha256": "af563a61e4706cb5c99076f912847071b551cf1ff8a240a2e5261280c38a0778",
+    "construction_manifest_sha256": "7591fb34465fbb8b55cc82ae8e80abe0daf8f34f1c54488bcf47c44b4b67b43d"
+  },
+  "meaning": "Conservative source-context flags; not final semantic rejection of conversation labels. Adopted visible baselines are checked separately.",
+  "files": {
+    "input-snapshot/LICENSE.txt": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+    "input-snapshot/NOTICE.txt": "fc02429c68b411895723b21ed0823e327956517cd3c2cdb46cf69568181aeb84",
+    "input-snapshot/TOOLS-LICENSE.txt": "76fe09a6dbee451f1cf2840851196760c7cbab21a182e930c2b2a5ec777dbfb6",
+    "input-snapshot/cohort-seeds.jsonl": "da26b165a72fc3ee71d150577100eb06b5e3f8c338e4957d37d1878e2641eaa5",
+    "input-snapshot/construction-input-manifest.json": "7591fb34465fbb8b55cc82ae8e80abe0daf8f34f1c54488bcf47c44b4b67b43d",
+    "input-snapshot/construction-snapshot.zip": "16f7debb68e825f681bf17a0668b1ca40b247f03f489ee9a72b78b97a910fc58",
+    "input-snapshot/context-review-input.json": "af563a61e4706cb5c99076f912847071b551cf1ff8a240a2e5261280c38a0778",
+    "input-snapshot/recheck.py": "28394366b7c32a0d44ccb05b9e5af3af90b34d2dd9b5c6023c2c30b9c882d4f6",
+    "kernel-snapshot/context_review.py": "50942f20088aed62ced7f20431bc1991ac752464a9f979eee6a19015a5213a6f",
+    "kernel-snapshot/kernel-metadata.json": "3cae0a8cd198d2db253eec37d364667612b398650bb33dbab459f6e17414136f",
+    "magi-aws-blueprint-source-context-20261220.log": "445a35b71ee96ca7ce96b3ef187e818de5b069a88e34e461775d7ab3384c0ce2",
+    "source-context-audit/input-manifest.json": "af563a61e4706cb5c99076f912847071b551cf1ff8a240a2e5261280c38a0778",
+    "source-context-audit/source-context-audit.json": "3857245749c056c6421f6cb90a59643e83d3ba469dc9b9fc402e587fbe4cb8e1",
+    "source-context-audit/source-context-cases.jsonl": "62a1bb4ae88c58ebc73b570aa91fbf3141195f29fdef6a09ea747dcc1a192d9b"
+  }
+}

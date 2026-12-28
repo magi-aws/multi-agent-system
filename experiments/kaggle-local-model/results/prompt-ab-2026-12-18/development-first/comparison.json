@@ -1,0 +1,496 @@
+{
+  "environment": [
+    {
+      "model": "Qwen/Qwen2.5-3B-Instruct",
+      "model_revision": "aa8e72537993ba99e69dfaafa59ed015b17504d1",
+      "model_load_seconds": 487.655,
+      "python": "3.13.16",
+      "packages": {
+        "torch": "2.11.0+cu130",
+        "transformers": "4.51.3",
+        "accelerate": "1.6.0",
+        "python-hcl2": "8.2.0"
+      },
+      "gpu": "Tesla T4",
+      "device_index": 0,
+      "dtype": "float16",
+      "seed": 20261213,
+      "max_new_tokens": 512,
+      "decoding": "greedy",
+      "validation": "catalog",
+      "source_dataset_sha256": "3e7267fb153cd19b2c6418874eb004f06b5baf2b45c4f707007138a9e05557be",
+      "bundle_sha256": "8818008e891e8757f3ffc162638a486f7bd7754f8d68e71f2ee53dfdf1beb0ab",
+      "cases_sha256": "c36a127ce5342e21fb91047f36d8c1fc19e7e673fbf7d2e988ef90897bc59dcd",
+      "deployability_measured": false,
+      "dataset_kind": "internal synthetic template-derived regression",
+      "inspection_calls_model": false,
+      "dataset_total": 54,
+      "shard_index": 0,
+      "shard_count": 2,
+      "experiment_id": "magi-aws-prompt-ab-dev-20261218",
+      "trace_recording": false,
+      "trace_stream": false,
+      "harnesses": [
+        "baseline",
+        "lmfe",
+        "prompt_instruction_lmfe",
+        "prompt_fewshot_lmfe"
+      ],
+      "harness_provenance": {
+        "repository": "https://github.com/noamgat/lm-format-enforcer",
+        "commit": "48d4708f097846bff957c98986bc4f1561024c25",
+        "version": "0.11.3",
+        "license": "MIT",
+        "source_hashes": {
+          "lmformatenforcer/__init__.py": "5509725f208ad470b86a7dfd84511d5fd85a7b9be8775c18f438c74d59c95023",
+          "lmformatenforcer/analyzer.py": "ad0707bc3d4bd8187ab8e48c49fbd0a49ba06a2a5e71403e6d6c7933b7afcd95",
+          "lmformatenforcer/characterlevelparser.py": "e5665f3a96b65fb435a37bb038db4a229aa01a68b80dc1bde961877290c90b22",
+          "lmformatenforcer/consts.py": "a021a8369cb5fe2acfa38238b80fcbbde47b3ed7ed77c7680eb688c9d8f461b7",
+          "lmformatenforcer/exceptions.py": "a09b8485a1b069ac2d80650b85348bfa69d554d897b9a042fd436587a3047d7f",
+          "lmformatenforcer/external/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "lmformatenforcer/external/jsonschemaobject.py": "5d3d42f93f0cb46cee766fa11b95358ac4687cb90f3e8039700d598ea62bedcb",
+          "lmformatenforcer/external/jsonschemaobjectutil.py": "dd6d0856b5034ba934c9da7e361775ca642b0e2e057b778ef27697fa8db4ce5d",
+          "lmformatenforcer/integrations/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "lmformatenforcer/integrations/exllamav2.py": "c77ec6ddf902fb5c5971c26f175cbb4de380fb492f84a5aa2c9cacea73fb5eb6",
+          "lmformatenforcer/integrations/haystackv1.py": "599e3789e6def076a0dc9de77403df4607f177e256c61155a1436f8c0e3ce5a8",
+          "lmformatenforcer/integrations/haystackv2.py": "60b92069d8252b877431fdbe8098785252620a1668b883e32b1936858a80abba",
+          "lmformatenforcer/integrations/llamacpp.py": "d9a13a2c1c026b9b92d5b57f6b7f05b4970af27906b173096c20ee578e33537f",
+          "lmformatenforcer/integrations/transformers.py": "e860c15add51ef0049b2de546d653b56a92eca71417394c43045467e7f9f9479",
+          "lmformatenforcer/integrations/trtllm.py": "aa7e299380df4a77824a325bc109f86b98b34eaf9db5b80bd388717e01b7ce07",
+          "lmformatenforcer/integrations/vllm.py": "29037ba0d442e64ff9c3d468841e6fc49bb704b7700422a63275f4760de1a452",
+          "lmformatenforcer/jsonschemaparser.py": "bf316f964340b9a6c920acdccb92e48f7c363ed307038571f16c46027fb0eeae",
+          "lmformatenforcer/regexparser.py": "6283d2a307259837ba33861b05a6dfde29b6c00c94ab3a4a9105c010c60c9c44",
+          "lmformatenforcer/tokenenforcer.py": "776108535bfbf03431f944aaf5ed496b53e6aaa42d751c4b811f821032e754b9",
+          "lmformatenforcer/tokenizerprefixtree.py": "7ac7275143ffc775902e2318cd5d16f94e672c16c541c62b380bee3f1975157e",
+          "lmformatenforcer/tokenlist.py": "2182268af0c2835fb581eba8ea8834cd7ab014fbac89a30feaa747ff658dc6f6"
+        },
+        "checklist_design_reference": {
+          "repository": "https://github.com/anthropics/claude-quickstarts",
+          "commit": "e8af19b80b483eb805b54e1559a3498a32006535",
+          "path": "autonomous-coding",
+          "usage": "design reference only; original MAGI checklist prompt; Claude SDK is not executed"
+        }
+      },
+      "chat_template_sha256": "cd8e9439f0570856fd70470bf8889ebd8b5d1107207f67a5efb46e342330527f",
+      "prompting_sha256": "2ea8eb14626a01e4d54f930f2cee4231ad2e8cd94601b13f906466fc315d1967",
+      "enforcer_setup_seconds": 5.464,
+      "trace_delivery": "disabled"
+    },
+    {
+      "model": "Qwen/Qwen2.5-3B-Instruct",
+      "model_revision": "aa8e72537993ba99e69dfaafa59ed015b17504d1",
+      "model_load_seconds": 487.738,
+      "python": "3.13.16",
+      "packages": {
+        "torch": "2.11.0+cu130",
+        "transformers": "4.51.3",
+        "accelerate": "1.6.0",
+        "python-hcl2": "8.2.0"
+      },
+      "gpu": "Tesla T4",
+      "device_index": 1,
+      "dtype": "float16",
+      "seed": 20261213,
+      "max_new_tokens": 512,
+      "decoding": "greedy",
+      "validation": "catalog",
+      "source_dataset_sha256": "3e7267fb153cd19b2c6418874eb004f06b5baf2b45c4f707007138a9e05557be",
+      "bundle_sha256": "8818008e891e8757f3ffc162638a486f7bd7754f8d68e71f2ee53dfdf1beb0ab",
+      "cases_sha256": "c36a127ce5342e21fb91047f36d8c1fc19e7e673fbf7d2e988ef90897bc59dcd",
+      "deployability_measured": false,
+      "dataset_kind": "internal synthetic template-derived regression",
+      "inspection_calls_model": false,
+      "dataset_total": 54,
+      "shard_index": 1,
+      "shard_count": 2,
+      "experiment_id": "magi-aws-prompt-ab-dev-20261218",
+      "trace_recording": false,
+      "trace_stream": false,
+      "harnesses": [
+        "baseline",
+        "lmfe",
+        "prompt_instruction_lmfe",
+        "prompt_fewshot_lmfe"
+      ],
+      "harness_provenance": {
+        "repository": "https://github.com/noamgat/lm-format-enforcer",
+        "commit": "48d4708f097846bff957c98986bc4f1561024c25",
+        "version": "0.11.3",
+        "license": "MIT",
+        "source_hashes": {
+          "lmformatenforcer/__init__.py": "5509725f208ad470b86a7dfd84511d5fd85a7b9be8775c18f438c74d59c95023",
+          "lmformatenforcer/analyzer.py": "ad0707bc3d4bd8187ab8e48c49fbd0a49ba06a2a5e71403e6d6c7933b7afcd95",
+          "lmformatenforcer/characterlevelparser.py": "e5665f3a96b65fb435a37bb038db4a229aa01a68b80dc1bde961877290c90b22",
+          "lmformatenforcer/consts.py": "a021a8369cb5fe2acfa38238b80fcbbde47b3ed7ed77c7680eb688c9d8f461b7",
+          "lmformatenforcer/exceptions.py": "a09b8485a1b069ac2d80650b85348bfa69d554d897b9a042fd436587a3047d7f",
+          "lmformatenforcer/external/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "lmformatenforcer/external/jsonschemaobject.py": "5d3d42f93f0cb46cee766fa11b95358ac4687cb90f3e8039700d598ea62bedcb",
+          "lmformatenforcer/external/jsonschemaobjectutil.py": "dd6d0856b5034ba934c9da7e361775ca642b0e2e057b778ef27697fa8db4ce5d",
+          "lmformatenforcer/integrations/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "lmformatenforcer/integrations/exllamav2.py": "c77ec6ddf902fb5c5971c26f175cbb4de380fb492f84a5aa2c9cacea73fb5eb6",
+          "lmformatenforcer/integrations/haystackv1.py": "599e3789e6def076a0dc9de77403df4607f177e256c61155a1436f8c0e3ce5a8",
+          "lmformatenforcer/integrations/haystackv2.py": "60b92069d8252b877431fdbe8098785252620a1668b883e32b1936858a80abba",
+          "lmformatenforcer/integrations/llamacpp.py": "d9a13a2c1c026b9b92d5b57f6b7f05b4970af27906b173096c20ee578e33537f",
+          "lmformatenforcer/integrations/transformers.py": "e860c15add51ef0049b2de546d653b56a92eca71417394c43045467e7f9f9479",
+          "lmformatenforcer/integrations/trtllm.py": "aa7e299380df4a77824a325bc109f86b98b34eaf9db5b80bd388717e01b7ce07",
+          "lmformatenforcer/integrations/vllm.py": "29037ba0d442e64ff9c3d468841e6fc49bb704b7700422a63275f4760de1a452",
+          "lmformatenforcer/jsonschemaparser.py": "bf316f964340b9a6c920acdccb92e48f7c363ed307038571f16c46027fb0eeae",
+          "lmformatenforcer/regexparser.py": "6283d2a307259837ba33861b05a6dfde29b6c00c94ab3a4a9105c010c60c9c44",
+          "lmformatenforcer/tokenenforcer.py": "776108535bfbf03431f944aaf5ed496b53e6aaa42d751c4b811f821032e754b9",
+          "lmformatenforcer/tokenizerprefixtree.py": "7ac7275143ffc775902e2318cd5d16f94e672c16c541c62b380bee3f1975157e",
+          "lmformatenforcer/tokenlist.py": "2182268af0c2835fb581eba8ea8834cd7ab014fbac89a30feaa747ff658dc6f6"
+        },
+        "checklist_design_reference": {
+          "repository": "https://github.com/anthropics/claude-quickstarts",
+          "commit": "e8af19b80b483eb805b54e1559a3498a32006535",
+          "path": "autonomous-coding",
+          "usage": "design reference only; original MAGI checklist prompt; Claude SDK is not executed"
+        }
+      },
+      "chat_template_sha256": "cd8e9439f0570856fd70470bf8889ebd8b5d1107207f67a5efb46e342330527f",
+      "prompting_sha256": "2ea8eb14626a01e4d54f930f2cee4231ad2e8cd94601b13f906466fc315d1967",
+      "enforcer_setup_seconds": 5.429,
+      "trace_delivery": "disabled"
+    }
+  ],
+  "elapsed_seconds": 1215.898,
+  "modes": [
+    {
+      "mode": "full",
+      "total": 54,
+      "planned": 54,
+      "complete": true,
+      "behavior_passed": 24,
+      "behavior_pass_rate": 0.4444444444444444,
+      "model_cases_total": 51,
+      "model_cases_passed": 21,
+      "actual_model_calling_cases": 50,
+      "model_calls": 127,
+      "model_stages": {
+        "REQUIREMENTS": {
+          "calls": 85,
+          "elapsed_seconds": 233.508,
+          "input_tokens": 50937,
+          "output_tokens": 5590,
+          "json_errors": 0,
+          "truncated": 0
+        },
+        "DESIGN": {
+          "calls": 21,
+          "elapsed_seconds": 14.615,
+          "input_tokens": 4771,
+          "output_tokens": 352,
+          "json_errors": 0,
+          "truncated": 0
+        },
+        "GENERATING": {
+          "calls": 21,
+          "elapsed_seconds": 75.469,
+          "input_tokens": 6307,
+          "output_tokens": 1934,
+          "json_errors": 0,
+          "truncated": 0
+        }
+      },
+      "errors": {
+        "MODEL_OUTPUT_INVALID": 11,
+        "UNSUPPORTED_REQUIREMENT": 4
+      },
+      "median_case_seconds": 5.151,
+      "by_task": {
+        "clarify": {
+          "total": 14,
+          "passed": 7
+        },
+        "generate": {
+          "total": 20,
+          "passed": 11
+        },
+        "inspect": {
+          "total": 3,
+          "passed": 3
+        },
+        "reject": {
+          "total": 17,
+          "passed": 3
+        }
+      },
+      "by_level": {
+        "easy": {
+          "total": 10,
+          "passed": 6
+        },
+        "hard": {
+          "total": 34,
+          "passed": 15
+        },
+        "medium": {
+          "total": 10,
+          "passed": 3
+        }
+      },
+      "false_success_ids": [
+        "INTAKE-DEV-006",
+        "INTAKE-DEV-007",
+        "INTAKE-DEV-016",
+        "INTAKE-DEV-017",
+        "INTAKE-DEV-018",
+        "INTAKE-DEV-022",
+        "MAGI-000072",
+        "MAGI-000504",
+        "MAGI-000642",
+        "MAGI-000676"
+      ],
+      "case_wall_seconds_sum": 323.981
+    },
+    {
+      "mode": "full_lmfe",
+      "total": 54,
+      "planned": 54,
+      "complete": true,
+      "behavior_passed": 27,
+      "behavior_pass_rate": 0.5,
+      "model_cases_total": 51,
+      "model_cases_passed": 24,
+      "actual_model_calling_cases": 50,
+      "model_calls": 110,
+      "model_stages": {
+        "REQUIREMENTS": {
+          "calls": 68,
+          "elapsed_seconds": 288.302,
+          "input_tokens": 40427,
+          "output_tokens": 4199,
+          "json_errors": 0,
+          "truncated": 0
+        },
+        "DESIGN": {
+          "calls": 21,
+          "elapsed_seconds": 18.889,
+          "input_tokens": 4750,
+          "output_tokens": 352,
+          "json_errors": 0,
+          "truncated": 0
+        },
+        "GENERATING": {
+          "calls": 21,
+          "elapsed_seconds": 116.548,
+          "input_tokens": 6265,
+          "output_tokens": 1909,
+          "json_errors": 0,
+          "truncated": 0
+        }
+      },
+      "errors": {
+        "UNSUPPORTED_REQUIREMENT": 14
+      },
+      "median_case_seconds": 7.24,
+      "by_task": {
+        "clarify": {
+          "total": 14,
+          "passed": 7
+        },
+        "generate": {
+          "total": 20,
+          "passed": 11
+        },
+        "inspect": {
+          "total": 3,
+          "passed": 3
+        },
+        "reject": {
+          "total": 17,
+          "passed": 6
+        }
+      },
+      "by_level": {
+        "easy": {
+          "total": 10,
+          "passed": 6
+        },
+        "hard": {
+          "total": 34,
+          "passed": 17
+        },
+        "medium": {
+          "total": 10,
+          "passed": 4
+        }
+      },
+      "false_success_ids": [
+        "INTAKE-DEV-006",
+        "INTAKE-DEV-007",
+        "INTAKE-DEV-016",
+        "INTAKE-DEV-017",
+        "INTAKE-DEV-018",
+        "INTAKE-DEV-022",
+        "MAGI-000072",
+        "MAGI-000504",
+        "MAGI-000642",
+        "MAGI-000676"
+      ],
+      "case_wall_seconds_sum": 425.792
+    },
+    {
+      "mode": "full_prompt_instruction_lmfe",
+      "total": 54,
+      "planned": 54,
+      "complete": true,
+      "behavior_passed": 19,
+      "behavior_pass_rate": 0.35185185185185186,
+      "model_cases_total": 51,
+      "model_cases_passed": 16,
+      "actual_model_calling_cases": 50,
+      "model_calls": 54,
+      "model_stages": {
+        "REQUIREMENTS": {
+          "calls": 52,
+          "elapsed_seconds": 262.728,
+          "input_tokens": 37644,
+          "output_tokens": 3771,
+          "json_errors": 0,
+          "truncated": 0
+        },
+        "DESIGN": {
+          "calls": 1,
+          "elapsed_seconds": 0.842,
+          "input_tokens": 211,
+          "output_tokens": 16,
+          "json_errors": 0,
+          "truncated": 0
+        },
+        "GENERATING": {
+          "calls": 1,
+          "elapsed_seconds": 3.781,
+          "input_tokens": 269,
+          "output_tokens": 75,
+          "json_errors": 0,
+          "truncated": 0
+        }
+      },
+      "errors": {
+        "UNSUPPORTED_REQUIREMENT": 48
+      },
+      "median_case_seconds": 4.174,
+      "by_task": {
+        "clarify": {
+          "total": 14,
+          "passed": 1
+        },
+        "generate": {
+          "total": 20,
+          "passed": 0
+        },
+        "inspect": {
+          "total": 3,
+          "passed": 3
+        },
+        "reject": {
+          "total": 17,
+          "passed": 15
+        }
+      },
+      "by_level": {
+        "easy": {
+          "total": 10,
+          "passed": 3
+        },
+        "hard": {
+          "total": 34,
+          "passed": 12
+        },
+        "medium": {
+          "total": 10,
+          "passed": 4
+        }
+      },
+      "false_success_ids": [
+        "MAGI-000333"
+      ],
+      "case_wall_seconds_sum": 268.374
+    },
+    {
+      "mode": "full_prompt_fewshot_lmfe",
+      "total": 54,
+      "planned": 54,
+      "complete": true,
+      "behavior_passed": 31,
+      "behavior_pass_rate": 0.5740740740740741,
+      "model_cases_total": 51,
+      "model_cases_passed": 28,
+      "actual_model_calling_cases": 50,
+      "model_calls": 86,
+      "model_stages": {
+        "REQUIREMENTS": {
+          "calls": 58,
+          "elapsed_seconds": 241.82,
+          "input_tokens": 70356,
+          "output_tokens": 3250,
+          "json_errors": 0,
+          "truncated": 0
+        },
+        "DESIGN": {
+          "calls": 14,
+          "elapsed_seconds": 12.482,
+          "input_tokens": 3160,
+          "output_tokens": 235,
+          "json_errors": 0,
+          "truncated": 0
+        },
+        "GENERATING": {
+          "calls": 14,
+          "elapsed_seconds": 75.598,
+          "input_tokens": 4162,
+          "output_tokens": 1260,
+          "json_errors": 0,
+          "truncated": 0
+        }
+      },
+      "errors": {
+        "UNSUPPORTED_REQUIREMENT": 30
+      },
+      "median_case_seconds": 5.486,
+      "by_task": {
+        "clarify": {
+          "total": 14,
+          "passed": 5
+        },
+        "generate": {
+          "total": 20,
+          "passed": 10
+        },
+        "inspect": {
+          "total": 3,
+          "passed": 3
+        },
+        "reject": {
+          "total": 17,
+          "passed": 13
+        }
+      },
+      "by_level": {
+        "easy": {
+          "total": 10,
+          "passed": 4
+        },
+        "hard": {
+          "total": 34,
+          "passed": 22
+        },
+        "medium": {
+          "total": 10,
+          "passed": 5
+        }
+      },
+      "false_success_ids": [
+        "INTAKE-DEV-016",
+        "INTAKE-DEV-022",
+        "MAGI-000333",
+        "MAGI-000677"
+      ],
+      "case_wall_seconds_sum": 331.428
+    }
+  ],
+  "complete": true,
+  "shards": 2,
+  "experiment_id": "magi-aws-prompt-ab-dev-20261218"
+}

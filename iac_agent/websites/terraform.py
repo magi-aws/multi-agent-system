@@ -22,7 +22,7 @@ def render(spec):
     ingress = {'description': 'Public HTTP', 'from_port': 80, 'to_port': 80, 'protocol': 'tcp',
                'cidr_blocks': ['0.0.0.0/0'], 'ipv6_cidr_blocks': [], 'prefix_list_ids': [],
                'security_groups': [], 'self': False}
-    egress = {**ingress, 'description': 'Package downloads and SSM', 'from_port': 0, 'to_port': 0, 'protocol': '-1'}
+    egress = {**ingress, 'description': 'HTTPS downloads and SSM', 'from_port': 443, 'to_port': 443}
     resources = {
         'aws_vpc': {'app': {'cidr_block': '10.42.0.0/16', 'enable_dns_support': True, 'enable_dns_hostnames': True}},
         'aws_subnet': {'public': {'vpc_id': ref('aws_vpc.app.id'), 'cidr_block': '10.42.1.0/24',
@@ -89,8 +89,10 @@ def verify(source, spec):
         'web.http_only': (group.get('vpc_id') == ref('aws_vpc.app.id') and len(ingress) == 1 and len(egress) == 1
             and ingress[0].get('from_port') == 80 and ingress[0].get('to_port') == 80
             and ingress[0].get('protocol') == 'tcp' and ingress[0].get('cidr_blocks') == ['0.0.0.0/0']
-            and not ingress[0].get('ipv6_cidr_blocks') and not ingress[0].get('self')
-            and egress[0].get('protocol') == '-1' and egress[0].get('cidr_blocks') == ['0.0.0.0/0']),
+            and egress[0].get('protocol') == 'tcp' and egress[0].get('cidr_blocks') == ['0.0.0.0/0']
+            and egress[0].get('from_port') == 443 and egress[0].get('to_port') == 443
+            and all(not rule.get(key) for rule in ingress + egress
+                    for key in ('ipv6_cidr_blocks', 'prefix_list_ids', 'security_groups', 'self'))),
         'web.instance': (instance.get('instance_type') == spec['instance_type']
             and instance.get('ami') == ref('data.aws_ssm_parameter.al2023.value')
             and instance.get('subnet_id') == ref('aws_subnet.public.id')

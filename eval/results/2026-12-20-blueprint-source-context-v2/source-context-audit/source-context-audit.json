@@ -1,0 +1,12 @@
+{
+  "schema": "magi.source-context-audit.v1",
+  "source_fixtures_checked": 32,
+  "fixtures_with_context_gaps": 11,
+  "model_calls": 0,
+  "labels_generated": 0,
+  "final_dataset_review_complete": false,
+  "training_ready": false,
+  "benchmark_started": false,
+  "input_manifest_sha256": "af563a61e4706cb5c99076f912847071b551cf1ff8a240a2e5261280c38a0778",
+  "construction_manifest_sha256": "7591fb34465fbb8b55cc82ae8e80abe0daf8f34f1c54488bcf47c44b4b67b43d"
+}

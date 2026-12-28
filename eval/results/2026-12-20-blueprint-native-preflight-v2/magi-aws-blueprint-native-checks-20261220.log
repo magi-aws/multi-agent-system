@@ -1,0 +1,124 @@
+[{"stream_name":"stderr","time":6.987618638,"data":"/usr/local/lib/python3.13/dist-packages/nbformat/validator.py:434: MissingIDFieldWarning: Cell is missing an id field, this will become a hard error in future nbformat versions. You may want to use `normalize()` on your notebooks before validations (available since nbformat 5.1.4). Previous versions of nbformat are fixing this issue transparently, and will stop doing so in the future.\n"}
+,{"stream_name":"stderr","time":6.987700371,"data":"  _validate(nbdict, ref, version, version_minor, relax_add_props)\n"}
+,{"stream_name":"stderr","time":7.986131716,"data":"0.00s - Debugger warning: It seems that frozen modules are being used, which may\n"}
+,{"stream_name":"stderr","time":7.986164973,"data":"0.00s - make the debugger miss breakpoints. Please pass -Xfrozen_modules=off\n"}
+,{"stream_name":"stderr","time":7.986172258,"data":"0.00s - to python to disable frozen modules.\n"}
+,{"stream_name":"stderr","time":7.98617655,"data":"0.00s - Note: Debugging will proceed. Set PYDEVD_DISABLE_FILE_VALIDATION=1 to disable this validation.\n"}
+,{"stream_name":"stderr","time":8.697438636,"data":"0.00s - Debugger warning: It seems that frozen modules are being used, which may\n"}
+,{"stream_name":"stderr","time":8.697504425,"data":"0.00s - make the debugger miss breakpoints. Please pass -Xfrozen_modules=off\n"}
+,{"stream_name":"stderr","time":8.697511355,"data":"0.00s - to python to disable frozen modules.\n"}
+,{"stream_name":"stderr","time":8.697516417,"data":"0.00s - Note: Debugging will proceed. Set PYDEVD_DISABLE_FILE_VALIDATION=1 to disable this validation.\n"}
+,{"stream_name":"stderr","time":15.656619133,"data":"ERROR: pip's dependency resolver does not currently take into account all the packages that are installed. This behaviour is the source of the following dependency conflicts.\n"}
+,{"stream_name":"stderr","time":15.656654224,"data":"gradio 6.30.0 requires pillow\u003c13.0,\u003e=8.0, but you have pillow 13.0.0 which is incompatible.\n"}
+,{"stream_name":"stderr","time":15.859904558,"data":"ERROR: pip's dependency resolver does not currently take into account all the packages that are installed. This behaviour is the source of the following dependency conflicts.\n"}
+,{"stream_name":"stderr","time":15.859945749,"data":"gradio 6.30.0 requires pillow\u003c13.0,\u003e=8.0, but you have pillow 13.0.0 which is incompatible.\n"}
+,{"stream_name":"stderr","time":15.859950604,"data":"\n"}
+,{"stream_name":"stderr","time":15.859953405,"data":"ERROR: pip's dependency resolver does not currently take into account all the packages that are installed. This behaviour is the source of the following dependency conflicts.\n"}
+,{"stream_name":"stderr","time":15.859956499,"data":"gradio 6.30.0 requires pillow\u003c13.0,\u003e=8.0, but you have pillow 13.0.0 which is incompatible.\n"}
+,{"stream_name":"stdout","time":22.84999421,"data":"{\"seed_id\": \"tf-60a2b60d7f93c665\", \"scenario\": \"complete_request\", \"native_validate\": \"WITHHELD\", \"reason\": \"Terraform fragment references resources not included in the target\"}\n"}
+,{"stream_name":"stdout","time":23.052675331,"data":"{\"seed_id\": \"tf-60a2b60d7f93c665\", \"scenario\": \"complete_request\", \"native_validate\": \"WITHHELD\", \"reason\": \"Terraform fragment references resources not included in the target\"}\n"}
+,{"stream_name":"stdout","time":27.73581223,"data":"{\"seed_id\": \"cfn-2a3b0c8c76cb54e2\", \"scenario\": \"complete_request\", \"native_validate\": \"PASS\"}\n"}
+,{"stream_name":"stdout","time":27.938313015,"data":"{\"seed_id\": \"cfn-2a3b0c8c76cb54e2\", \"scenario\": \"complete_request\", \"native_validate\": \"PASS\"}\n"}
+,{"stream_name":"stdout","time":44.475671713,"data":"{\"seed_id\": \"bridge-isolated_vpc-terraform\", \"scenario\": \"complete_request\", \"native_validate\": \"PASS\"}\n"}
+,{"stream_name":"stdout","time":44.479078779,"data":"{\"seed_id\": \"bridge-isolated_vpc-terraform\", \"scenario\": \"code_edit\", \"native_validate\": \"WITHHELD\", \"reason\": \"No unambiguous scalar property for the code-edit pilot\"}\n"}
+,{"stream_name":"stdout","time":44.67997588,"data":"{\"seed_id\": \"bridge-isolated_vpc-terraform\", \"scenario\": \"complete_request\", \"native_validate\": \"PASS\"}\n"}
+,{"stream_name":"stdout","time":44.680031953,"data":"{\"seed_id\": \"bridge-isolated_vpc-terraform\", \"scenario\": \"code_edit\", \"native_validate\": \"WITHHELD\", \"reason\": \"No unambiguous scalar property for the code-edit pilot\"}\n"}
+,{"stream_name":"stdout","time":45.917981679,"data":"{\"seed_id\": \"bridge-isolated_vpc-cloudformation\", \"scenario\": \"complete_request\", \"native_validate\": \"PASS\"}\n"}
+,{"stream_name":"stdout","time":45.91843423,"data":"{\"seed_id\": \"bridge-isolated_vpc-cloudformation\", \"scenario\": \"code_edit\", \"native_validate\": \"WITHHELD\", \"reason\": \"No unambiguous scalar property for the code-edit pilot\"}\n"}
+,{"stream_name":"stdout","time":46.120616172,"data":"{\"seed_id\": \"bridge-isolated_vpc-cloudformation\", \"scenario\": \"complete_request\", \"native_validate\": \"PASS\"}\n"}
+,{"stream_name":"stdout","time":46.120652578,"data":"{\"seed_id\": \"bridge-isolated_vpc-cloudformation\", \"scenario\": \"code_edit\", \"native_validate\": \"WITHHELD\", \"reason\": \"No unambiguous scalar property for the code-edit pilot\"}\n"}
+,{"stream_name":"stdout","time":63.854749331,"data":"{\"seed_id\": \"tf-14f79a5fb760952c\", \"scenario\": \"complete_request\", \"native_validate\": \"PASS\"}\n"}
+,{"stream_name":"stdout","time":64.057696062,"data":"{\"seed_id\": \"tf-14f79a5fb760952c\", \"scenario\": \"complete_request\", \"native_validate\": \"PASS\"}\n"}
+,{"stream_name":"stdout","time":65.416174748,"data":"{\"seed_id\": \"cfn-02e5a37c95d2456a\", \"scenario\": \"complete_request\", \"native_validate\": \"PASS\"}\n"}
+,{"stream_name":"stdout","time":65.618804441,"data":"{\"seed_id\": \"cfn-02e5a37c95d2456a\", \"scenario\": \"complete_request\", \"native_validate\": \"PASS\"}\n"}
+,{"stream_name":"stdout","time":81.214071565,"data":"{\"seed_id\": \"bridge-private_subnet-terraform\", \"scenario\": \"complete_request\", \"native_validate\": \"PASS\"}\n"}
+,{"stream_name":"stdout","time":81.221339077,"data":"{\"seed_id\": \"bridge-private_subnet-terraform\", \"scenario\": \"code_edit\", \"native_validate\": \"WITHHELD\", \"reason\": \"No unambiguous scalar property for the code-edit pilot\"}\n"}
+,{"stream_name":"stdout","time":81.418091654,"data":"{\"seed_id\": \"bridge-private_subnet-terraform\", \"scenario\": \"complete_request\", \"native_validate\": \"PASS\"}\n"}
+,{"stream_name":"stdout","time":81.418122843,"data":"{\"seed_id\": \"bridge-private_subnet-terraform\", \"scenario\": \"code_edit\", \"native_validate\": \"WITHHELD\", \"reason\": \"No unambiguous scalar property for the code-edit pilot\"}\n"}
+,{"stream_name":"stdout","time":82.706652641,"data":"{\"seed_id\": \"bridge-private_subnet-cloudformation\", \"scenario\": \"complete_request\", \"native_validate\": \"PASS\"}\n"}
+,{"stream_name":"stdout","time":82.707504114,"data":"{\"seed_id\": \"bridge-private_subnet-cloudformation\", \"scenario\": \"code_edit\", \"native_validate\": \"WITHHELD\", \"reason\": \"No unambiguous scalar property for the code-edit pilot\"}\n"}
+,{"stream_name":"stdout","time":82.909514325,"data":"{\"seed_id\": \"bridge-private_subnet-cloudformation\", \"scenario\": \"complete_request\", \"native_validate\": \"PASS\"}\n"}
+,{"stream_name":"stdout","time":82.909584755,"data":"{\"seed_id\": \"bridge-private_subnet-cloudformation\", \"scenario\": \"code_edit\", \"native_validate\": \"WITHHELD\", \"reason\": \"No unambiguous scalar property for the code-edit pilot\"}\n"}
+,{"stream_name":"stdout","time":99.798983586,"data":"{\"seed_id\": \"tf-7680ffffa46ba9a5\", \"scenario\": \"complete_request\", \"native_validate\": \"PASS\"}\n"}
+,{"stream_name":"stdout","time":100.001698529,"data":"{\"seed_id\": \"tf-7680ffffa46ba9a5\", \"scenario\": \"complete_request\", \"native_validate\": \"PASS\"}\n"}
+,{"stream_name":"stdout","time":101.277374365,"data":"{\"seed_id\": \"cfn-6e5f06cae838b990\", \"scenario\": \"complete_request\", \"native_validate\": \"PASS\"}\n"}
+,{"stream_name":"stdout","time":101.480390821,"data":"{\"seed_id\": \"cfn-6e5f06cae838b990\", \"scenario\": \"complete_request\", \"native_validate\": \"PASS\"}\n"}
+,{"stream_name":"stdout","time":118.385885949,"data":"{\"seed_id\": \"bridge-isolated_instance-terraform\", \"scenario\": \"complete_request\", \"native_validate\": \"PASS\"}\n"}
+,{"stream_name":"stdout","time":118.590635135,"data":"{\"seed_id\": \"bridge-isolated_instance-terraform\", \"scenario\": \"complete_request\", \"native_validate\": \"PASS\"}\n"}
+,{"stream_name":"stdout","time":134.075676227,"data":"{\"seed_id\": \"bridge-isolated_instance-terraform\", \"scenario\": \"code_edit\", \"native_validate\": \"PASS\"}\n"}
+,{"stream_name":"stdout","time":134.278184939,"data":"{\"seed_id\": \"bridge-isolated_instance-terraform\", \"scenario\": \"code_edit\", \"native_validate\": \"PASS\"}\n"}
+,{"stream_name":"stdout","time":135.596384924,"data":"{\"seed_id\": \"bridge-isolated_instance-cloudformation\", \"scenario\": \"complete_request\", \"native_validate\": \"PASS\"}\n"}
+,{"stream_name":"stdout","time":135.7991056,"data":"{\"seed_id\": \"bridge-isolated_instance-cloudformation\", \"scenario\": \"complete_request\", \"native_validate\": \"PASS\"}\n"}
+,{"stream_name":"stdout","time":137.175082863,"data":"{\"seed_id\": \"bridge-isolated_instance-cloudformation\", \"scenario\": \"code_edit\", \"native_validate\": \"PASS\"}\n"}
+,{"stream_name":"stdout","time":137.377671544,"data":"{\"seed_id\": \"bridge-isolated_instance-cloudformation\", \"scenario\": \"code_edit\", \"native_validate\": \"PASS\"}\n"}
+,{"stream_name":"stdout","time":153.434238143,"data":"{\"seed_id\": \"tf-e08ac39e94fe8791\", \"scenario\": \"complete_request\", \"native_validate\": \"PASS\"}\n"}
+,{"stream_name":"stdout","time":153.639876049,"data":"{\"seed_id\": \"tf-e08ac39e94fe8791\", \"scenario\": \"complete_request\", \"native_validate\": \"PASS\"}\n"}
+,{"stream_name":"stdout","time":155.010903682,"data":"{\"seed_id\": \"cfn-eaf7285396989772\", \"scenario\": \"complete_request\", \"native_validate\": \"PASS\"}\n"}
+,{"stream_name":"stdout","time":155.213664461,"data":"{\"seed_id\": \"cfn-eaf7285396989772\", \"scenario\": \"complete_request\", \"native_validate\": \"PASS\"}\n"}
+,{"stream_name":"stdout","time":170.244625563,"data":"{\"seed_id\": \"bridge-private_versioned_bucket-terraform\", \"scenario\": \"complete_request\", \"native_validate\": \"PASS\"}\n"}
+,{"stream_name":"stdout","time":170.447306289,"data":"{\"seed_id\": \"bridge-private_versioned_bucket-terraform\", \"scenario\": \"complete_request\", \"native_validate\": \"PASS\"}\n"}
+,{"stream_name":"stdout","time":185.8678261,"data":"{\"seed_id\": \"bridge-private_versioned_bucket-terraform\", \"scenario\": \"code_edit\", \"native_validate\": \"PASS\"}\n"}
+,{"stream_name":"stdout","time":186.073114666,"data":"{\"seed_id\": \"bridge-private_versioned_bucket-terraform\", \"scenario\": \"code_edit\", \"native_validate\": \"PASS\"}\n"}
+,{"stream_name":"stdout","time":187.278940889,"data":"{\"seed_id\": \"bridge-private_versioned_bucket-cloudformation\", \"scenario\": \"complete_request\", \"native_validate\": \"PASS\"}\n"}
+,{"stream_name":"stdout","time":187.481614063,"data":"{\"seed_id\": \"bridge-private_versioned_bucket-cloudformation\", \"scenario\": \"complete_request\", \"native_validate\": \"PASS\"}\n"}
+,{"stream_name":"stdout","time":188.687075415,"data":"{\"seed_id\": \"bridge-private_versioned_bucket-cloudformation\", \"scenario\": \"code_edit\", \"native_validate\": \"PASS\"}\n"}
+,{"stream_name":"stdout","time":188.889625472,"data":"{\"seed_id\": \"bridge-private_versioned_bucket-cloudformation\", \"scenario\": \"code_edit\", \"native_validate\": \"PASS\"}\n"}
+,{"stream_name":"stdout","time":204.658714781,"data":"{\"seed_id\": \"tf-3932648608500379\", \"scenario\": \"complete_request\", \"native_validate\": \"PASS\"}\n"}
+,{"stream_name":"stdout","time":204.86210967,"data":"{\"seed_id\": \"tf-3932648608500379\", \"scenario\": \"complete_request\", \"native_validate\": \"PASS\"}\n"}
+,{"stream_name":"stdout","time":206.247532163,"data":"{\"seed_id\": \"cfn-36da162ef1887e73\", \"scenario\": \"complete_request\", \"native_validate\": \"PASS\"}\n"}
+,{"stream_name":"stdout","time":206.45051226,"data":"{\"seed_id\": \"cfn-36da162ef1887e73\", \"scenario\": \"complete_request\", \"native_validate\": \"PASS\"}\n"}
+,{"stream_name":"stdout","time":223.419506102,"data":"{\"seed_id\": \"bridge-encrypted_queue_and_logs-terraform\", \"scenario\": \"complete_request\", \"native_validate\": \"PASS\"}\n"}
+,{"stream_name":"stdout","time":223.573519187,"data":"{\"seed_id\": \"bridge-encrypted_queue_and_logs-terraform\", \"scenario\": \"code_edit\", \"native_validate\": \"WITHHELD\", \"reason\": \"No unambiguous scalar property for the code-edit pilot\"}\n"}
+,{"stream_name":"stdout","time":223.623816643,"data":"{\"seed_id\": \"bridge-encrypted_queue_and_logs-terraform\", \"scenario\": \"complete_request\", \"native_validate\": \"PASS\"}\n"}
+,{"stream_name":"stdout","time":223.623850286,"data":"{\"seed_id\": \"bridge-encrypted_queue_and_logs-terraform\", \"scenario\": \"code_edit\", \"native_validate\": \"WITHHELD\", \"reason\": \"No unambiguous scalar property for the code-edit pilot\"}\n"}
+,{"stream_name":"stdout","time":227.719744001,"data":"{\"seed_id\": \"bridge-encrypted_queue_and_logs-cloudformation\", \"scenario\": \"complete_request\", \"native_validate\": \"PASS\"}\n"}
+,{"stream_name":"stdout","time":227.728992849,"data":"{\"seed_id\": \"bridge-encrypted_queue_and_logs-cloudformation\", \"scenario\": \"code_edit\", \"native_validate\": \"WITHHELD\", \"reason\": \"No unambiguous scalar property for the code-edit pilot\"}\n"}
+,{"stream_name":"stdout","time":227.921573395,"data":"{\"seed_id\": \"bridge-encrypted_queue_and_logs-cloudformation\", \"scenario\": \"complete_request\", \"native_validate\": \"PASS\"}\n"}
+,{"stream_name":"stdout","time":227.921612029,"data":"{\"seed_id\": \"bridge-encrypted_queue_and_logs-cloudformation\", \"scenario\": \"code_edit\", \"native_validate\": \"WITHHELD\", \"reason\": \"No unambiguous scalar property for the code-edit pilot\"}\n"}
+,{"stream_name":"stdout","time":243.273068085,"data":"{\"seed_id\": \"tf-c6804d25c8a5b73c\", \"scenario\": \"complete_request\", \"native_validate\": \"PASS\"}\n"}
+,{"stream_name":"stdout","time":243.475886826,"data":"{\"seed_id\": \"tf-c6804d25c8a5b73c\", \"scenario\": \"complete_request\", \"native_validate\": \"PASS\"}\n"}
+,{"stream_name":"stdout","time":244.835003339,"data":"{\"seed_id\": \"cfn-55dd5b546161cdc2\", \"scenario\": \"complete_request\", \"native_validate\": \"PASS\"}\n"}
+,{"stream_name":"stdout","time":245.037730392,"data":"{\"seed_id\": \"cfn-55dd5b546161cdc2\", \"scenario\": \"complete_request\", \"native_validate\": \"PASS\"}\n"}
+,{"stream_name":"stdout","time":260.480300619,"data":"{\"seed_id\": \"bridge-notification_topic-terraform\", \"scenario\": \"complete_request\", \"native_validate\": \"PASS\"}\n"}
+,{"stream_name":"stdout","time":260.487805707,"data":"{\"seed_id\": \"bridge-notification_topic-terraform\", \"scenario\": \"code_edit\", \"native_validate\": \"WITHHELD\", \"reason\": \"No unambiguous scalar property for the code-edit pilot\"}\n"}
+,{"stream_name":"stdout","time":260.686485643,"data":"{\"seed_id\": \"bridge-notification_topic-terraform\", \"scenario\": \"complete_request\", \"native_validate\": \"PASS\"}\n"}
+,{"stream_name":"stdout","time":260.686514226,"data":"{\"seed_id\": \"bridge-notification_topic-terraform\", \"scenario\": \"code_edit\", \"native_validate\": \"WITHHELD\", \"reason\": \"No unambiguous scalar property for the code-edit pilot\"}\n"}
+,{"stream_name":"stdout","time":261.983036797,"data":"{\"seed_id\": \"bridge-notification_topic-cloudformation\", \"scenario\": \"complete_request\", \"native_validate\": \"PASS\"}\n"}
+,{"stream_name":"stdout","time":261.992669285,"data":"{\"seed_id\": \"bridge-notification_topic-cloudformation\", \"scenario\": \"code_edit\", \"native_validate\": \"WITHHELD\", \"reason\": \"No unambiguous scalar property for the code-edit pilot\"}\n"}
+,{"stream_name":"stdout","time":262.186581025,"data":"{\"seed_id\": \"bridge-notification_topic-cloudformation\", \"scenario\": \"complete_request\", \"native_validate\": \"PASS\"}\n"}
+,{"stream_name":"stdout","time":262.186858526,"data":"{\"seed_id\": \"bridge-notification_topic-cloudformation\", \"scenario\": \"code_edit\", \"native_validate\": \"WITHHELD\", \"reason\": \"No unambiguous scalar property for the code-edit pilot\"}\n"}
+,{"stream_name":"stdout","time":278.535068472,"data":"{\"seed_id\": \"tf-8a27d6e7eea24365\", \"scenario\": \"complete_request\", \"native_validate\": \"PASS\"}\n"}
+,{"stream_name":"stdout","time":278.73819155,"data":"{\"seed_id\": \"tf-8a27d6e7eea24365\", \"scenario\": \"complete_request\", \"native_validate\": \"PASS\"}\n"}
+,{"stream_name":"stdout","time":280.062479555,"data":"{\"seed_id\": \"cfn-a2b055e949e22b51\", \"scenario\": \"complete_request\", \"native_validate\": \"PASS\"}\n"}
+,{"stream_name":"stdout","time":280.264936552,"data":"{\"seed_id\": \"cfn-a2b055e949e22b51\", \"scenario\": \"complete_request\", \"native_validate\": \"PASS\"}\n"}
+,{"stream_name":"stdout","time":296.331239194,"data":"{\"seed_id\": \"bridge-private_multi_az_database-terraform\", \"scenario\": \"complete_request\", \"native_validate\": \"PASS\"}\n"}
+,{"stream_name":"stdout","time":296.535952851,"data":"{\"seed_id\": \"bridge-private_multi_az_database-terraform\", \"scenario\": \"complete_request\", \"native_validate\": \"PASS\"}\n"}
+,{"stream_name":"stdout","time":312.894300492,"data":"{\"seed_id\": \"bridge-private_multi_az_database-terraform\", \"scenario\": \"code_edit\", \"native_validate\": \"PASS\"}\n"}
+,{"stream_name":"stdout","time":313.097464222,"data":"{\"seed_id\": \"bridge-private_multi_az_database-terraform\", \"scenario\": \"code_edit\", \"native_validate\": \"PASS\"}\n"}
+,{"stream_name":"stdout","time":314.447412942,"data":"{\"seed_id\": \"bridge-private_multi_az_database-cloudformation\", \"scenario\": \"complete_request\", \"native_validate\": \"PASS\"}\n"}
+,{"stream_name":"stdout","time":314.650668121,"data":"{\"seed_id\": \"bridge-private_multi_az_database-cloudformation\", \"scenario\": \"complete_request\", \"native_validate\": \"PASS\"}\n"}
+,{"stream_name":"stdout","time":316.004420787,"data":"{\"seed_id\": \"bridge-private_multi_az_database-cloudformation\", \"scenario\": \"code_edit\", \"native_validate\": \"PASS\"}\n"}
+,{"stream_name":"stdout","time":316.018054811,"data":"{\"seed_id\": \"tf-11e3a370e0615788\", \"scenario\": \"complete_request\", \"native_validate\": \"WITHHELD\", \"reason\": \"Terraform fragment references resources not included in the target\"}\n"}
+,{"stream_name":"stdout","time":316.207512866,"data":"{\"seed_id\": \"bridge-private_multi_az_database-cloudformation\", \"scenario\": \"code_edit\", \"native_validate\": \"PASS\"}\n"}
+,{"stream_name":"stdout","time":316.20757046,"data":"{\"seed_id\": \"tf-11e3a370e0615788\", \"scenario\": \"complete_request\", \"native_validate\": \"WITHHELD\", \"reason\": \"Terraform fragment references resources not included in the target\"}\n"}
+,{"stream_name":"stdout","time":317.523415514,"data":"{\"seed_id\": \"cfn-43ef7c0d57d03cc1\", \"scenario\": \"complete_request\", \"native_validate\": \"PASS\"}\n"}
+,{"stream_name":"stdout","time":317.726263257,"data":"{\"seed_id\": \"cfn-43ef7c0d57d03cc1\", \"scenario\": \"complete_request\", \"native_validate\": \"PASS\"}\n"}
+,{"stream_name":"stdout","time":333.088683561,"data":"{\"seed_id\": \"bridge-recoverable_on_demand_table-terraform\", \"scenario\": \"complete_request\", \"native_validate\": \"PASS\"}\n"}
+,{"stream_name":"stdout","time":333.096425573,"data":"{\"seed_id\": \"bridge-recoverable_on_demand_table-terraform\", \"scenario\": \"code_edit\", \"native_validate\": \"WITHHELD\", \"reason\": \"No unambiguous scalar property for the code-edit pilot\"}\n"}
+,{"stream_name":"stdout","time":333.292781897,"data":"{\"seed_id\": \"bridge-recoverable_on_demand_table-terraform\", \"scenario\": \"complete_request\", \"native_validate\": \"PASS\"}\n"}
+,{"stream_name":"stdout","time":333.292822329,"data":"{\"seed_id\": \"bridge-recoverable_on_demand_table-terraform\", \"scenario\": \"code_edit\", \"native_validate\": \"WITHHELD\", \"reason\": \"No unambiguous scalar property for the code-edit pilot\"}\n"}
+,{"stream_name":"stdout","time":334.51902445,"data":"{\"seed_id\": \"bridge-recoverable_on_demand_table-cloudformation\", \"scenario\": \"complete_request\", \"native_validate\": \"PASS\"}\n"}
+,{"stream_name":"stdout","time":334.526908122,"data":"{\"seed_id\": \"bridge-recoverable_on_demand_table-cloudformation\", \"scenario\": \"code_edit\", \"native_validate\": \"WITHHELD\", \"reason\": \"No unambiguous scalar property for the code-edit pilot\"}\n"}
+,{"stream_name":"stdout","time":334.527342423,"data":"{\"total_cases\": 48, \"native_pass\": 36, \"authored_complete_projects\": 16, \"authored_complete_pass\": 16, \"api_calls\": 0, \"labels_generated\": 0, \"benchmark_started\": false, \"training_started\": false, \"deploy\": \"NOT_RUN\"}\n"}
+,{"stream_name":"stdout","time":334.722003729,"data":"{\"seed_id\": \"bridge-recoverable_on_demand_table-cloudformation\", \"scenario\": \"complete_request\", \"native_validate\": \"PASS\"}\n"}
+,{"stream_name":"stdout","time":334.72204515,"data":"{\"seed_id\": \"bridge-recoverable_on_demand_table-cloudformation\", \"scenario\": \"code_edit\", \"native_validate\": \"WITHHELD\", \"reason\": \"No unambiguous scalar property for the code-edit pilot\"}\n"}
+,{"stream_name":"stdout","time":334.722067793,"data":"{\"total_cases\": 48, \"native_pass\": 36, \"authored_complete_projects\": 16, \"authored_complete_pass\": 16, \"api_calls\": 0, \"labels_generated\": 0, \"benchmark_started\": false, \"training_started\": false, \"deploy\": \"NOT_RUN\"}\n"}
+,{"stream_name":"stderr","time":338.046675835,"data":"/usr/local/lib/python3.13/dist-packages/mistune.py:435: SyntaxWarning: invalid escape sequence '\\|'\n"}
+,{"stream_name":"stderr","time":338.046722074,"data":"  cells[i][c] = re.sub('\\\\\\\\\\|', '|', cell)\n"}
+,{"stream_name":"stderr","time":338.217027597,"data":"/usr/local/lib/python3.13/dist-packages/nbconvert/filters/filter_links.py:36: SyntaxWarning: invalid escape sequence '\\_'\n"}
+,{"stream_name":"stderr","time":338.21708185,"data":"  text = re.sub(r'_', '\\_', text) # Escape underscores in display text\n"}
+,{"stream_name":"stderr","time":339.12449476,"data":"[NbConvertApp] Converting notebook __notebook__.ipynb to notebook\n"}
+,{"stream_name":"stderr","time":339.216903547,"data":"[NbConvertApp] Writing 12850 bytes to __notebook__.ipynb\n"}
+,{"stream_name":"stderr","time":342.497438891,"data":"[NbConvertApp] Converting notebook __notebook__.ipynb to html\n"}
+,{"stream_name":"stderr","time":343.117811683,"data":"[NbConvertApp] Writing 296340 bytes to __results__.html\n"}
+]

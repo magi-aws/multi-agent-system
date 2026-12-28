@@ -1,0 +1,10 @@
+{
+  "id": "phanmnhtn/magi-aws-blueprint-comparison-tools-20261220",
+  "title": "MAGI AWS blueprint comparison tools 20261220",
+  "licenses": [
+    {
+      "name": "other"
+    }
+  ],
+  "description": "Private model-preview runner, pinned contract and public model revisions. No weights, secrets or training jobs. Dataset labels are kept in the separate readable preview dataset."
+}

@@ -1,0 +1,74 @@
+name: Agent CI and delivery
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+      - name: Engine and fixture evaluation
+        run: |
+          python -m venv "$RUNNER_TEMP/test"
+          export IAC_TEST_PYTHON="$RUNNER_TEMP/test/bin/python"
+          bash ci/install.sh
+          make ci
+
+  publish:
+    needs: test
+    if: github.repository == 'magi-aws/multi-agent-system' && github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && vars.PUBLISH_ENABLED == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    permissions:
+      contents: read
+      id-token: write
+    outputs:
+      tag: ${{ steps.push.outputs.tag }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
+        with:
+          role-to-assume: ${{ vars.PUBLISH_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+          allowed-account-ids: ${{ vars.AWS_ACCOUNT_ID }}
+          role-session-name: agent-${{ github.run_id }}
+      - id: push
+        env:
+          AWS_ACCOUNT_ID: ${{ vars.AWS_ACCOUNT_ID }}
+        run: bash ci/publish.sh
+
+  request-staging:
+    needs: publish
+    if: vars.DISPATCH_CLIENT_ID != ''
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - id: dispatch
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
+        with:
+          client-id: ${{ vars.DISPATCH_CLIENT_ID }}
+          private-key: ${{ secrets.DISPATCH_PRIVATE_KEY }}
+          owner: magi-aws
+          repositories: infra
+          permission-actions: write
+      - name: Queue a release of this component only
+        env:
+          GH_TOKEN: ${{ steps.dispatch.outputs.token }}
+          TAG: ${{ needs.publish.outputs.tag }}
+        run: gh workflow run staging.yml --repo magi-aws/infra --ref main -f agent_tag="$TAG"

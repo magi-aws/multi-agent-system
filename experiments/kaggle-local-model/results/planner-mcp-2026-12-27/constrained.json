@@ -1,0 +1,74 @@
+{
+  "constrained": true,
+  "model": "Qwen/Qwen2.5-3B-Instruct",
+  "revision": "aa8e72537993ba99e69dfaafa59ed015b17504d1",
+  "gpu": null,
+  "cases": [
+    {
+      "variant": "baseline",
+      "case": "s3",
+      "selected": true,
+      "mcp": "ok",
+      "outputs": [
+        "{\"lookup\":\"search_aws_documentation\"}",
+        "{\"action\":\"final\",\"design\":{\"topology\":\"private_s3\",\"ec2_subnet_index\":null}}"
+      ],
+      "status": "valid_design"
+    },
+    {
+      "variant": "baseline",
+      "case": "vpc",
+      "selected": true,
+      "mcp": "ok",
+      "outputs": [
+        "{\"lookup\":\"search_aws_documentation\"}",
+        "{\"action\":\"final\",\"design\":{\"topology\":\"isolated_network\",\"ec2_subnet_index\":null}}"
+      ],
+      "status": "valid_design"
+    },
+    {
+      "variant": "baseline",
+      "case": "ec2-s3",
+      "selected": true,
+      "mcp": "ok",
+      "outputs": [
+        "{\"lookup\":\"search_aws_documentation\"}",
+        "{\"action\":\"final\",\"design\":{\"topology\":\"isolated_ec2_s3\",\"ec2_subnet_index\":0}}"
+      ],
+      "status": "valid_design"
+    },
+    {
+      "variant": "explicit",
+      "case": "s3",
+      "selected": true,
+      "mcp": "ok",
+      "outputs": [
+        "{\"lookup\":\"search_aws_documentation\"}",
+        "{\"action\":\"final\",\"design\":{\"topology\":\"private_s3\",\"ec2_subnet_index\":null}}"
+      ],
+      "status": "valid_design"
+    },
+    {
+      "variant": "explicit",
+      "case": "vpc",
+      "selected": true,
+      "mcp": "ok",
+      "outputs": [
+        "{\"lookup\":\"search_aws_documentation\"}",
+        "{\"action\":\"final\",\"design\":{\"topology\":\"isolated_network\",\"ec2_subnet_index\":null}}"
+      ],
+      "status": "valid_design"
+    },
+    {
+      "variant": "explicit",
+      "case": "ec2-s3",
+      "selected": true,
+      "mcp": "ok",
+      "outputs": [
+        "{\"lookup\":\"search_aws_documentation\"}",
+        "{\"action\":\"final\",\"design\":{\"topology\":\"isolated_ec2_s3\",\"ec2_subnet_index\":0}}"
+      ],
+      "status": "valid_design"
+    }
+  ]
+}

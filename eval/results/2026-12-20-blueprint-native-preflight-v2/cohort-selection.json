@@ -1,0 +1,38 @@
+{
+  "real_source_count": 16,
+  "authored_source_count": 16,
+  "source_rejections": [
+    {
+      "seed_id": "tf-26905518cfbcd228",
+      "reason": "Aliased provider seed needs full project context"
+    },
+    {
+      "seed_id": "cfn-d1cf176017994d25",
+      "reason": "Unsupported CloudFormation intrinsic: Rain::Embed"
+    },
+    {
+      "seed_id": "cfn-2cbadfb0cb10147a",
+      "reason": "Template needs unbundled transform/context"
+    },
+    {
+      "seed_id": "cfn-f1da5b5e650a2e0e",
+      "reason": "Template needs unbundled transform/context"
+    }
+  ],
+  "eligible_not_selected": [
+    "tf-1d7c0d1e61ac067a",
+    "cfn-c8b4dabad081ce6f",
+    "tf-0dc36684e4f15a02",
+    "cfn-aab94f15c240f76b",
+    "tf-1acb9e8fae1215ae",
+    "cfn-a77a25c7a9cab6a1",
+    "tf-6c9e22896d3d42b2",
+    "cfn-70d1858fa5957345",
+    "tf-d6325225ecd54143",
+    "cfn-144bc35ba81feb56",
+    "tf-9536f785430de5cd",
+    "tf-4a13499524da3985"
+  ],
+  "selection": "First eight eligible sources per format, interleaved with eight authored cross-format pairs; paired families must remain in one final split",
+  "not_independent_labels": true
+}

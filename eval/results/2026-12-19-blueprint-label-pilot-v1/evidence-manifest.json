@@ -1,0 +1,51 @@
+{
+  "schema": "magi.blueprint-pilot-evidence.v1",
+  "kaggle_notebook": "phanmnhtn/magi-aws-blueprint-dataset-20261219",
+  "run_method": "Web Save & Run All with Secrets; API pushes failed before model calls",
+  "records": 16,
+  "structurally_valid": 1,
+  "structural_errors": {
+    "PASS": 1,
+    "Evidence points outside the blueprint": 14,
+    "Conversation must end in a user message": 1
+  },
+  "label_usage": {
+    "prompt_tokens": 44932,
+    "completion_tokens": 17864,
+    "total_tokens": 62796
+  },
+  "training_ready": false,
+  "training_started": false,
+  "known_pipeline_issue": "The first pilot constructed jobs before filtering source seeds; one unsupported source still reached teacher calls. Fixed in source after preserving this evidence.",
+  "artifacts": {
+    "blueprint-labels-pilot/examples.jsonl": "9730d8c742b0cb8b37c4824832a898f346fa06e13bdc9c6b2816e0c63ea8c5b7",
+    "blueprint-labels-pilot/label-manifest.json": "f8f9d01cbf48a24b9dcf98489b68a9c993f4862fbb84f883c8a18158b8a4b9a2",
+    "blueprint-labels-pilot/quarantine.jsonl": "f571072b138bb9ba0809a5a31a727a9c46a87ed0ca83719c09969f224333edf1",
+    "blueprint-labels-pilot/raw-calls/01f3c7d71c2f25c14e424a32de4396e093794a110eac69221df7303845d1eb48.json": "4c7dd96d415b78bcbb23f819d9fe25df57d28b5bb7c7d65f7de4deac15de7119",
+    "blueprint-labels-pilot/raw-calls/0a35f4cee3483c39022df10a5dd388db2b9ff0bc85141be825fc8532f5976369.json": "e7fd9f56a8e808db9a5a0455eecc61bd856e80e8793f425eafac28ee48ccb025",
+    "blueprint-labels-pilot/raw-calls/2e75df45ff12abef81849bf759b28c2d2e557d97880bd55406e8972af421a5f4.json": "5ffaca34892ead3909c11c476f9470d09558b1ddaecc3d929947849ff4e84fd6",
+    "blueprint-labels-pilot/raw-calls/33a446cb5c6ebd657c05fbeaf667cce33bfc13d0c9dfcd5662c01b4d2693f367.json": "decf4db54d0e70000430e19d19321b5732ed4069f5e041f37b33ce758d189359",
+    "blueprint-labels-pilot/raw-calls/36d90a913f21f6b5923b45f502b899c27d572ee1159bd3c4ac80b6bd21bad163.json": "60c26b61e496b28cf679c93557a32c36ac60b8f5be52cc2687bce2154837ae9a",
+    "blueprint-labels-pilot/raw-calls/4274d7427cee2e017b30345bc392004b2b149ec0dcac42620e3ad85b88d84e28.json": "7cdc8402dba5480e46515e3780b4780cad9af4bb327130b03d279b6da2dc993e",
+    "blueprint-labels-pilot/raw-calls/5c1b51494dc00d1c682a12b595fefec39634432acaf7aade2dacd9613ff1e4bf.json": "39c592626a68169d6dd391c764b95e1e5659345fdfc0db8a627b7d444c963023",
+    "blueprint-labels-pilot/raw-calls/70a5a8d1e6df1e3d9231f00ec751c88e70569d32372e201691205a27ed2680b4.json": "aaa6f1e831ec8a17bd6e878d2974d1ed0b862331b738e9af5b037a82fec3870b",
+    "blueprint-labels-pilot/raw-calls/82438cb2a4cbbf6d456e6dad2aed0553a6a9a162bc8ebfb83c387b585951643f.json": "a52d40a3ddea7b354f808b5fc54d4817413ac45c51095da2785dfa983aa58079",
+    "blueprint-labels-pilot/raw-calls/88e0c5ce36e36cfc6dc18789e138189783f90b7f6066607dccf12293040597db.json": "702869bbe77c7fa866b41fbb38c59ebe285e46cf1c8c09dcb0d70c43530e9d94",
+    "blueprint-labels-pilot/raw-calls/896385ae1f8b1452f39b668fdf79ec1b5a516c9ea3bfaf8abe9282a85fe26a39.json": "3861b144ec913889b84191232cb69356834e2df6bb3ad7791c16ba85432bca62",
+    "blueprint-labels-pilot/raw-calls/a0f8e5cc27c0390c26c576c3882b45132f3fcd0a038cc01dfbe5d92dc4f49153.json": "335a528883ae3de3c3d69e79985e8b12d0d3cdb5a3968d051a7c2a4f8a599525",
+    "blueprint-labels-pilot/raw-calls/c6e997e4e4d997ab417dbbccdfcb3f3eff1ae8d6cdf3da3d02702b5ebe9c93ff.json": "d17c34e6c30ce0584754ac0c0c613cf77362302ad28bd7ddce029b541f0e1d18",
+    "blueprint-labels-pilot/raw-calls/c92fe294319831a211e6ae60dcd4faeb4fc9a609cc4a99af3495673f5369b2e2.json": "85024b146e094993365c831fc73b391c50b7a52f15abd6c98e48587c43430df9",
+    "blueprint-labels-pilot/raw-calls/e169b0493894f757ecd3117b4a0b3c9616ae79f4ae488f845933077e7eac5455.json": "69d0a1c1da128039dbb07cdd33616e3e63a2edeccc17500d27873011d166e506",
+    "blueprint-labels-pilot/raw-calls/e6553fce7720021148766a66295ab7b3c04bb79992ccf7cbc87fec6229a31511.json": "948696352a1d098106235ab9b75313c8dfaf7d024b86efa79f038d90b6a79d23",
+    "blueprint-labels-pilot/rejected-sources.json": "1acc580a2fffd7c1a3d6f31fb291fdf75a9e6b2c511957037fa0c5618ced6ce9",
+    "blueprint-label-review-pilot/raw-review-calls/364f0fb32cc798d25f467fbdc6faf7d6baeb26ade8e0e499910896a3af4765cc.json": "044b594ce5a5418f8fd95d4a812788fb289668c8acfe77148d4a994150db4669",
+    "blueprint-label-review-pilot/review-manifest.json": "a289e425792cf4476acb98dbf9b3972cc82543c5e1a2489231da929adecbc851",
+    "blueprint-label-review-pilot/reviewed-examples.jsonl": "faa9c3c65d9bd1fb264e179950f4ac2915ce9954ebf358a7c52fbca02f77a53f",
+    "label-code/blueprint_data.py": "3d0a4fabcffcb74aff81d7a38c7417ee7a452b285afc7be22a0f76b7e377cb8e",
+    "label-code/collect.py": "d715821af5790d3646ec8f7b6ce7fce192b78bb457f609c49ce56733286055f7",
+    "label-code/label.py": "951493b1f2924c39a34c8f1b35f121d0f4db62708d73b55dafcf5342e7dafb4e",
+    "label-code/prompts/intake-label-v1.md": "088e6296110953b84f5020afd7385f7fb6cfd88faf5b11a072d28d3b9ba0c5e0",
+    "label-code/prompts/review-label-v1.md": "c20bc1e5f6c85a57a59339359111a0d2f7e7c558b4d7aade7f851a640beaeb45",
+    "label-code/review.py": "61b664e2bebc5f71ed5bdafbe9ca12950b652b4ab8a2e587bc76d733b8b531ef"
+  }
+}

@@ -1,0 +1,49 @@
+{
+  "schema": "magi.blueprint-label-input.v1",
+  "source_hashes": {
+    "blueprint_data.py": "ff66865f0bcbc3866addb19fa477ce1f8eba2e95cc0cd03db1883aec9815b3c5",
+    "collect.py": "47d5f53697600e0b4e100cf8e4d37d03aaf1d69403531514563f0a3a12af6523",
+    "label.py": "8a21fd3b7def68af8cbbc1416f0e8c114fa6c494552376209d5d610cfac1b2b4",
+    "review.py": "e44526b8119fcbc0dd3336d9f1c56441a0a238e56a62ea8ff45bbd741fb3bad3",
+    "supervision.py": "6caf04064138fbd5f66ab38d617becdddf548b905f7087c421898800c4279744",
+    "run_pipeline.py": "9d6e45f078ebc70e4f4536d76b0f37272a5c207482009968c134f50939a8023d",
+    "targets.py": "401e4946d631e73bc812e70d4d4deaab55ae5eefdb6021e4ab1f41c75977813d",
+    "bridge.py": "1063a5917c65fd5fedfa28a7f04aee66c404478ddc518169d78c4a1139f9c89a",
+    "native_validate.py": "31810c8fe2f17d37ba77ab63f1b9efe175cd07af1439233d0abf8f8bb7ca78b1",
+    "audit.py": "67b4bc04de807f0bf735b6dcad3410c045e22aed9a929f63f06d0c1242fae791",
+    "prompts/intake-label-v1.md": "088e6296110953b84f5020afd7385f7fb6cfd88faf5b11a072d28d3b9ba0c5e0",
+    "prompts/review-label-v1.md": "c20bc1e5f6c85a57a59339359111a0d2f7e7c558b4d7aade7f851a640beaeb45",
+    "prompts/compose-request-v2.md": "ca02c3c50c3560330c7a57c12fd081bdc3781999376c01c082c50bd883a74352"
+  },
+  "seed_sha256": "3946caf5dd9fb09673efd859eab62ecd07afad8cc96c62e4309112d915410281",
+  "seed_limit": 4,
+  "scenarios": [
+    "complete_request",
+    "missing_detail"
+  ],
+  "languages": [
+    "vi",
+    "en"
+  ],
+  "max_calls": 16,
+  "model": "deepseek-flash",
+  "review_model": "deepseek-v4-pro",
+  "secret_label": "DEEPSEEK_API_KEY",
+  "no_credential_uploaded": true,
+  "runtime_packages": {
+    "python-hcl2": "8.2.0",
+    "PyYAML": "6.0.4",
+    "jsonschema": "4.26.0",
+    "cfn-lint": "1.64.0"
+  },
+  "run_corpus_pipeline": true,
+  "pipeline_limits": {
+    "pilot_seeds": 4,
+    "full_seeds": 32,
+    "min_structural_fraction": 0.9,
+    "min_review_fraction": 0.7,
+    "max_logical_label_calls": 504,
+    "max_logical_review_calls": 504,
+    "max_http_attempts_per_logical_call": 3
+  }
+}

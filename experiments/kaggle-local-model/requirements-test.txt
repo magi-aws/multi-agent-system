@@ -1,0 +1,6 @@
+# CPU tests of experiment packaging, the vendored parser and real OTLP transport.
+# Install the engine's requirements.txt first; no torch/Transformers/GPU is needed.
+interegular==0.3.3
+jsonschema==4.26.0
+opentelemetry-sdk==1.45.3
+opentelemetry-exporter-otlp-proto-http==1.45.3

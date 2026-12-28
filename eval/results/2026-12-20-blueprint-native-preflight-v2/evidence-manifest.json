@@ -1,0 +1,52 @@
+{
+  "schema": "magi.native-preflight-evidence.v1",
+  "recorded_at": "2026-12-20T03:11:28.667848+00:00",
+  "kernel": "phanmnhtn/magi-aws-blueprint-native-checks-20261220/2",
+  "terminal_status": "COMPLETE",
+  "summary": {
+    "total_cases": 48,
+    "native_pass": 36,
+    "authored_complete_projects": 16,
+    "authored_complete_pass": 16,
+    "api_calls": 0,
+    "labels_generated": 0,
+    "benchmark_started": false,
+    "training_started": false,
+    "deploy": "NOT_RUN"
+  },
+  "statuses": {
+    "WITHHELD": 12,
+    "PASS": 36
+  },
+  "checks_are_static_not_deployment": true,
+  "training_ready": false,
+  "files": {
+    "LICENSE.txt": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+    "NOTICE.txt": "fc02429c68b411895723b21ed0823e327956517cd3c2cdb46cf69568181aeb84",
+    "TOOLS-LICENSE.txt": "76fe09a6dbee451f1cf2840851196760c7cbab21a182e930c2b2a5ec777dbfb6",
+    "benchmark-exclusions.json": "32d6deb1c700b4c1302f18863b7036272d401268af512b81ccd62443a8d09981",
+    "cohort-seeds.jsonl": "da26b165a72fc3ee71d150577100eb06b5e3f8c338e4957d37d1878e2641eaa5",
+    "cohort-selection.json": "21c0a8ab6a9b98df8203992a1ac69054b7d2e571ddecbaeff067dd839cdea632",
+    "collection-manifest.json": "00fcee9954692736e3857fcfba705738a97f4114f40d637b46c164741b3e6312",
+    "label-input-manifest.json": "7591fb34465fbb8b55cc82ae8e80abe0daf8f34f1c54488bcf47c44b4b67b43d",
+    "magi-aws-blueprint-native-checks-20261220.log": "ebdd583759e31d63df556366b265283385948ee523d65752fc4ed1e3e8992b75",
+    "native-preflight-cases.jsonl": "cd524a9ac0f924f3ae4b462178d09f1b0f8ae32de3a85c2147bb3c40e23ed518",
+    "native-preflight.json": "94c9b32fafed291dea40a53fa051908af32fdb044d899cf387e669d26daa4c72",
+    "native-preflight.zip": "5d7add1570e49b99859cf821f5547347d897435f98adaa294dfa5b6a937f31d6",
+    "seeds.jsonl": "3946caf5dd9fb09673efd859eab62ecd07afad8cc96c62e4309112d915410281",
+    "source-snapshot/audit.py": "67b4bc04de807f0bf735b6dcad3410c045e22aed9a929f63f06d0c1242fae791",
+    "source-snapshot/blueprint_data.py": "ff66865f0bcbc3866addb19fa477ce1f8eba2e95cc0cd03db1883aec9815b3c5",
+    "source-snapshot/bridge.py": "1063a5917c65fd5fedfa28a7f04aee66c404478ddc518169d78c4a1139f9c89a",
+    "source-snapshot/collect.py": "47d5f53697600e0b4e100cf8e4d37d03aaf1d69403531514563f0a3a12af6523",
+    "source-snapshot/label.py": "8a21fd3b7def68af8cbbc1416f0e8c114fa6c494552376209d5d610cfac1b2b4",
+    "source-snapshot/native_validate.py": "31810c8fe2f17d37ba77ab63f1b9efe175cd07af1439233d0abf8f8bb7ca78b1",
+    "source-snapshot/prompts/compose-request-v2.md": "ca02c3c50c3560330c7a57c12fd081bdc3781999376c01c082c50bd883a74352",
+    "source-snapshot/prompts/intake-label-v1.md": "088e6296110953b84f5020afd7385f7fb6cfd88faf5b11a072d28d3b9ba0c5e0",
+    "source-snapshot/prompts/review-label-v1.md": "c20bc1e5f6c85a57a59339359111a0d2f7e7c558b4d7aade7f851a640beaeb45",
+    "source-snapshot/review.py": "e44526b8119fcbc0dd3336d9f1c56441a0a238e56a62ea8ff45bbd741fb3bad3",
+    "source-snapshot/run_pipeline.py": "9d6e45f078ebc70e4f4536d76b0f37272a5c207482009968c134f50939a8023d",
+    "source-snapshot/supervision.py": "6caf04064138fbd5f66ab38d617becdddf548b905f7087c421898800c4279744",
+    "source-snapshot/targets.py": "401e4946d631e73bc812e70d4d4deaab55ae5eefdb6021e4ab1f41c75977813d",
+    "tool-provenance.json": "b181a6d0fbe2bfffbac5a83bf1fa6782a70a72872fc56e26e727f9f26a695967"
+  }
+}

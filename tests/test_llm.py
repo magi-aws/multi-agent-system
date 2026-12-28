@@ -47,6 +47,15 @@ class AdapterTests(unittest.TestCase):
         self.assertEqual({"responseMimeType": "application/json", "maxOutputTokens": 8192},
                          payload["generationConfig"])
 
+    def test_gemini_cache_usage_is_recorded_for_langsmith(self):
+        body = gemini_response()
+        body["usageMetadata"] = {"promptTokenCount": 20, "candidatesTokenCount": 4,
+                                 "cachedContentTokenCount": 12}
+        with patch("urllib.request.urlopen", return_value=response(body)), \
+                patch("iac_agent.llm.gemini.record_model_usage") as record:
+            Gemini("test-secret", "gemini-test").generate("JSON", {})
+        record.assert_called_once_with(input_tokens=20, output_tokens=4, cache_read_tokens=12)
+
     def test_gemini_rejects_unfinished_or_malformed_answers(self):
         bodies = [
             gemini_response(finish="MAX_TOKENS"), gemini_response(finish="SAFETY"),
@@ -109,6 +118,18 @@ class AdapterTests(unittest.TestCase):
                     DeepSeek("secret", "test-model").generate("JSON", {})
                 self.assertEqual("MODEL_OUTPUT_INVALID", error.exception.code)
 
+    def test_deepseek_cache_usage_is_recorded_for_langsmith(self):
+        body = {
+            "choices": [{"finish_reason": "stop", "message": {"content": "{}"}}],
+            "usage": {"prompt_tokens": 100, "completion_tokens": 12,
+                      "prompt_cache_hit_tokens": 64, "prompt_cache_miss_tokens": 36},
+        }
+        with patch("urllib.request.urlopen", return_value=response(body)), \
+                patch("iac_agent.llm.openai_compatible.record_model_usage") as record:
+            DeepSeek("test-secret", "test-model").generate("JSON", {})
+        record.assert_called_once_with(input_tokens=100, output_tokens=12,
+                                       cache_read_tokens=64, cache_miss_tokens=36)
+
 
 class ConfigurationTests(unittest.TestCase):
     def test_fixture_has_no_model_and_does_not_create_clients(self):
@@ -144,8 +165,13 @@ class ConfigurationTests(unittest.TestCase):
                 model, _ = configured_providers()
             self.assertEqual(8192, model.max_tokens)
             if isinstance(model, Bedrock):
-                client.converse.return_value = {"stopReason": "end_turn", "output": {"message": {"content": [{"text": "{}"}]}}}
-                model.generate("JSON", {})
+                client.converse.return_value = {"stopReason": "end_turn", "usage": {
+                    "inputTokens": 20, "outputTokens": 4, "cacheReadInputTokens": 12,
+                    "cacheWriteInputTokens": 2}, "output": {"message": {"content": [{"text": "{}"}]}}}
+                with patch("iac_agent.llm.bedrock.record_model_usage") as record:
+                    model.generate("JSON", {})
+                record.assert_called_once_with(input_tokens=20, output_tokens=4,
+                                               cache_read_tokens=12, cache_write_tokens=2)
                 self.assertEqual({"maxTokens": 8192}, client.converse.call_args.kwargs["inferenceConfig"])
             else:
                 body = {"choices": [{"finish_reason": "stop", "message": {"content": "{}"}}]}
@@ -178,6 +204,18 @@ class ConfigurationTests(unittest.TestCase):
         self.assertIsInstance(model, Gemini)
         self.assertEqual("guard", guardrail.identifier)
         client.assert_called_once_with(None, 45)
+
+    def test_intake_role_can_select_an_independent_smaller_model(self):
+        settings = {"IAC_LLM_PROVIDER": "deepseek", "DEEPSEEK_API_KEY": "generation-secret",
+                    "IAC_MODEL_ID": "generation-model", "IAC_INTAKE_MODEL_ID": "intake-model",
+                    "IAC_INTAKE_DEEPSEEK_API_KEY": "intake-secret"}
+        with patch.dict("os.environ", settings, clear=True):
+            generation, _ = configured_providers()
+            intake, _ = configured_providers(role="intake")
+        self.assertEqual("deepseek:generation-model", generation.name)
+        self.assertEqual("deepseek:intake-model", intake.name)
+        self.assertEqual("Bearer generation-secret", generation.headers["Authorization"])
+        self.assertEqual("Bearer intake-secret", intake.headers["Authorization"])
 
 
 if __name__ == "__main__":

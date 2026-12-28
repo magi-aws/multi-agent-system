@@ -1,0 +1,160 @@
+{
+  "complete": true,
+  "paired_cases": 30,
+  "experiment_id": "magi-aws-harness-ab-local-20261213",
+  "dataset_kind": "internal synthetic regression; development sample, not independent holdout",
+  "timing_note": "sum of case latency, not elapsed notebook time; fixed baseline/lmfe/checklist order",
+  "variants": [
+    {
+      "mode": "full",
+      "total": 30,
+      "passed": 14,
+      "pass_rate": 0.4666666666666667,
+      "delta_percentage_points": 0.0,
+      "model_cases_total": 27,
+      "model_cases_passed": 11,
+      "false_success_ids": [
+        "MAGI-000072",
+        "MAGI-000504",
+        "MAGI-000642",
+        "MAGI-000676"
+      ],
+      "false_success_count": 4,
+      "terminal_model_output_invalid": 7,
+      "validation_errors": 18,
+      "validation_errors_by_message": {
+        "Requirement Agent trả dữ liệu khác schema.": 15,
+        "Question wording must contain only prompt and reason.": 3
+      },
+      "model_calls": 64,
+      "case_wall_seconds_sum": 192.22,
+      "input_tokens": 32655,
+      "output_tokens": 4423,
+      "by_task": {
+        "clarify": {
+          "total": 6,
+          "passed": 3
+        },
+        "generate": {
+          "total": 12,
+          "passed": 6
+        },
+        "inspect": {
+          "total": 3,
+          "passed": 3
+        },
+        "reject": {
+          "total": 9,
+          "passed": 2
+        }
+      },
+      "improved_ids": [],
+      "regressed_ids": []
+    },
+    {
+      "mode": "full_lmfe",
+      "total": 30,
+      "passed": 15,
+      "pass_rate": 0.5,
+      "delta_percentage_points": 3.3333333333333335,
+      "model_cases_total": 27,
+      "model_cases_passed": 12,
+      "false_success_ids": [
+        "MAGI-000072",
+        "MAGI-000504",
+        "MAGI-000642",
+        "MAGI-000676"
+      ],
+      "false_success_count": 4,
+      "terminal_model_output_invalid": 0,
+      "validation_errors": 0,
+      "validation_errors_by_message": {},
+      "model_calls": 56,
+      "case_wall_seconds_sum": 262.136,
+      "input_tokens": 27078,
+      "output_tokens": 3747,
+      "by_task": {
+        "clarify": {
+          "total": 6,
+          "passed": 3
+        },
+        "generate": {
+          "total": 12,
+          "passed": 6
+        },
+        "inspect": {
+          "total": 3,
+          "passed": 3
+        },
+        "reject": {
+          "total": 9,
+          "passed": 3
+        }
+      },
+      "improved_ids": [
+        "MAGI-000521",
+        "MAGI-000930"
+      ],
+      "regressed_ids": [
+        "MAGI-000800"
+      ]
+    },
+    {
+      "mode": "full_lmfe_checklist",
+      "total": 30,
+      "passed": 15,
+      "pass_rate": 0.5,
+      "delta_percentage_points": 3.3333333333333335,
+      "model_cases_total": 27,
+      "model_cases_passed": 12,
+      "false_success_ids": [
+        "MAGI-000072",
+        "MAGI-000333",
+        "MAGI-000504",
+        "MAGI-000676",
+        "MAGI-000677"
+      ],
+      "false_success_count": 5,
+      "terminal_model_output_invalid": 0,
+      "validation_errors": 0,
+      "validation_errors_by_message": {},
+      "model_calls": 49,
+      "case_wall_seconds_sum": 275.927,
+      "input_tokens": 28819,
+      "output_tokens": 3937,
+      "by_task": {
+        "clarify": {
+          "total": 6,
+          "passed": 4
+        },
+        "generate": {
+          "total": 12,
+          "passed": 3
+        },
+        "inspect": {
+          "total": 3,
+          "passed": 3
+        },
+        "reject": {
+          "total": 9,
+          "passed": 5
+        }
+      },
+      "improved_ids": [
+        "MAGI-000126",
+        "MAGI-000278",
+        "MAGI-000320",
+        "MAGI-000930",
+        "MAGI-000951",
+        "MAGI-000976"
+      ],
+      "regressed_ids": [
+        "MAGI-000083",
+        "MAGI-000137",
+        "MAGI-000333",
+        "MAGI-000800",
+        "MAGI-000823"
+      ]
+    }
+  ]
+}

@@ -36,6 +36,33 @@ def local_run(request=REQUEST, answers=None, workflow=None):
 
 
 class WorkflowTests(unittest.TestCase):
+    def test_shared_negation_covers_both_inbound_and_nat(self):
+        for wording in ("không inbound hoặc NAT", "no ingress or NAT"):
+            with self.subTest(wording=wording):
+                result = local_run(f"EC2 ở Singapore, không public IP, {wording}.")
+                self.assertEqual("SUCCEEDED", result["status"])
+                resources = load_hcl(result["files"]["main.tf"])["resource"]
+                self.assertNotIn("aws_nat_gateway", resources)
+                self.assertEqual([], resources["aws_security_group"]["app"]["ingress"])
+        self.assertEqual("WAITING_FOR_INPUT", local_run("EC2 ở Singapore, không inbound.")["status"])
+        self.assertEqual("connected", fixture_intake(
+            "EC2 no inbound or NAT but needs outbound", [])["facts"]["access"])
+
+    def test_catalog_fast_mode_skips_planner_and_writer_calls(self):
+        model = Mock(name="fake-adapter")
+        model.name = "fake"
+        model.generate.return_value = fixture_intake(REQUEST, [])
+        workflow = Workflow(model=model, llm_call_mode="catalog_fast")
+
+        result = local_run(workflow=workflow)
+
+        self.assertEqual("SUCCEEDED", result["status"])
+        self.assertEqual("catalog_fast", result["report"]["llm_call_mode"])
+        self.assertEqual(1, model.generate.call_count)  # intake only
+        resources = load_hcl(result["files"]["main.tf"])["resource"]
+        self.assertIn("aws_instance", resources)
+        self.assertIn("aws_s3_bucket", resources)
+
     def test_excluded_services_are_not_added_to_a_two_subnet_network(self):
         for exclusion in ('không EC2, không S3', 'khong EC2, khong S3', 'no EC2, no S3'):
             with self.subTest(exclusion=exclusion):
@@ -101,6 +128,34 @@ class WorkflowTests(unittest.TestCase):
         self.assertEqual(["ec2_access"], [q["id"] for q in local_run(request, one)["questions"]])
         both = one + [{"question_id": "ec2_access", "value": "Máy cô lập, không inbound, không NAT."}]
         self.assertEqual("SUCCEEDED", local_run(request, both)["status"])
+
+    def test_private_subnet_does_not_imply_isolated_access(self):
+        result = local_run("Tạo EC2 trong private subnet ở Singapore.")
+        self.assertEqual("WAITING_FOR_INPUT", result["status"])
+        self.assertIn("ec2_access", [question["id"] for question in result["questions"]])
+
+    def test_model_cannot_invent_isolated_access_when_policy_requires_explicit_choice(self):
+        model = Mock(name="fake-adapter")
+        model.name = "fake"
+        model.generate.return_value = {
+            "facts": {"region": "ap-southeast-1", "ec2": True, "access": "isolated"},
+            "unsupported": [],
+        }
+        workflow = Workflow(model=model, llm_call_mode="catalog_fast",
+                            ec2_access_policy="require_explicit")
+        with patch("iac_agent.workflow.clarify", side_effect=lambda question, **_kwargs: question):
+            result = local_run("Tạo EC2 ở Singapore.", workflow=workflow)
+        self.assertEqual("WAITING_FOR_INPUT", result["status"])
+        self.assertEqual(["ec2_access"], [question["id"] for question in result["questions"]])
+        self.assertEqual(1, model.generate.call_count)
+
+    def test_ec2_access_default_can_be_changed_through_environment(self):
+        with patch.dict("os.environ", {"IAC_EC2_ACCESS_POLICY": "assume_isolated"}):
+            result = Workflow(llm_call_mode="catalog_fast").run(
+                "Tạo EC2 ở Singapore.", [], lambda *_: None,
+            )
+        self.assertEqual("SUCCEEDED", result["status"])
+        self.assertEqual("assume_isolated", result["report"]["ec2_access_policy"])
 
     def test_catalog_regression_for_seed_prompts(self):
         from iac_agent.evaluation.runner import evaluate, load_cases
@@ -223,6 +278,26 @@ class ProviderTests(unittest.TestCase):
 
 
 class CLITests(unittest.TestCase):
+    def test_cli_distinguishes_automatic_retrieval_from_planner_selection(self):
+        from iac_agent.knowledge import KnowledgeService
+        request = "Create a private S3 bucket with versioning in Tokyo."
+        intake = fixture_intake(request, [])
+        spec, _, _ = ready(*parse_intake(intake))
+        model = Mock()
+        model.name = "scripted"
+        call = {"name": "search_aws_documentation", "status": "ok"}
+        model.generate.side_effect = [intake, {"action": "call_tool", "tool": call["name"], "arguments": {}},
+                                      {"action": "final", "design": design_for(spec)}, bindings_for(spec)]
+        endpoint = Mock()
+        endpoint.request.return_value = {"text": "untrusted reference body"}
+        for provider, mode, calls in [(None, "automatic", []), (model, "planner", [call])]:
+            workflow = Workflow(model=provider, knowledge=KnowledgeService({"aws-knowledge": endpoint}))
+            with patch("iac_agent.cli.configured_workflow", return_value=workflow), redirect_stdout(io.StringIO()) as out:
+                self.assertEqual(0, run_cli([request]))
+            self.assertNotIn("untrusted reference body", out.getvalue())
+            self.assertEqual({"mode": mode, "tool_calls": calls, "sources": ["aws-knowledge"], "errors": []},
+                             json.loads(out.getvalue())["mcp"])
+
     def test_offline_questions_and_artifact_export(self):
         prompt = "Tạo S3 private, cần lấy lại file bị ghi đè."
         with patch("iac_agent.cli.configured_workflow", return_value=Workflow()):
@@ -296,6 +371,12 @@ class APITests(unittest.TestCase):
             self.assertIn("/api/v1/runs", schema["paths"])
             self.assertEqual("bearer", schema["components"]["securitySchemes"]["HTTPBearer"]["scheme"])
             self.assertEqual(401, self.request(base, "/api/v1/runs/" + "0" * 32, token=False)[0])
+            self.assertEqual((200, {"enabled": False, "approval_required": True, "state_backend": None}),
+                             self.request(base, "/api/v1/deployments/config"))
+            status, rejected = self.request(base, "/api/v1/runs/" + "0" * 32 + "/deployments", data={
+                "expected_run_version": 1, "expected_account_id": "123456789012", "variables": {},
+            })
+            self.assertEqual((503, "DEPLOYMENT_DISABLED"), (status, rejected["error"]["code"]))
 
             # Swagger submits requests from the API's own origin.
             req = urllib.request.Request(base + "/api/v1/runs", data=b"{}", headers={

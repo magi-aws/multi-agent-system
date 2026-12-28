@@ -1,0 +1,185 @@
+[
+  {
+    "input": {
+      "user_prompt": "Create a private S3 bucket named demo-ledger-slate in Ireland; enable versioning.",
+      "history": []
+    },
+    "output": {
+      "services": [
+        "s3"
+      ],
+      "region": "eu-west-1",
+      "networking": {},
+      "compute": {},
+      "storage": {
+        "bucket_name": "demo-ledger-slate",
+        "versioning": true
+      },
+      "security": {
+        "public_access": false
+      },
+      "ha_dr": {},
+      "scale": {},
+      "budget": {},
+      "constraints": {},
+      "assumptions": [],
+      "conflicts": [],
+      "questions": [],
+      "evidence": {
+        "services.s3": [
+          "S3"
+        ],
+        "region": [
+          "Ireland"
+        ],
+        "storage.bucket_name": [
+          "demo-ledger-slate"
+        ],
+        "storage.versioning": [
+          "enable versioning"
+        ],
+        "security.public_access": [
+          "private"
+        ]
+      }
+    }
+  },
+  {
+    "input": {
+      "user_prompt": "I need private S3 storage.",
+      "history": []
+    },
+    "output": {
+      "services": [
+        "s3"
+      ],
+      "region": null,
+      "networking": {},
+      "compute": {},
+      "storage": {},
+      "security": {
+        "public_access": false
+      },
+      "ha_dr": {},
+      "scale": {},
+      "budget": {},
+      "constraints": {},
+      "assumptions": [],
+      "conflicts": [],
+      "questions": [
+        {
+          "field": "region",
+          "question": "Please clarify region."
+        }
+      ],
+      "evidence": {
+        "services.s3": [
+          "S3"
+        ],
+        "security.public_access": [
+          "private"
+        ]
+      }
+    }
+  },
+  {
+    "input": {
+      "user_prompt": "EC2 must be directly public, but give it no public IP.",
+      "history": []
+    },
+    "output": {
+      "services": [
+        "ec2"
+      ],
+      "region": null,
+      "networking": {
+        "public_ip": false
+      },
+      "compute": {},
+      "storage": {},
+      "security": {},
+      "ha_dr": {},
+      "scale": {},
+      "budget": {},
+      "constraints": {},
+      "assumptions": [],
+      "conflicts": [
+        {
+          "field": "networking.access",
+          "values": [
+            "direct_public_access",
+            "no_public_ip"
+          ],
+          "evidence": [
+            "directly public",
+            "no public IP"
+          ]
+        }
+      ],
+      "questions": [
+        {
+          "field": "networking.access",
+          "question": "Please clarify networking.access."
+        }
+      ],
+      "evidence": {
+        "services.ec2": [
+          "EC2"
+        ],
+        "networking.public_ip": [
+          "no public IP"
+        ]
+      }
+    }
+  },
+  {
+    "input": {
+      "user_prompt": "Switch only the region to Ireland.",
+      "history": [
+        {
+          "role": "user",
+          "text": "Private S3 in Frankfurt, versioning off."
+        },
+        {
+          "role": "assistant",
+          "text": "Do you want to keep Frankfurt?"
+        }
+      ]
+    },
+    "output": {
+      "services": [
+        "s3"
+      ],
+      "region": "eu-west-1",
+      "networking": {},
+      "compute": {},
+      "storage": {
+        "versioning": false
+      },
+      "security": {
+        "public_access": false
+      },
+      "ha_dr": {},
+      "scale": {},
+      "budget": {},
+      "constraints": {},
+      "assumptions": [],
+      "conflicts": [],
+      "questions": [],
+      "evidence": {
+        "services.s3": [
+          "S3"
+        ],
+        "region": [
+          "Ireland"
+        ],
+        "security.public_access": [
+          "private"
+        ],
+        "storage.versioning": [
+          "versioning off"
+        ]
+      }
+    }
+  }
+]

@@ -1,0 +1,15 @@
+{
+  "schema": "magi.source-context-review-input.v1",
+  "construction_manifest_sha256": "7591fb34465fbb8b55cc82ae8e80abe0daf8f34f1c54488bcf47c44b4b67b43d",
+  "files": {
+    "LICENSE.txt": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+    "NOTICE.txt": "fc02429c68b411895723b21ed0823e327956517cd3c2cdb46cf69568181aeb84",
+    "TOOLS-LICENSE.txt": "76fe09a6dbee451f1cf2840851196760c7cbab21a182e930c2b2a5ec777dbfb6",
+    "cohort-seeds.jsonl": "da26b165a72fc3ee71d150577100eb06b5e3f8c338e4957d37d1878e2641eaa5",
+    "construction-input-manifest.json": "7591fb34465fbb8b55cc82ae8e80abe0daf8f34f1c54488bcf47c44b4b67b43d",
+    "construction-snapshot.zip": "16f7debb68e825f681bf17a0668b1ca40b247f03f489ee9a72b78b97a910fc58",
+    "recheck.py": "28394366b7c32a0d44ccb05b9e5af3af90b34d2dd9b5c6023c2c30b9c882d4f6"
+  },
+  "model_calls": 0,
+  "labels_generated": 0
+}

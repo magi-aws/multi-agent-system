@@ -8,57 +8,70 @@ from .gemini import Gemini
 from .openai_compatible import DeepSeek, OpenAICompatible
 
 
-def configured_providers() -> tuple[Model | None, BedrockGuardrail | None]:
-    provider = os.getenv("IAC_LLM_PROVIDER", "fixture").strip().lower()
-    if provider not in {"fixture", "openai-compatible", "deepseek", "gemini", "bedrock"}:
-        raise ValueError("IAC_LLM_PROVIDER phải là fixture, openai-compatible, deepseek, gemini hoặc bedrock.")
-    timeout = int(os.getenv("IAC_MODEL_TIMEOUT", "45"))
+def configured_providers(*, role: str = "generation") -> tuple[Model | None, BedrockGuardrail | None]:
+    if role not in {"generation", "intake"}:
+        raise ValueError("Model role must be generation or intake.")
+    prefix = "IAC_INTAKE_" if role == "intake" else ""
+
+    def setting(role_name: str, global_name: str) -> str | None:
+        value = os.getenv(prefix + role_name) if prefix else None
+        return value if value is not None else os.getenv(global_name)
+
+    provider = (setting("LLM_PROVIDER", "IAC_LLM_PROVIDER") or "fixture").strip().lower()
+    if provider not in {"fixture", "openai-compatible", "deepseek", "gemini", "bedrock", "sagemaker"}:
+        raise ValueError("IAC_LLM_PROVIDER must be fixture, openai-compatible, deepseek, gemini, bedrock or sagemaker.")
+    timeout = int(setting("MODEL_TIMEOUT", "IAC_MODEL_TIMEOUT") or "45")
     if not 1 <= timeout <= 180:
         raise ValueError("IAC_MODEL_TIMEOUT phải nằm trong khoảng 1–180 giây.")
     max_tokens = None
-    if os.getenv("IAC_MODEL_MAX_TOKENS"):
+    if setting("MODEL_MAX_TOKENS", "IAC_MODEL_MAX_TOKENS"):
         try:
-            max_tokens = int(os.environ["IAC_MODEL_MAX_TOKENS"])
+            max_tokens = int(setting("MODEL_MAX_TOKENS", "IAC_MODEL_MAX_TOKENS"))
         except ValueError:
             raise ValueError("IAC_MODEL_MAX_TOKENS phải là số nguyên dương.") from None
         if max_tokens < 1:
             raise ValueError("IAC_MODEL_MAX_TOKENS phải là số nguyên dương.")
-    guard_id = os.getenv("IAC_BEDROCK_GUARDRAIL_ID")
-    guard_version = os.getenv("IAC_BEDROCK_GUARDRAIL_VERSION")
+    guard_id = os.getenv("IAC_BEDROCK_GUARDRAIL_ID") if role == "generation" else None
+    guard_version = os.getenv("IAC_BEDROCK_GUARDRAIL_VERSION") if role == "generation" else None
     if bool(guard_id) != bool(guard_version):
         raise ValueError("Guardrail cần cả IAC_BEDROCK_GUARDRAIL_ID và IAC_BEDROCK_GUARDRAIL_VERSION.")
     client = None
     model = None
     if provider == "bedrock" or guard_id:
-        client = bedrock_client(os.getenv("AWS_REGION") or os.getenv("AWS_DEFAULT_REGION"), timeout)
+        client = bedrock_client(setting("AWS_REGION", "AWS_REGION") or os.getenv("AWS_DEFAULT_REGION"), timeout)
+    if provider == "sagemaker":
+        from .sagemaker import configured_sagemaker
+        model = configured_sagemaker(setting("MODEL_ID", "IAC_MODEL_ID"), setting("AWS_REGION", "AWS_REGION")
+                                     or os.getenv("AWS_DEFAULT_REGION"), timeout, max_tokens or 1800)
     if provider == "bedrock":
-        model_id = os.getenv("IAC_MODEL_ID")
+        model_id = setting("MODEL_ID", "IAC_MODEL_ID")
         if not model_id:
             raise ValueError("IAC_MODEL_ID cần là model ID hoặc inference profile của Bedrock.")
         model = Bedrock(client, model_id, max_tokens=max_tokens or 1800)
     if provider == "deepseek":
-        key = os.getenv("DEEPSEEK_API_KEY")
+        key = os.getenv(prefix + "DEEPSEEK_API_KEY") or os.getenv("DEEPSEEK_API_KEY")
         if not key:
             raise ValueError("DEEPSEEK_API_KEY chưa được cấu hình.")
-        model = DeepSeek(key, os.getenv("IAC_MODEL_ID", "deepseek-flash"), timeout,
+        model = DeepSeek(key, setting("MODEL_ID", "IAC_MODEL_ID") or "deepseek-flash", timeout,
                          max_tokens=max_tokens or 1800)
     if provider == "gemini":
-        key = os.getenv("GEMINI_API_KEY")
-        model_id = os.getenv("IAC_MODEL_ID")
+        key = os.getenv(prefix + "GEMINI_API_KEY") or os.getenv("GEMINI_API_KEY")
+        model_id = setting("MODEL_ID", "IAC_MODEL_ID")
         if not key or not key.strip():
             raise ValueError("GEMINI_API_KEY chưa được cấu hình.")
         if not model_id:
             raise ValueError("IAC_MODEL_ID cần là Gemini model ID hỗ trợ JSON output.")
         model = Gemini(key, model_id, timeout, max_tokens=max_tokens)
     if provider == "openai-compatible":
-        base_url = os.getenv("IAC_LLM_BASE_URL")
-        model_id = os.getenv("IAC_MODEL_ID")
-        json_mode = os.getenv("IAC_LLM_JSON_MODE", "1")
+        base_url = setting("LLM_BASE_URL", "IAC_LLM_BASE_URL")
+        model_id = setting("MODEL_ID", "IAC_MODEL_ID")
+        json_mode = setting("LLM_JSON_MODE", "IAC_LLM_JSON_MODE") or "1"
         if not base_url or not model_id:
             raise ValueError("openai-compatible cần IAC_LLM_BASE_URL và IAC_MODEL_ID.")
         if json_mode not in {"0", "1"}:
             raise ValueError("IAC_LLM_JSON_MODE phải là 0 hoặc 1.")
-        model = OpenAICompatible(base_url, model_id, key=os.getenv("IAC_LLM_API_KEY"), timeout=timeout,
+        key = os.getenv(prefix + "LLM_API_KEY") or os.getenv("IAC_LLM_API_KEY")
+        model = OpenAICompatible(base_url, model_id, key=key, timeout=timeout,
                                  json_mode=json_mode == "1", max_tokens=max_tokens)
     guardrail = BedrockGuardrail(client, guard_id, guard_version) if guard_id else None
     return model, guardrail

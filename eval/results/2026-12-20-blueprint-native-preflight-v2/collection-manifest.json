@@ -1,0 +1,11 @@
+{
+  "seeds": 32,
+  "per_format_requested": 16,
+  "source_sha256": "d715821af5790d3646ec8f7b6ce7fce192b78bb457f609c49ce56733286055f7",
+  "seeds_sha256": "3946caf5dd9fb09673efd859eab62ecd07afad8cc96c62e4309112d915410281",
+  "formats": {
+    "terraform": 16,
+    "cloudformation": 16
+  },
+  "completion": "COLLECTED_CODE_SEEDS_NOT_TRAINING_LABELS"
+}

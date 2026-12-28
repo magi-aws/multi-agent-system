@@ -15,6 +15,8 @@ def main(argv=None):
     parser.add_argument("--cases", required=True, type=Path)
     parser.add_argument("--out", type=Path, help="Write a NEW report file")
     parser.add_argument("--live", action="store_true", help="Use configured provider; may incur API charges")
+    parser.add_argument("--summary-only", action="store_true",
+                        help="Print aggregate metrics while keeping full case details in --out")
     args = parser.parse_args(argv)
     try:
         if args.live:
@@ -28,7 +30,11 @@ def main(argv=None):
                 stream.write(output + "\n")
     except (OSError, ValueError) as error:
         parser.error(str(error))
-    print(output)
+    if args.summary_only:
+        print(json.dumps({key: value for key, value in report.items() if key != "cases"},
+                         ensure_ascii=False, indent=2))
+    else:
+        print(output)
     return int(report["behavior_passed"] != report["total"])
 
 

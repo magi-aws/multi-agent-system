@@ -1,0 +1,15 @@
+{
+  "schema": "magi.blueprint-label-batch.v1",
+  "examples": 16,
+  "structurally_valid": 1,
+  "quarantined": 15,
+  "teacher": "deepseek-flash",
+  "max_output_tokens_per_call": 8192,
+  "max_calls": 16,
+  "seeds_sha256": "3946caf5dd9fb09673efd859eab62ecd07afad8cc96c62e4309112d915410281",
+  "prompt_sha256": "088e6296110953b84f5020afd7385f7fb6cfd88faf5b11a072d28d3b9ba0c5e0",
+  "contract_sha256": "12b31f2d1877d70a263ca5f97b03ce9781393702d0550247feb6c98a1b0aba69",
+  "training_ready": false,
+  "source_rejections": 1,
+  "next_gate": "Independent semantic/source review before any SFT export"
+}

@@ -20,6 +20,12 @@ def main():
     parser.add_argument("--port", type=int, default=8000)
     parser.add_argument("--db", default=os.getenv("IAC_DATABASE", ".iac-agent/runs.sqlite"))
     args = parser.parse_args()
+    if os.getenv("IAC_ENVIRONMENT") in {"staging", "production"}:
+        if not os.getenv("IAC_API_TOKEN") or os.getenv("IAC_DEPLOYMENT_ENABLED", "0") != "0":
+            parser.error("An authenticated engine with Terraform deployment disabled is required.")
+        if (os.getenv("IAC_LLM_PROVIDER") != "sagemaker"
+                or os.getenv("IAC_INTAKE_LLM_PROVIDER", "sagemaker") != "sagemaker"):
+            parser.error("Generation and intake must use SageMaker.")
     try:
         workflow = configured_workflow()
         service = RunService(RunStore(args.db), workflow, telemetry=configured_telemetry())

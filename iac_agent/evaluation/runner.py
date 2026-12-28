@@ -46,6 +46,13 @@ def _assert_candidate(result: dict, expected: dict) -> list[str]:
         for group in document.get("resource", []):
             for kind, names in group.items():
                 resources.setdefault(kind, {}).update(names)
+        expected_region = expected.get("provider_region")
+        if expected_region is not None:
+            providers = document.get("provider", [])
+            observed_regions = [provider.get("aws", {}).get("region")
+                               for provider in providers if isinstance(provider, dict)]
+            if expected_region not in observed_regions:
+                failures.append(f"Provider region mismatch: expected {expected_region}")
         for kind in expected.get("resource_types", []):
             if kind not in resources:
                 failures.append(f"Missing resource type: {kind}")
@@ -101,11 +108,15 @@ def evaluate(cases: list[dict], workflow) -> dict:
             failures.append(f"Expected {expected.get('status')}, received {status}")
         if expected.get("error_code") is not None and error_code != expected["error_code"]:
             failures.append("Error code differs")
-        outcomes.append({"id": case["id"], "task": case["task"], "passed": not failures,
-                         "status": status, "error_code": error_code, "failures": failures,
-                         "elapsed_ms": round((perf_counter() - started) * 1000, 2)})
+        outcome = {"id": case["id"], "task": case["task"], "passed": not failures,
+                   "status": status, "error_code": error_code, "failures": failures,
+                   "elapsed_ms": round((perf_counter() - started) * 1000, 2)}
+        for field in ("case_code", "level", "category"):
+            if field in case:
+                outcome[field] = case[field]
+        outcomes.append(outcome)
     passed = sum(outcome["passed"] for outcome in outcomes)
-    return {
+    report = {
         "protocol": "magi.internal-smoke.v1", "provider": workflow.provider,
         "validation_profile": workflow.validation, "deployability_measured": False,
         "total": len(outcomes), "behavior_passed": passed,
@@ -115,3 +126,16 @@ def evaluate(cases: list[dict], workflow) -> dict:
         "correct_refusals": sum(outcome["passed"] and outcome["task"] == "reject" for outcome in outcomes),
         "cases": outcomes,
     }
+    for field in ("level", "category"):
+        groups = {}
+        for outcome in outcomes:
+            if field not in outcome:
+                continue
+            group = groups.setdefault(outcome[field], {"total": 0, "passed": 0})
+            group["total"] += 1
+            group["passed"] += int(outcome["passed"])
+        if groups:
+            for group in groups.values():
+                group["pass_rate"] = group["passed"] / group["total"]
+            report[f"by_{field}"] = groups
+    return report

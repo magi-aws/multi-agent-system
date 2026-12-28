@@ -1,6 +1,5 @@
 """Website assistance composes intake, typed rendering, checks, diagrams and costing."""
 
-import json
 from ..budget import limited
 
 from ..costs.planning import DEFAULT_USAGE, plan_cost

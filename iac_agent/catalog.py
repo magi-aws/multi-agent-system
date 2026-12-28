@@ -3,7 +3,6 @@
 import ipaddress
 import json
 import re
-import unicodedata
 from dataclasses import asdict, dataclass
 
 from .providers import AgentError
@@ -36,8 +35,10 @@ region is an AWS region ID. CIDRs are strings; subnet_cidrs is a list of up to 4
 ec2_count and s3_count are integers. instance_type and bucket_name are strings.
 Use '{BUCKET_VARIABLE}' for bucket_name only when the user requests a variable.
 ami is 'variable' if the user allows an input variable, or a literal AMI ID.
-access is one of isolated, ambiguous, public, connected, conflict. Use isolated for an explicitly
-isolated EC2, or a private EC2 with no indicated need for access or outbound connections.
+access is one of isolated, ambiguous, public, connected, conflict. Set it only from explicit
+request or answer details. A private subnet alone does not establish whether EC2 needs inbound
+or outbound access. Use ambiguous when access needs are unspecified; application policy may
+apply an explicitly configured default.
 For an unresolved conflict (such as public access versus no public IP) use conflict.
 Do not infer resource type from incidental mentions or use defaults as user facts.
 Supported scope: a new IPv4 VPC and isolated subnets, at most one isolated EC2 (no ingress,
@@ -129,6 +130,23 @@ def parse_intake(result: dict) -> tuple[dict, list[str]]:
     return facts, unsupported
 
 
+def apply_ec2_access_policy(facts: dict, request: str, answers: list[dict], policy: str) -> dict:
+    """Resolve EC2 access from user evidence, then apply the configured missing-value policy."""
+    if policy not in {"require_explicit", "assume_isolated"}:
+        raise ValueError("IAC_EC2_ACCESS_POLICY must be require_explicit or assume_isolated.")
+    result = facts.copy()
+    if not result.get("ec2"):
+        return result
+    explicit = fixture_intake(request, answers)["facts"].get("access")
+    if explicit is not None:
+        result["access"] = explicit
+    elif policy == "assume_isolated":
+        result["access"] = "isolated"
+    else:
+        result["access"] = "ambiguous"
+    return result
+
+
 def _network(value: str) -> ipaddress.IPv4Network:
     network = ipaddress.IPv4Network(value)
     if not 16 <= network.prefixlen <= 28:
@@ -142,20 +160,6 @@ def valid_bucket(name: str) -> bool:
         or name.startswith(("xn--", "sthree-", "amzn-s3-demo-"))
         or name.endswith(("-s3alias", "--ol-s3", ".mrap", "--x-s3", "--table-s3"))
     )
-
-
-def website_hosting_requested(text: str) -> bool:
-    # Detect explicit deployment intent, including unaccented Vietnamese. Mentions
-    # such as "private S3 bucket for website backups" can still use the catalog.
-    text = unicodedata.normalize("NFKD", text.casefold()).replace("đ", "d")
-    text = "".join(char for char in text if not unicodedata.combining(char))
-    return bool(re.search(
-        r"\b(?:deploy|host|publish|launch|serve|trien\s+khai|chay|dua\s+len)\s+"
-        r"(?:(?:a|an|the|my|our|one|1|mot|static|dynamic|public|highly|available|low[- ]latency|tinh|dong)\s+){0,6}"
-        r"(?:web\s?(?:site|app(?:lication)?)|trang\s+web)\b"
-        r"(?!\s+(?:backups?|assets|logs|snapshots?|files)\b)",
-        text,
-    ))
 
 
 def ready(facts: dict, unsupported: list[str]) -> tuple[dict, list[dict], list[dict]]:
@@ -359,7 +363,20 @@ def fixture_intake(request: str, answers: list[dict]) -> dict:
         current = access_answers[-1] if access_answers else text
         no_public = bool(re.search(r"(?:không|cấm gán|no) (?:có )?public (?:ip|ipv4)", current))
         public = bool(re.search(r"truy cập trực tiếp|kết nối trực tiếp|public subnet|public ip", current))
-        isolated = bool(re.search(r"cô lập|private|không (?:có |cần )?(?:ingress|inbound|nat)|no (?:ingress|inbound|nat)", current))
+        isolated = bool(re.search(
+            r"\b(?:cô lập|isolated)\b|"
+            r"\b(?:không|no)\s+(?:inbound|ingress)\s+(?:hoặc|or)\s+(?:nat|outbound)\b|"
+            r"(?:không|no) (?:inbound|ingress).{0,60}(?:không|no) (?:nat|internet|outbound)|"
+            r"(?:không|no) (?:nat|internet|outbound).{0,60}(?:không|no) (?:inbound|ingress)",
+            current,
+        ))
+        connected = bool(re.search(
+            r"\b(?:need|needs|require|requires|cần|muốn|dùng|qua|via|using)\s+"
+            r"(?:nat|outbound|egress|internet(?: access| gateway)?)\b|"
+            r"\binternet\s+(?:egress|outbound|access)\b|"
+            r"kết nối ra (?:ngoài|internet)|truy cập ra ngoài",
+            current,
+        ))
         unclear = bool(re.search(r"chưa (?:rõ|chốt|biết)|cần xem", current))
         if access_answers and isolated and "bỏ" in current:
             public = False
@@ -367,8 +384,10 @@ def fixture_intake(request: str, answers: list[dict]) -> dict:
             facts["access"] = "conflict"
         elif public and not no_public:
             facts["access"] = "public"
+        elif connected:
+            facts["access"] = "connected"
         elif unclear:
             facts["access"] = "ambiguous"
-        elif isolated or no_public:
+        elif isolated:
             facts["access"] = "isolated"
     return {"facts": facts, "unsupported": unsupported}

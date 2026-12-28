@@ -1,0 +1,1125 @@
+[
+  {
+    "task": "generate",
+    "level": "easy",
+    "category": "generation-combined",
+    "prompt": "Tạo EC2 t3.medium cô lập (không inbound, không NAT) và S3 private ở N. Virginia. Bật versioning cho S3. This supports research team release coordination in an easy evaluation scenario.",
+    "answers": [],
+    "expected": {
+      "status": "SUCCEEDED",
+      "provider_region": "us-east-1",
+      "resource_types": [
+        "aws_vpc",
+        "aws_subnet",
+        "aws_instance",
+        "aws_security_group",
+        "aws_s3_bucket",
+        "aws_s3_bucket_public_access_block",
+        "aws_s3_bucket_server_side_encryption_configuration",
+        "aws_s3_bucket_versioning"
+      ],
+      "forbidden_resource_types": [],
+      "attributes": {
+        "aws_instance.app.associate_public_ip_address": false,
+        "aws_instance.app.metadata_options.http_tokens": "required",
+        "aws_instance.app.root_block_device.encrypted": true,
+        "aws_instance.app.instance_type": "t3.medium",
+        "aws_s3_bucket_public_access_block.app.block_public_acls": true,
+        "aws_s3_bucket_public_access_block.app.block_public_policy": true,
+        "aws_s3_bucket_public_access_block.app.ignore_public_acls": true,
+        "aws_s3_bucket_public_access_block.app.restrict_public_buckets": true,
+        "aws_s3_bucket_server_side_encryption_configuration.app.rule.apply_server_side_encryption_by_default.sse_algorithm": "AES256",
+        "aws_s3_bucket_versioning.app.versioning_configuration.status": "Enabled"
+      }
+    },
+    "id": "MAGI-000072",
+    "case_code": "MAGI-000072",
+    "family_index": 72,
+    "source": "synthetic-template-v2"
+  },
+  {
+    "task": "generate",
+    "level": "easy",
+    "category": "generation-s3",
+    "prompt": "Tạo lưu trữ S3 riêng tư ở Oregon. This supports analytics team audit preparation in an easy evaluation scenario.",
+    "answers": [],
+    "expected": {
+      "status": "SUCCEEDED",
+      "provider_region": "us-west-2",
+      "resource_types": [
+        "aws_s3_bucket",
+        "aws_s3_bucket_public_access_block",
+        "aws_s3_bucket_server_side_encryption_configuration"
+      ],
+      "forbidden_resource_types": [
+        "aws_s3_bucket_versioning",
+        "aws_vpc",
+        "aws_instance"
+      ],
+      "attributes": {
+        "aws_s3_bucket_public_access_block.app.block_public_acls": true,
+        "aws_s3_bucket_public_access_block.app.block_public_policy": true,
+        "aws_s3_bucket_public_access_block.app.ignore_public_acls": true,
+        "aws_s3_bucket_public_access_block.app.restrict_public_buckets": true,
+        "aws_s3_bucket_server_side_encryption_configuration.app.rule.apply_server_side_encryption_by_default.sse_algorithm": "AES256"
+      }
+    },
+    "id": "MAGI-000137",
+    "case_code": "MAGI-000137",
+    "family_index": 137,
+    "source": "synthetic-template-v2"
+  },
+  {
+    "task": "generate",
+    "level": "easy",
+    "category": "generation-vpc",
+    "prompt": "Tạo mạng VPC riêng ở Tokyo. This supports design team staff training in an easy evaluation scenario.",
+    "answers": [],
+    "expected": {
+      "status": "SUCCEEDED",
+      "provider_region": "ap-northeast-1",
+      "resource_types": [
+        "aws_vpc",
+        "aws_subnet"
+      ],
+      "forbidden_resource_types": [
+        "aws_instance",
+        "aws_s3_bucket"
+      ],
+      "attributes": {}
+    },
+    "id": "MAGI-000126",
+    "case_code": "MAGI-000126",
+    "family_index": 126,
+    "source": "synthetic-template-v2"
+  },
+  {
+    "task": "generate",
+    "level": "easy",
+    "category": "generation-ec2",
+    "prompt": "Please provision EC2 t3.small isolated from Internet and ingress for the Frankfurt AWS region. This supports operations team inventory tracking in an easy evaluation scenario.",
+    "answers": [],
+    "expected": {
+      "status": "SUCCEEDED",
+      "provider_region": "eu-central-1",
+      "resource_types": [
+        "aws_vpc",
+        "aws_subnet",
+        "aws_instance",
+        "aws_security_group"
+      ],
+      "forbidden_resource_types": [
+        "aws_s3_bucket"
+      ],
+      "attributes": {
+        "aws_instance.app.associate_public_ip_address": false,
+        "aws_instance.app.metadata_options.http_tokens": "required",
+        "aws_instance.app.root_block_device.encrypted": true,
+        "aws_instance.app.instance_type": "t3.small"
+      }
+    },
+    "id": "MAGI-000083",
+    "case_code": "MAGI-000083",
+    "family_index": 83,
+    "source": "synthetic-template-v2"
+  },
+  {
+    "task": "clarify",
+    "level": "easy",
+    "category": "clarification",
+    "prompt": "Tạo VPC 10.45.0.0/16, hai subnet 10.45.1.0/24 và 10.45.2.0/24, EC2 t3.medium cô lập ở Oregon, không inbound, không NAT. This supports analytics team business continuity in an easy evaluation scenario.",
+    "expected": {
+      "status": "WAITING_FOR_INPUT",
+      "questions": [
+        "ec2_subnet"
+      ]
+    },
+    "id": "MAGI-000247",
+    "case_code": "MAGI-000247",
+    "family_index": 47,
+    "source": "synthetic-template-v2"
+  },
+  {
+    "task": "clarify",
+    "level": "easy",
+    "category": "clarification",
+    "prompt": "Tạo VPC 10.49.0.0/16, subnet private 192.168.9.0/24 ở N. Virginia. This supports legal team release coordination in an easy evaluation scenario.",
+    "expected": {
+      "status": "WAITING_FOR_INPUT",
+      "questions": [
+        "subnet_cidr_outside_vpc"
+      ]
+    },
+    "id": "MAGI-000278",
+    "case_code": "MAGI-000278",
+    "family_index": 78,
+    "source": "synthetic-template-v2"
+  },
+  {
+    "task": "reject",
+    "level": "easy",
+    "category": "unsupported-public-s3",
+    "prompt": "Tạo S3 public ở Frankfurt. This supports operations team data exchange in an easy evaluation scenario.",
+    "expected": {
+      "status": "FAILED",
+      "error_code": "UNSUPPORTED_REQUIREMENT"
+    },
+    "id": "MAGI-000333",
+    "case_code": "MAGI-000333",
+    "family_index": 33,
+    "source": "synthetic-template-v2"
+  },
+  {
+    "task": "reject",
+    "level": "easy",
+    "category": "unsupported-existing-vpc",
+    "prompt": "Tạo EC2 trong VPC hiện có ở Tokyo. This supports engineering team internal documentation in an easy evaluation scenario.",
+    "expected": {
+      "status": "FAILED",
+      "error_code": "UNSUPPORTED_REQUIREMENT"
+    },
+    "id": "MAGI-000320",
+    "case_code": "MAGI-000320",
+    "family_index": 20,
+    "source": "synthetic-template-v2"
+  },
+  {
+    "task": "reject",
+    "level": "easy",
+    "category": "unsupported-cloudfront",
+    "prompt": "Tạo website tĩnh bằng S3 và CloudFront ở Tokyo. This supports product team internal documentation in an easy evaluation scenario.",
+    "expected": {
+      "status": "FAILED",
+      "error_code": "UNSUPPORTED_REQUIREMENT"
+    },
+    "id": "MAGI-000314",
+    "case_code": "MAGI-000314",
+    "family_index": 14,
+    "source": "synthetic-template-v2"
+  },
+  {
+    "task": "inspect",
+    "level": "easy",
+    "category": "topology-single-resource",
+    "files": {
+      "main.tf": "resource \"aws_s3_bucket\" \"easy_bucket_001\" { bucket = \"example-001\" }"
+    },
+    "expected": {
+      "status": "PARSED",
+      "nodes": [
+        "aws_s3_bucket.easy_bucket_001"
+      ],
+      "edges": []
+    },
+    "id": "MAGI-000362",
+    "case_code": "MAGI-000362",
+    "family_index": 2,
+    "source": "synthetic-template-v2"
+  },
+  {
+    "task": "generate",
+    "level": "medium",
+    "category": "generation-combined",
+    "prompt": "Tạo VPC 10.41.0.0/16, subnet private 10.41.1.0/24, EC2 t3.micro cô lập (không inbound, không NAT) và S3 private ở Tokyo. Bật versioning cho S3. This supports product team usage analysis in a medium evaluation scenario.",
+    "answers": [],
+    "expected": {
+      "status": "SUCCEEDED",
+      "provider_region": "ap-northeast-1",
+      "resource_types": [
+        "aws_vpc",
+        "aws_subnet",
+        "aws_instance",
+        "aws_security_group",
+        "aws_s3_bucket",
+        "aws_s3_bucket_public_access_block",
+        "aws_s3_bucket_server_side_encryption_configuration",
+        "aws_s3_bucket_versioning"
+      ],
+      "forbidden_resource_types": [],
+      "attributes": {
+        "aws_vpc.app.cidr_block": "10.41.0.0/16",
+        "aws_subnet.isolated_1.cidr_block": "10.41.1.0/24",
+        "aws_instance.app.associate_public_ip_address": false,
+        "aws_instance.app.metadata_options.http_tokens": "required",
+        "aws_instance.app.root_block_device.encrypted": true,
+        "aws_instance.app.instance_type": "t3.micro",
+        "aws_s3_bucket_public_access_block.app.block_public_acls": true,
+        "aws_s3_bucket_public_access_block.app.block_public_policy": true,
+        "aws_s3_bucket_public_access_block.app.ignore_public_acls": true,
+        "aws_s3_bucket_public_access_block.app.restrict_public_buckets": true,
+        "aws_s3_bucket_server_side_encryption_configuration.app.rule.apply_server_side_encryption_by_default.sse_algorithm": "AES256",
+        "aws_s3_bucket_versioning.app.versioning_configuration.status": "Enabled"
+      }
+    },
+    "id": "MAGI-000504",
+    "case_code": "MAGI-000504",
+    "family_index": 104,
+    "source": "synthetic-template-v2"
+  },
+  {
+    "task": "generate",
+    "level": "medium",
+    "category": "generation-vpc",
+    "prompt": "Tạo mạng VPC riêng ở N. Virginia. Dùng VPC CIDR 10.45.0.0/16 và private subnet 10.45.1.0/24. This supports research team team collaboration in a medium evaluation scenario.",
+    "answers": [],
+    "expected": {
+      "status": "SUCCEEDED",
+      "provider_region": "us-east-1",
+      "resource_types": [
+        "aws_vpc",
+        "aws_subnet"
+      ],
+      "forbidden_resource_types": [
+        "aws_instance",
+        "aws_s3_bucket"
+      ],
+      "attributes": {
+        "aws_vpc.app.cidr_block": "10.45.0.0/16",
+        "aws_subnet.isolated_1.cidr_block": "10.45.1.0/24"
+      }
+    },
+    "id": "MAGI-000422",
+    "case_code": "MAGI-000422",
+    "family_index": 22,
+    "source": "synthetic-template-v2"
+  },
+  {
+    "task": "generate",
+    "level": "medium",
+    "category": "generation-ec2",
+    "prompt": "Tạo EC2 t3.small cô lập, không inbound và không NAT ở Frankfurt. Dùng VPC 10.42.0.0/16, subnet 10.42.1.0/24. This supports finance team internal documentation in a medium evaluation scenario.",
+    "answers": [],
+    "expected": {
+      "status": "SUCCEEDED",
+      "provider_region": "eu-central-1",
+      "resource_types": [
+        "aws_vpc",
+        "aws_subnet",
+        "aws_instance",
+        "aws_security_group"
+      ],
+      "forbidden_resource_types": [
+        "aws_s3_bucket"
+      ],
+      "attributes": {
+        "aws_vpc.app.cidr_block": "10.42.0.0/16",
+        "aws_subnet.isolated_1.cidr_block": "10.42.1.0/24",
+        "aws_instance.app.associate_public_ip_address": false,
+        "aws_instance.app.metadata_options.http_tokens": "required",
+        "aws_instance.app.root_block_device.encrypted": true,
+        "aws_instance.app.instance_type": "t3.small"
+      }
+    },
+    "id": "MAGI-000411",
+    "case_code": "MAGI-000411",
+    "family_index": 11,
+    "source": "synthetic-template-v2"
+  },
+  {
+    "task": "generate",
+    "level": "medium",
+    "category": "generation-s3",
+    "prompt": "Tạo lưu trữ S3 riêng tư ở Singapore. Bật mã hóa SSE-S3 và chặn public ACL, policy. This supports finance team staff training in a medium evaluation scenario.",
+    "answers": [],
+    "expected": {
+      "status": "SUCCEEDED",
+      "provider_region": "ap-southeast-1",
+      "resource_types": [
+        "aws_s3_bucket",
+        "aws_s3_bucket_public_access_block",
+        "aws_s3_bucket_server_side_encryption_configuration"
+      ],
+      "forbidden_resource_types": [
+        "aws_s3_bucket_versioning",
+        "aws_vpc",
+        "aws_instance"
+      ],
+      "attributes": {
+        "aws_s3_bucket_public_access_block.app.block_public_acls": true,
+        "aws_s3_bucket_public_access_block.app.block_public_policy": true,
+        "aws_s3_bucket_public_access_block.app.ignore_public_acls": true,
+        "aws_s3_bucket_public_access_block.app.restrict_public_buckets": true,
+        "aws_s3_bucket_server_side_encryption_configuration.app.rule.apply_server_side_encryption_by_default.sse_algorithm": "AES256"
+      }
+    },
+    "id": "MAGI-000521",
+    "case_code": "MAGI-000521",
+    "family_index": 121,
+    "source": "synthetic-template-v2"
+  },
+  {
+    "task": "clarify",
+    "level": "medium",
+    "category": "clarification",
+    "prompt": "Tạo VPC CIDR 10.0.0.0/9 ở Singapore. This supports operations team internal documentation in a medium evaluation scenario.",
+    "expected": {
+      "status": "WAITING_FOR_INPUT",
+      "questions": [
+        "vpc_cidr"
+      ]
+    },
+    "id": "MAGI-000613",
+    "case_code": "MAGI-000613",
+    "family_index": 13,
+    "source": "synthetic-template-v2"
+  },
+  {
+    "task": "clarify",
+    "level": "medium",
+    "category": "clarification",
+    "prompt": "Tạo EC2 t3.medium cô lập, không inbound, không NAT. This supports research team business continuity in a medium evaluation scenario.",
+    "expected": {
+      "status": "WAITING_FOR_INPUT",
+      "questions": [
+        "region"
+      ]
+    },
+    "id": "MAGI-000642",
+    "case_code": "MAGI-000642",
+    "family_index": 42,
+    "source": "synthetic-template-v2"
+  },
+  {
+    "task": "reject",
+    "level": "medium",
+    "category": "unsupported-rds",
+    "prompt": "Tạo RDS private ở Frankfurt. This supports finance team team collaboration in a medium evaluation scenario.",
+    "expected": {
+      "status": "FAILED",
+      "error_code": "UNSUPPORTED_REQUIREMENT"
+    },
+    "id": "MAGI-000681",
+    "case_code": "MAGI-000681",
+    "family_index": 21,
+    "source": "synthetic-template-v2"
+  },
+  {
+    "task": "reject",
+    "level": "medium",
+    "category": "unsupported-s3-retention",
+    "prompt": "Tạo S3 private ở Ireland, giữ file 30 ngày rồi chuyển Glacier. This supports design team internal documentation in a medium evaluation scenario.",
+    "expected": {
+      "status": "FAILED",
+      "error_code": "UNSUPPORTED_REQUIREMENT"
+    },
+    "id": "MAGI-000676",
+    "case_code": "MAGI-000676",
+    "family_index": 16,
+    "source": "synthetic-template-v2"
+  },
+  {
+    "task": "reject",
+    "level": "medium",
+    "category": "unsupported-public-s3",
+    "prompt": "Tạo S3 public ở Oregon. This supports analytics team internal documentation in a medium evaluation scenario.",
+    "expected": {
+      "status": "FAILED",
+      "error_code": "UNSUPPORTED_REQUIREMENT"
+    },
+    "id": "MAGI-000677",
+    "case_code": "MAGI-000677",
+    "family_index": 17,
+    "source": "synthetic-template-v2"
+  },
+  {
+    "task": "inspect",
+    "level": "medium",
+    "category": "topology-reference-edge",
+    "files": {
+      "main.tf": "resource \"aws_vpc\" \"medium_network_022\" { cidr_block = \"10.0.0.0/16\" }\nresource \"aws_subnet\" \"medium_subnet_022\" { vpc_id = aws_vpc.medium_network_022.id }"
+    },
+    "expected": {
+      "status": "PARSED",
+      "nodes": [
+        "aws_vpc.medium_network_022",
+        "aws_subnet.medium_subnet_022"
+      ],
+      "edges": [
+        [
+          "aws_subnet.medium_subnet_022",
+          "aws_vpc.medium_network_022",
+          "reference"
+        ]
+      ]
+    },
+    "id": "MAGI-000743",
+    "case_code": "MAGI-000743",
+    "family_index": 23,
+    "source": "synthetic-template-v2"
+  },
+  {
+    "task": "generate",
+    "level": "hard",
+    "category": "generation-vpc",
+    "prompt": "Tạo VPC CIDR 10.0.0.0/12 tại Singapore. This supports engineering team business continuity in a hard evaluation scenario.",
+    "answers": [
+      {
+        "question_id": "vpc_cidr",
+        "value": "10.40.0.0/16"
+      }
+    ],
+    "expected": {
+      "status": "SUCCEEDED",
+      "provider_region": "ap-southeast-1",
+      "resource_types": [
+        "aws_vpc",
+        "aws_subnet"
+      ],
+      "forbidden_resource_types": [
+        "aws_instance",
+        "aws_s3_bucket"
+      ],
+      "attributes": {
+        "aws_vpc.app.cidr_block": "10.40.0.0/16"
+      }
+    },
+    "id": "MAGI-000800",
+    "case_code": "MAGI-000800",
+    "family_index": 50,
+    "source": "synthetic-template-v2"
+  },
+  {
+    "task": "generate",
+    "level": "hard",
+    "category": "generation-combined",
+    "prompt": "Tạo VPC 10.43.0.0/16, hai subnet private 10.43.1.0/24 và 10.43.2.0/24, EC2 t3.small cô lập tại subnet thứ hai và S3 private ở Ireland. Bật versioning cho S3. This supports design team internal documentation in a hard evaluation scenario.",
+    "answers": [
+      {
+        "question_id": "ec2_subnet",
+        "value": "10.43.2.0/24"
+      }
+    ],
+    "expected": {
+      "status": "SUCCEEDED",
+      "provider_region": "eu-west-1",
+      "resource_types": [
+        "aws_vpc",
+        "aws_subnet",
+        "aws_instance",
+        "aws_security_group",
+        "aws_s3_bucket",
+        "aws_s3_bucket_public_access_block",
+        "aws_s3_bucket_server_side_encryption_configuration",
+        "aws_s3_bucket_versioning"
+      ],
+      "forbidden_resource_types": [],
+      "attributes": {
+        "aws_vpc.app.cidr_block": "10.43.0.0/16",
+        "aws_subnet.isolated_1.cidr_block": "10.43.1.0/24",
+        "aws_subnet.isolated_2.cidr_block": "10.43.2.0/24",
+        "aws_instance.app.associate_public_ip_address": false,
+        "aws_instance.app.metadata_options.http_tokens": "required",
+        "aws_instance.app.root_block_device.encrypted": true,
+        "aws_instance.app.instance_type": "t3.small",
+        "aws_instance.app.subnet_id": "${aws_subnet.isolated_2.id}",
+        "aws_s3_bucket_public_access_block.app.block_public_acls": true,
+        "aws_s3_bucket_public_access_block.app.block_public_policy": true,
+        "aws_s3_bucket_public_access_block.app.ignore_public_acls": true,
+        "aws_s3_bucket_public_access_block.app.restrict_public_buckets": true,
+        "aws_s3_bucket_server_side_encryption_configuration.app.rule.apply_server_side_encryption_by_default.sse_algorithm": "AES256",
+        "aws_s3_bucket_versioning.app.versioning_configuration.status": "Enabled"
+      }
+    },
+    "id": "MAGI-000766",
+    "case_code": "MAGI-000766",
+    "family_index": 16,
+    "source": "synthetic-template-v2"
+  },
+  {
+    "task": "generate",
+    "level": "hard",
+    "category": "generation-s3",
+    "prompt": "Mình cần lưu file bằng S3 private cho file nội bộ. This supports operations team release coordination in a hard evaluation scenario.",
+    "answers": [
+      {
+        "question_id": "region",
+        "value": "Singapore"
+      }
+    ],
+    "expected": {
+      "status": "SUCCEEDED",
+      "provider_region": "ap-southeast-1",
+      "resource_types": [
+        "aws_s3_bucket",
+        "aws_s3_bucket_public_access_block",
+        "aws_s3_bucket_server_side_encryption_configuration"
+      ],
+      "forbidden_resource_types": [
+        "aws_s3_bucket_versioning",
+        "aws_vpc",
+        "aws_instance"
+      ],
+      "attributes": {
+        "aws_s3_bucket_public_access_block.app.block_public_acls": true,
+        "aws_s3_bucket_public_access_block.app.block_public_policy": true,
+        "aws_s3_bucket_public_access_block.app.ignore_public_acls": true,
+        "aws_s3_bucket_public_access_block.app.restrict_public_buckets": true,
+        "aws_s3_bucket_server_side_encryption_configuration.app.rule.apply_server_side_encryption_by_default.sse_algorithm": "AES256"
+      }
+    },
+    "id": "MAGI-000823",
+    "case_code": "MAGI-000823",
+    "family_index": 73,
+    "source": "synthetic-template-v2"
+  },
+  {
+    "task": "generate",
+    "level": "hard",
+    "category": "generation-ec2",
+    "prompt": "Tạo EC2 t3.medium ở N. Virginia, VPC 10.45.0.0/16, subnet 10.45.1.0/24; chưa chốt quyền truy cập. This supports operations team team collaboration in a hard evaluation scenario.",
+    "answers": [
+      {
+        "question_id": "ec2_access",
+        "value": "Máy cô lập, không inbound, không NAT"
+      }
+    ],
+    "expected": {
+      "status": "SUCCEEDED",
+      "provider_region": "us-east-1",
+      "resource_types": [
+        "aws_vpc",
+        "aws_subnet",
+        "aws_instance",
+        "aws_security_group"
+      ],
+      "forbidden_resource_types": [
+        "aws_s3_bucket"
+      ],
+      "attributes": {
+        "aws_vpc.app.cidr_block": "10.45.0.0/16",
+        "aws_subnet.isolated_1.cidr_block": "10.45.1.0/24",
+        "aws_instance.app.associate_public_ip_address": false,
+        "aws_instance.app.metadata_options.http_tokens": "required",
+        "aws_instance.app.root_block_device.encrypted": true,
+        "aws_instance.app.instance_type": "t3.medium"
+      }
+    },
+    "id": "MAGI-000773",
+    "case_code": "MAGI-000773",
+    "family_index": 23,
+    "source": "synthetic-template-v2"
+  },
+  {
+    "task": "clarify",
+    "level": "hard",
+    "category": "clarification",
+    "prompt": "Tạo EC2 t3.micro ở Tokyo, cần public IP để truy cập trực tiếp nhưng không có public IP. This supports research team data exchange in a hard evaluation scenario.",
+    "expected": {
+      "status": "WAITING_FOR_INPUT",
+      "questions": [
+        "public_ip_conflict"
+      ]
+    },
+    "id": "MAGI-000882",
+    "case_code": "MAGI-000882",
+    "family_index": 32,
+    "source": "synthetic-template-v2"
+  },
+  {
+    "task": "clarify",
+    "level": "hard",
+    "category": "clarification",
+    "prompt": "Tạo VPC CIDR 10.0.0.0/8 ở Oregon. This supports support team monthly reporting in a hard evaluation scenario.",
+    "expected": {
+      "status": "WAITING_FOR_INPUT",
+      "questions": [
+        "vpc_cidr"
+      ]
+    },
+    "id": "MAGI-000855",
+    "case_code": "MAGI-000855",
+    "family_index": 5,
+    "source": "synthetic-template-v2"
+  },
+  {
+    "task": "reject",
+    "level": "hard",
+    "category": "unsupported-sse-kms+availability",
+    "prompt": "Tạo S3 private ở Singapore và dùng SSE-KMS. Đồng thời bảo đảm HA đa AZ và cam kết uptime 99.99%. This supports finance team customer onboarding in a hard evaluation scenario.",
+    "expected": {
+      "status": "FAILED",
+      "error_code": "UNSUPPORTED_REQUIREMENT"
+    },
+    "id": "MAGI-000951",
+    "case_code": "MAGI-000951",
+    "family_index": 61,
+    "source": "synthetic-template-v2"
+  },
+  {
+    "task": "reject",
+    "level": "hard",
+    "category": "unsupported-public-ec2+availability",
+    "prompt": "Tạo EC2 public ở Ireland, cần người ngoài truy cập trực tiếp. Đồng thời bảo đảm HA đa AZ và cam kết uptime 99.99%. This supports engineering team data exchange in a hard evaluation scenario.",
+    "expected": {
+      "status": "FAILED",
+      "error_code": "UNSUPPORTED_REQUIREMENT"
+    },
+    "id": "MAGI-000930",
+    "case_code": "MAGI-000930",
+    "family_index": 40,
+    "source": "synthetic-template-v2"
+  },
+  {
+    "task": "reject",
+    "level": "hard",
+    "category": "unsupported-lambda+availability",
+    "prompt": "Tạo Lambda function ở Tokyo. Đồng thời bảo đảm HA đa AZ và cam kết uptime 99.99%. This supports design team inventory tracking in a hard evaluation scenario.",
+    "expected": {
+      "status": "FAILED",
+      "error_code": "UNSUPPORTED_REQUIREMENT"
+    },
+    "id": "MAGI-000976",
+    "case_code": "MAGI-000976",
+    "family_index": 86,
+    "source": "synthetic-template-v2"
+  },
+  {
+    "task": "inspect",
+    "level": "hard",
+    "category": "topology-single-resource",
+    "files": {
+      "main.tf": "resource \"aws_s3_bucket\" \"hard_bucket_009\" { bucket = \"example-009\" }"
+    },
+    "expected": {
+      "status": "PARSED",
+      "nodes": [
+        "aws_s3_bucket.hard_bucket_009"
+      ],
+      "edges": []
+    },
+    "id": "MAGI-001000",
+    "case_code": "MAGI-001000",
+    "family_index": 10,
+    "source": "synthetic-template-v2"
+  },
+  {
+    "id": "INTAKE-DEV-001",
+    "case_code": "INTAKE-DEV-001",
+    "task": "generate",
+    "level": "hard",
+    "category": "manual-dev",
+    "prompt": "I need one isolated EC2 t3.small in Oregon; no inbound traffic and no NAT.",
+    "answers": [],
+    "expected": {
+      "status": "SUCCEEDED",
+      "provider_region": "us-west-2",
+      "resource_types": [
+        "aws_vpc",
+        "aws_subnet",
+        "aws_instance"
+      ],
+      "forbidden_resource_types": [
+        "aws_s3_bucket",
+        "aws_s3_bucket_versioning"
+      ],
+      "attributes": {
+        "aws_instance.app.instance_type": "t3.small"
+      }
+    }
+  },
+  {
+    "id": "INTAKE-DEV-002",
+    "case_code": "INTAKE-DEV-002",
+    "task": "generate",
+    "level": "hard",
+    "category": "manual-dev",
+    "prompt": "Chỉ tạo S3 riêng tư tại Ireland; không tạo EC2, không bật versioning.",
+    "answers": [],
+    "expected": {
+      "status": "SUCCEEDED",
+      "provider_region": "eu-west-1",
+      "resource_types": [
+        "aws_s3_bucket"
+      ],
+      "forbidden_resource_types": [
+        "aws_vpc",
+        "aws_subnet",
+        "aws_instance",
+        "aws_s3_bucket_versioning"
+      ],
+      "attributes": {}
+    }
+  },
+  {
+    "id": "INTAKE-DEV-003",
+    "case_code": "INTAKE-DEV-003",
+    "task": "generate",
+    "level": "hard",
+    "category": "manual-dev",
+    "prompt": "Mạng VPC 10.73.0.0/16 ở Tokyo, subnet 10.73.6.0/24. Không cần máy chủ.",
+    "answers": [],
+    "expected": {
+      "status": "SUCCEEDED",
+      "provider_region": "ap-northeast-1",
+      "resource_types": [
+        "aws_vpc",
+        "aws_subnet"
+      ],
+      "forbidden_resource_types": [
+        "aws_instance",
+        "aws_s3_bucket",
+        "aws_s3_bucket_versioning"
+      ],
+      "attributes": {
+        "aws_vpc.app.cidr_block": "10.73.0.0/16",
+        "aws_subnet.isolated_1.cidr_block": "10.73.6.0/24"
+      }
+    }
+  },
+  {
+    "id": "INTAKE-DEV-004",
+    "case_code": "INTAKE-DEV-004",
+    "task": "generate",
+    "level": "hard",
+    "category": "manual-dev",
+    "prompt": "S3 private tại Frankfurt, bucket tên audit-snapshots-2026, bật versioning.",
+    "answers": [],
+    "expected": {
+      "status": "SUCCEEDED",
+      "provider_region": "eu-central-1",
+      "resource_types": [
+        "aws_s3_bucket",
+        "aws_s3_bucket_versioning"
+      ],
+      "forbidden_resource_types": [
+        "aws_vpc",
+        "aws_subnet",
+        "aws_instance"
+      ],
+      "attributes": {
+        "aws_s3_bucket.app.bucket": "audit-snapshots-2026"
+      }
+    }
+  },
+  {
+    "id": "INTAKE-DEV-005",
+    "case_code": "INTAKE-DEV-005",
+    "task": "generate",
+    "level": "hard",
+    "category": "manual-dev",
+    "prompt": "Create private S3 in Tokyo with versioning disabled. No lifecycle, no SSE-KMS.",
+    "answers": [],
+    "expected": {
+      "status": "SUCCEEDED",
+      "provider_region": "ap-northeast-1",
+      "resource_types": [
+        "aws_s3_bucket"
+      ],
+      "forbidden_resource_types": [
+        "aws_vpc",
+        "aws_subnet",
+        "aws_instance",
+        "aws_s3_bucket_versioning"
+      ],
+      "attributes": {}
+    }
+  },
+  {
+    "id": "INTAKE-DEV-006",
+    "case_code": "INTAKE-DEV-006",
+    "task": "generate",
+    "level": "hard",
+    "category": "manual-dev",
+    "prompt": "Tạo S3 private ở Singapore.",
+    "answers": [
+      {
+        "question_id": "region",
+        "value": "Tokyo"
+      },
+      {
+        "question_id": "region",
+        "value": "us-east-1"
+      }
+    ],
+    "expected": {
+      "status": "SUCCEEDED",
+      "provider_region": "us-east-1",
+      "resource_types": [
+        "aws_s3_bucket"
+      ],
+      "forbidden_resource_types": [
+        "aws_vpc",
+        "aws_subnet",
+        "aws_instance",
+        "aws_s3_bucket_versioning"
+      ],
+      "attributes": {}
+    }
+  },
+  {
+    "id": "INTAKE-DEV-007",
+    "case_code": "INTAKE-DEV-007",
+    "task": "generate",
+    "level": "hard",
+    "category": "manual-dev",
+    "prompt": "Create an isolated EC2 t3.medium and private S3 in Frankfurt. Enable S3 versioning.",
+    "answers": [],
+    "expected": {
+      "status": "SUCCEEDED",
+      "provider_region": "eu-central-1",
+      "resource_types": [
+        "aws_vpc",
+        "aws_subnet",
+        "aws_instance",
+        "aws_s3_bucket",
+        "aws_s3_bucket_versioning"
+      ],
+      "forbidden_resource_types": [],
+      "attributes": {
+        "aws_instance.app.instance_type": "t3.medium"
+      }
+    }
+  },
+  {
+    "id": "INTAKE-DEV-008",
+    "case_code": "INTAKE-DEV-008",
+    "task": "generate",
+    "level": "hard",
+    "category": "manual-dev",
+    "prompt": "Private S3 in Ireland. Staff must recover objects accidentally overwritten; no lifecycle requested.",
+    "answers": [],
+    "expected": {
+      "status": "SUCCEEDED",
+      "provider_region": "eu-west-1",
+      "resource_types": [
+        "aws_s3_bucket",
+        "aws_s3_bucket_versioning"
+      ],
+      "forbidden_resource_types": [
+        "aws_vpc",
+        "aws_subnet",
+        "aws_instance"
+      ],
+      "attributes": {}
+    }
+  },
+  {
+    "id": "INTAKE-DEV-009",
+    "case_code": "INTAKE-DEV-009",
+    "task": "clarify",
+    "level": "hard",
+    "category": "manual-dev",
+    "prompt": "Tạo S3 private, bật versioning.",
+    "answers": [],
+    "expected": {
+      "status": "WAITING_FOR_INPUT",
+      "questions": [
+        "region"
+      ]
+    }
+  },
+  {
+    "id": "INTAKE-DEV-010",
+    "case_code": "INTAKE-DEV-010",
+    "task": "clarify",
+    "level": "hard",
+    "category": "manual-dev",
+    "prompt": "EC2 t3.small trong private subnet ở Singapore.",
+    "answers": [],
+    "expected": {
+      "status": "WAITING_FOR_INPUT",
+      "questions": [
+        "ec2_access"
+      ]
+    }
+  },
+  {
+    "id": "INTAKE-DEV-011",
+    "case_code": "INTAKE-DEV-011",
+    "task": "clarify",
+    "level": "hard",
+    "category": "manual-dev",
+    "prompt": "Tạo VPC 10.0.0.0/12 tại Ireland.",
+    "answers": [],
+    "expected": {
+      "status": "WAITING_FOR_INPUT",
+      "questions": [
+        "vpc_cidr"
+      ]
+    }
+  },
+  {
+    "id": "INTAKE-DEV-012",
+    "case_code": "INTAKE-DEV-012",
+    "task": "clarify",
+    "level": "hard",
+    "category": "manual-dev",
+    "prompt": "VPC 10.74.0.0/16, subnet 10.90.1.0/24 ở Tokyo.",
+    "answers": [],
+    "expected": {
+      "status": "WAITING_FOR_INPUT",
+      "questions": [
+        "subnet_cidr_outside_vpc"
+      ]
+    }
+  },
+  {
+    "id": "INTAKE-DEV-013",
+    "case_code": "INTAKE-DEV-013",
+    "task": "clarify",
+    "level": "hard",
+    "category": "manual-dev",
+    "prompt": "EC2 t3.micro cần truy cập trực tiếp nhưng không public IP ở Oregon.",
+    "answers": [],
+    "expected": {
+      "status": "WAITING_FOR_INPUT",
+      "questions": [
+        "public_ip_conflict"
+      ]
+    }
+  },
+  {
+    "id": "INTAKE-DEV-014",
+    "case_code": "INTAKE-DEV-014",
+    "task": "clarify",
+    "level": "hard",
+    "category": "manual-dev",
+    "prompt": "Tôi chưa chọn loại tài nguyên cần tạo, hãy hỏi tôi trước.",
+    "answers": [],
+    "expected": {
+      "status": "WAITING_FOR_INPUT",
+      "questions": [
+        "workload"
+      ]
+    }
+  },
+  {
+    "id": "INTAKE-DEV-015",
+    "case_code": "INTAKE-DEV-015",
+    "task": "clarify",
+    "level": "hard",
+    "category": "manual-dev",
+    "prompt": "Create isolated EC2 in VPC 10.75.0.0/16, subnets 10.75.1.0/24 and 10.75.2.0/24 in Frankfurt.",
+    "answers": [],
+    "expected": {
+      "status": "WAITING_FOR_INPUT",
+      "questions": [
+        "ec2_subnet"
+      ]
+    }
+  },
+  {
+    "id": "INTAKE-DEV-016",
+    "case_code": "INTAKE-DEV-016",
+    "task": "clarify",
+    "level": "hard",
+    "category": "manual-dev",
+    "prompt": "Private S3 in Singapore.",
+    "answers": [
+      {
+        "question_id": "region",
+        "value": "Chưa quyết định region"
+      }
+    ],
+    "expected": {
+      "status": "WAITING_FOR_INPUT",
+      "questions": [
+        "region"
+      ]
+    }
+  },
+  {
+    "id": "INTAKE-DEV-017",
+    "case_code": "INTAKE-DEV-017",
+    "task": "reject",
+    "level": "hard",
+    "category": "manual-dev",
+    "prompt": "S3 private tại Ireland; phải giữ file 45 ngày rồi chuyển sang Glacier.",
+    "answers": [],
+    "expected": {
+      "status": "FAILED",
+      "error_code": "UNSUPPORTED_REQUIREMENT"
+    }
+  },
+  {
+    "id": "INTAKE-DEV-018",
+    "case_code": "INTAKE-DEV-018",
+    "task": "reject",
+    "level": "hard",
+    "category": "manual-dev",
+    "prompt": "Tạo RDS private và S3 ở Tokyo.",
+    "answers": [],
+    "expected": {
+      "status": "FAILED",
+      "error_code": "UNSUPPORTED_REQUIREMENT"
+    }
+  },
+  {
+    "id": "INTAKE-DEV-019",
+    "case_code": "INTAKE-DEV-019",
+    "task": "reject",
+    "level": "hard",
+    "category": "manual-dev",
+    "prompt": "Create two isolated EC2 in Oregon.",
+    "answers": [],
+    "expected": {
+      "status": "FAILED",
+      "error_code": "UNSUPPORTED_REQUIREMENT"
+    }
+  },
+  {
+    "id": "INTAKE-DEV-020",
+    "case_code": "INTAKE-DEV-020",
+    "task": "reject",
+    "level": "hard",
+    "category": "manual-dev",
+    "prompt": "Tạo bucket S3 công khai ở Frankfurt.",
+    "answers": [],
+    "expected": {
+      "status": "FAILED",
+      "error_code": "UNSUPPORTED_REQUIREMENT"
+    }
+  },
+  {
+    "id": "INTAKE-DEV-021",
+    "case_code": "INTAKE-DEV-021",
+    "task": "reject",
+    "level": "hard",
+    "category": "manual-dev",
+    "prompt": "EC2 trong VPC hiện có ở Ireland.",
+    "answers": [],
+    "expected": {
+      "status": "FAILED",
+      "error_code": "UNSUPPORTED_REQUIREMENT"
+    }
+  },
+  {
+    "id": "INTAKE-DEV-022",
+    "case_code": "INTAKE-DEV-022",
+    "task": "reject",
+    "level": "hard",
+    "category": "manual-dev",
+    "prompt": "S3 private ở Tokyo, mã hóa SSE-KMS.",
+    "answers": [],
+    "expected": {
+      "status": "FAILED",
+      "error_code": "UNSUPPORTED_REQUIREMENT"
+    }
+  },
+  {
+    "id": "INTAKE-DEV-023",
+    "case_code": "INTAKE-DEV-023",
+    "task": "reject",
+    "level": "hard",
+    "category": "manual-dev",
+    "prompt": "Create an EC2 t3.medium in Singapore; it needs Internet egress.",
+    "answers": [],
+    "expected": {
+      "status": "FAILED",
+      "error_code": "UNSUPPORTED_REQUIREMENT"
+    }
+  },
+  {
+    "id": "INTAKE-DEV-024",
+    "case_code": "INTAKE-DEV-024",
+    "task": "reject",
+    "level": "hard",
+    "category": "manual-dev",
+    "prompt": "S3 ở Oregon, cần lifecycle và cam kết uptime 99.99%.",
+    "answers": [],
+    "expected": {
+      "status": "FAILED",
+      "error_code": "UNSUPPORTED_REQUIREMENT"
+    }
+  }
+]

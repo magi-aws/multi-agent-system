@@ -1,0 +1,63 @@
+{
+  "label": "tf-26905518cfbcd228:vi:complete_request:semantic-review",
+  "request": {
+    "model": "deepseek-v4-pro",
+    "messages": [
+      {
+        "role": "system",
+        "content": "Audit a synthetic supervised example for request-to-blueprint learning.\nReturn JSON with exactly: verdict (accept|reject), issues (list of short strings),\ngrounding_correct (boolean), intent_correct (boolean), readiness_correct (boolean),\nand code_context_correct (boolean).\n\nOnly the conversation's USER turns and input_files are visible to the future\nstudent. Original seed code supplied separately is construction provenance, not\nadditional user evidence. Assistant suggestions are not approved facts. The\nblueprint must say what the visible user asked for, not what a hidden reference\narchitecture happens to contain.\n\nCheck every asserted resource/property, counts, regions, booleans, negatives,\nreferences and constraints against the visible input. Evidence quotes existing\nin the input is necessary but not sufficient: the quote must support the field's\nactual meaning and value. All material desired facts must be represented.\nCheck latest explicit corrections override old choices, while unresolved\ncontradictions are preserved and block generation. Missing required information\nmust prompt a focused question, not an invented default. Authorized named\nparameters may remain symbolic. A proposal or observed code fact must not be\npromoted to an unconfirmed desired state. Code edits must preserve unrelated\nrequirements. Readiness must not claim a code fragment is a complete deployable\nproject. A source fragment can define a bounded file-edit task if that scope and\nexternal context are explicit.\n\nReject when the desired output needs facts hidden from the student, when an\nasserted value is unsupported, when meaning is misassigned, when a decision is\ndropped, when the scenario label is wrong, or when you cannot verify the label.\nAccept only if all four booleans are true and issues is empty. Do not repair or\nrewrite the candidate. Do not emit chain-of-thought or claim human review,\ntool execution, Terraform validation or deployment.\n"
+      },
+      {
+        "role": "user",
+        "content": "{\"scenario\": \"complete_request\", \"conversation\": [{\"role\": \"user\", \"content\": \"Hãy tạo cấu hình Terraform cho hai máy EC2. Một máy ở provider aws.California với ami-03130878b60947df3, instance_type t2.micro, count = 1. Máy còn lại ở provider aws.Oregon với ami-0a36eb8fadc976275, instance_type t2.micro. Bạn được phép giữ nguyên các biểu thức provider aws.California và aws.Oregon, không cần dịch chúng sang giá trị khác. Xuất ra định dạng Terraform.\"}], \"input_files\": {}, \"blueprint\": {\"version\": \"magi.aws-blueprint.v1\", \"intent\": \"create\", \"cloud\": \"aws\", \"output_format\": \"terraform\", \"region\": null, \"resources\": [{\"id\": \"aws_instance.testVM_California\", \"type\": \"ec2.instance\", \"operation\": \"create\", \"properties\": {\"provider\": {\"expression\": {\"source_format\": \"terraform\", \"text\": \"aws.California\"}}, \"image_id\": \"ami-03130878b60947df3\", \"instance_type\": \"t2.micro\", \"count\": 1}, \"depends_on\": []}, {\"id\": \"aws_instance.testVM_Oregon\", \"type\": \"ec2.instance\", \"operation\": \"create\", \"properties\": {\"provider\": {\"expression\": {\"source_format\": \"terraform\", \"text\": \"aws.Oregon\"}}, \"image_id\": \"ami-0a36eb8fadc976275\", \"instance_type\": \"t2.micro\"}, \"depends_on\": []}], \"observed_resources\": [], \"constraints\": {}, \"evidence\": [{\"path\": \"/output_format\", \"source\": \"turn:0\", \"quote\": \"Xuất ra định dạng Terraform\"}, {\"path\": \"/resources/0/properties/provider\", \"source\": \"turn:0\", \"quote\": \"provider aws.California\"}, {\"path\": \"/resources/0/properties/image_id\", \"source\": \"turn:0\", \"quote\": \"ami-03130878b60947df3\"}, {\"path\": \"/resources/0/properties/instance_type\", \"source\": \"turn:0\", \"quote\": \"instance_type t2.micro\"}, {\"path\": \"/resources/0/properties/count\", \"source\": \"turn:0\", \"quote\": \"count = 1\"}, {\"path\": \"/resources/1/properties/provider\", \"source\": \"turn:0\", \"quote\": \"provider aws.Oregon\"}, {\"path\": \"/resources/1/properties/image_id\", \"source\": \"turn:0\", \"quote\": \"ami-0a36eb8fadc976275\"}, {\"path\": \"/resources/1/properties/instance_type\", \"source\": \"turn:0\", \"quote\": \"instance_type t2.micro\"}], \"questions\": [], \"conflicts\": [], \"proposals\": [], \"ready\": true}, \"annotation_notes\": \"Region remains null because the request specifies provider aliases rather than a concrete AWS region. The provider expressions are retained as Terraform expressions.\"}"
+      }
+    ],
+    "response_format": {
+      "type": "json_object"
+    },
+    "max_tokens": 2048,
+    "temperature": 0,
+    "thinking": {
+      "type": "disabled"
+    }
+  },
+  "status": "OK",
+  "attempts": [],
+  "response": {
+    "id": "68f2ebc6-bc5a-4cc0-b1d3-49338a569562",
+    "object": "chat.completion",
+    "created": 1797699882,
+    "model": "deepseek-v4-pro",
+    "choices": [
+      {
+        "index": 0,
+        "message": {
+          "role": "assistant",
+          "content": "{\n  \"verdict\": \"accept\",\n  \"issues\": [],\n  \"grounding_correct\": true,\n  \"intent_correct\": true,\n  \"readiness_correct\": true,\n  \"code_context_correct\": true\n}"
+        },
+        "logprobs": null,
+        "finish_reason": "stop"
+      }
+    ],
+    "usage": {
+      "prompt_tokens": 1117,
+      "completion_tokens": 51,
+      "total_tokens": 1168,
+      "prompt_tokens_details": {
+        "cached_tokens": 0
+      },
+      "prompt_cache_hit_tokens": 0,
+      "prompt_cache_miss_tokens": 1117
+    },
+    "system_fingerprint": "d400d062347a13495558bb956f2a0a0c"
+  },
+  "output": {
+    "verdict": "accept",
+    "issues": [],
+    "grounding_correct": true,
+    "intent_correct": true,
+    "readiness_correct": true,
+    "code_context_correct": true
+  },
+  "elapsed_seconds": 1.2379296769998973
+}

@@ -147,7 +147,11 @@ class WebsiteTests(unittest.TestCase):
     def test_independent_checks_reject_open_ssh_or_missing_gateway(self):
         spec, _ = resolve(FACTS, [], True)
         source = render(spec)
-        broken = source.replace('"from_port": 80', '"from_port": 22')
+        broken = source.replace('"from_port" : 80', '"from_port" : 22')
+        self.assertNotEqual(source, broken)
+        _, checks = verify(broken, spec)
+        self.assertEqual('FAIL', next(c['status'] for c in checks if c['id'] == 'web.http_only'))
+        broken = source.replace('"from_port" : 443', '"from_port" : 0')
         self.assertNotEqual(source, broken)
         _, checks = verify(broken, spec)
         self.assertEqual('FAIL', next(c['status'] for c in checks if c['id'] == 'web.http_only'))

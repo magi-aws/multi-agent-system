@@ -1,0 +1,12 @@
+{
+  "selected": 64,
+  "requested": 64,
+  "streamed_bytes": 1701027,
+  "source_url": "https://huggingface.co/datasets/SASVAAI/terraform-multicloud/resolve/dced854e79a6aadb89f12b3ba74b31720264ea40/data/train.jsonl",
+  "rejection_reasons": {
+    "External/dynamic context needs a project-aware collection pass": 28,
+    "Seed outside pilot context/graph limits": 3,
+    "Too many properties for first pilot": 2
+  },
+  "note": "Single-file fragments retained explicitly, never described as standalone deployable projects."
+}

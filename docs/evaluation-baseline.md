@@ -6,6 +6,12 @@ chưa có kết quả chạy public dataset với model thật hoặc Terraform 
 `python -m iac_agent.evaluation --cases eval/smoke.json`; đây là smoke regression,
 không phải điểm IaC-Eval hay baseline đầy đủ 100 ca đề xuất bên dưới.
 
+Đã bổ sung `eval/system-1000.json`: 500 ca generation, 200 clarification, 220
+refusal và 80 topology inspection, chia 400 easy / 350 medium / 250 hard. Bộ này
+được sinh từ template nội bộ; fixture đạt 1,000/1,000 khi kiểm tra nhãn tại thời
+điểm tạo. Không coi kết quả đó là live-model score, mẫu thực tế độc lập hay bằng
+chứng Terraform deployable. Chi tiết và lệnh chạy nằm tại [eval/README.md](../eval/README.md).
+
 ## 1. Nguồn dữ liệu đã kiểm tra
 
 | Dataset | Dữ liệu và quy mô | Dùng cho | License trong metadata |

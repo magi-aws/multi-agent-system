@@ -1,0 +1,10 @@
+{
+  "id": "phanmnhtn/magi-aws-blueprint-source-bank-20261220",
+  "title": "MAGI AWS source bank tools 20261220",
+  "licenses": [
+    {
+      "name": "other"
+    }
+  ],
+  "description": "Private source collection code, MIT. Source URLs are pinned in collector. No credentials, private user inputs, training labels or dataset rows uploaded. See LICENSE.txt."
+}

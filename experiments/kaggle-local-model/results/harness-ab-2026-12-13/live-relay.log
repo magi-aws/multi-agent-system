@@ -1,0 +1,26 @@
+{"event": "live_trace_uploaded", "spans": 31, "batches": 10}
+{"event": "live_trace_uploaded", "spans": 53, "batches": 20}
+{"event": "live_trace_uploaded", "spans": 84, "batches": 30}
+{"event": "live_trace_uploaded", "spans": 107, "batches": 40}
+{"completed": 20, "passed": 9, "by_task": {"generate": 8, "clarify": 4, "reject": 6, "inspect": 2}, "by_shard": {"1": 10, "0": 10}, "last_case": {"event": "case", "shard": 0, "mode": "full", "id": "MAGI-000677", "task": "reject", "passed": false, "error": null, "seconds": 3.23663, "model_calls": 2}}
+{"event": "live_trace_uploaded", "spans": 128, "batches": 50}
+{"event": "live_trace_uploaded", "spans": 152, "batches": 60}
+{"event": "stream_reconnect", "type": "ChunkedEncodingError"}
+{"event": "live_trace_uploaded", "spans": 172, "batches": 70}
+{"event": "live_trace_uploaded", "spans": 200, "batches": 80}
+{"completed": 40, "passed": 20, "by_task": {"generate": 16, "clarify": 8, "reject": 12, "inspect": 4}, "by_shard": {"1": 20, "0": 20}, "last_case": {"event": "case", "shard": 1, "mode": "full_lmfe", "id": "MAGI-000362", "task": "inspect", "passed": true, "error": null, "seconds": 0.0015400000000000001, "model_calls": 0}}
+{"event": "live_trace_uploaded", "spans": 223, "batches": 90}
+{"event": "live_trace_uploaded", "spans": 249, "batches": 100}
+{"event": "live_trace_uploaded", "spans": 274, "batches": 110}
+{"event": "live_trace_uploaded", "spans": 296, "batches": 120}
+{"event": "live_trace_uploaded", "spans": 321, "batches": 130}
+{"completed": 60, "passed": 28, "by_task": {"generate": 25, "clarify": 12, "reject": 18, "inspect": 5}, "by_shard": {"1": 29, "0": 31}, "last_case": {"event": "case", "shard": 1, "mode": "full_lmfe", "id": "MAGI-000930", "task": "reject", "passed": true, "error": "UNSUPPORTED_REQUIREMENT", "seconds": 8.92994, "model_calls": 1}}
+{"event": "live_trace_uploaded", "spans": 346, "batches": 140}
+{"event": "live_trace_uploaded", "spans": 372, "batches": 150}
+{"event": "stream_reconnect", "type": "ChunkedEncodingError"}
+{"event": "live_trace_uploaded", "spans": 401, "batches": 160}
+{"event": "live_trace_uploaded", "spans": 426, "batches": 170}
+{"completed": 80, "passed": 38, "by_task": {"generate": 32, "clarify": 16, "reject": 24, "inspect": 8}, "by_shard": {"1": 40, "0": 40}, "last_case": {"event": "case", "shard": 0, "mode": "full_lmfe_checklist", "id": "MAGI-000677", "task": "reject", "passed": false, "error": null, "seconds": 7.458060000000001, "model_calls": 3}}
+{"event": "live_trace_uploaded", "spans": 453, "batches": 180}
+{"event": "output_archive", "path": "/kaggle/working/results.zip", "bytes": 853967}
+{"event": "output_archive", "path": "/kaggle/working/results.zip", "bytes": 853967}

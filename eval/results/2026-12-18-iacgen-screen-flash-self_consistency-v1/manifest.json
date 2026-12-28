@@ -1,0 +1,58 @@
+{
+  "dataset_sha256": "217636cb7ae8904b08a03abd82b3d7232d78b2e064125f083a458a62770f8a8f",
+  "case_ids": [
+    "iacgen-native-000",
+    "iacgen-native-003",
+    "iacgen-native-007",
+    "iacgen-native-014",
+    "iacgen-native-020",
+    "iacgen-native-001",
+    "iacgen-native-006",
+    "iacgen-native-009",
+    "iacgen-native-034",
+    "iacgen-native-024"
+  ],
+  "roles": {
+    "extractor": "deepseek-flash",
+    "critic": "deepseek-flash",
+    "synthesizer": "deepseek-flash"
+  },
+  "method": "self_consistency",
+  "repeats": 3,
+  "max_tokens": 1024,
+  "temperature": 0,
+  "thinking": false,
+  "self_consistency_temperature": 0.7,
+  "created_at": "2026-12-18T16:43:43.492473+00:00",
+  "prompt_hashes": {
+    "critic-v1.md": "ec1e5a4f3e64ebde14622b208b565f72341d9f11f6caf5fcd7685a4947ece506",
+    "examples-format-v1.json": "e7dee5e11fdfacbcbc85888ac236ffd00ed7959f45b0155b486f1d5ee4af3322",
+    "examples-v1.json": "4452624cdad829b60a757c6960f5837acaf377c067670a074ed8e7dcb1b6cc29",
+    "field-mapping-v1.md": "2d39a426da6234eb08c83f0c5de452aff2e87509369b81af0c37b8bffd086d0f",
+    "gaps-v1.md": "9f4079de3b72029a8e31b266c843f031189a4bc5c83e1e1b0b1df28fd759329f",
+    "legacy-app-v1.md": "357e3d0f3c8940c0b16c2b78598a123c6ba382195735150754e85f7480be408b",
+    "structured-v1.md": "8fd96b65f963b60be88a59362511ae96c75cf370b817414c61da2bb3be664ace",
+    "synthesize-v1.md": "42cc802bb466b063a2440fdab387e672c74f06f7fc41391190eb391c4f733e61",
+    "verify-v1.md": "7b1e62dcce7e5f59852c4287cbf5322fafbdb65e16ca24dc1d24526d8aa5fa7b"
+  },
+  "method_hashes": {
+    "baseline.py": "55a36e8273090293ad027117ac29a6f3e36c84911c7179c9f0b9b8837da9e9db",
+    "reflection.py": "c63b184d07d248015295bf70c2a41f7cab97d33210655c2f9fb4abc172d97e55",
+    "structured.py": "cc03523df6d64855b842c14d42439ef5f2ac1d88c58e81c5bbda5f3567900cd1",
+    "fewshot.py": "baf68b9516a63055500f3b7980ce2f0b8a36f114665ebbfbfa35d5a8db145955",
+    "format_instruction.py": "daa5ea9c30e21d825235247e3721a9ed9fdc614a76d1e4b79e3c02d58a3e9c71",
+    "common.py": "2c13a542477b1ea4cf2f3f93a7a1d6bc0aed50cb1d7ad5b278ddc81a62c18374",
+    "gaps.py": "0fe578db0f631447b5875839ed550df0b8c98549b490fe83eb37b55a2ff9196c",
+    "fewshot_format.py": "934466566af16b656851d65d3ec246f0ff6025011375226ea2ee7d9474c8af98",
+    "__init__.py": "e2c5ab60bad1c6d08935d5b374ec55e33a71a7b309c59d8ce0f8e04e9ee37ae6",
+    "consistency.py": "ab7dff1161712feb5897386a45dc8d0b9a9ab66d81406d6b77e1e6b9ce6f3ab2",
+    "decomposed.py": "b2549e472e253a9f06da92c98285eb94d8758dcd4d5f78ab4250b99c60275115"
+  },
+  "grader_sha256": "b2ec86a7960e404e74c35cdeb0738e8494c31fc9ecbbc38cc9f395af84754c8e",
+  "contract_sha256": "0a53a423926350ac44708f5edc1069b2973ffa73c34c45d4a62dc09dd1665f82",
+  "decoder": "JSON-object mode plus post-generation schema validation; not token-level schema filtering",
+  "cache_policy": "same independent trial only; no cross-replicate deduplication",
+  "profile": "flash",
+  "registry_sha256": "e62fb6b202fa3519f5b4b71fba53933781621a24b3b3cf88beff46c2658ae5a1",
+  "cost_note": "Observed token usage × published low/high price bounds; cost_usd is upper estimate, not a billing receipt."
+}

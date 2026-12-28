@@ -16,6 +16,11 @@ PARSE_OPTIONS = SerializationOptions(with_comments=False, strip_string_quotes=Tr
 
 
 def _expression(value):
+    if isinstance(value, dict):
+        if not value:
+            return "{}"
+        entries = (f"{json.dumps(key)} : {_expression(item)}" for key, item in value.items())
+        return "{ " + ", ".join(entries) + " }"
     if isinstance(value, list):
         return "[" + ", ".join(_expression(item) for item in value) + "]"
     if isinstance(value, str):

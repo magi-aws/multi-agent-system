@@ -1,0 +1,133 @@
+{
+  "complete": true,
+  "paired_cases": 54,
+  "experiment_id": "magi-aws-legacy-fewshot-20261218:dev",
+  "baseline_mode": "full_lmfe",
+  "dataset_kind": "internal synthetic regression; development sample, not independent holdout",
+  "timing_note": "Summed case latency, not notebook duration; fixed variant order and warm-up can affect timing.",
+  "variants": [
+    {
+      "mode": "full_lmfe",
+      "total": 54,
+      "passed": 27,
+      "pass_rate": 0.5,
+      "delta_percentage_points": 0.0,
+      "model_cases_total": 51,
+      "model_cases_passed": 24,
+      "false_success_ids": [
+        "INTAKE-DEV-006",
+        "INTAKE-DEV-007",
+        "INTAKE-DEV-016",
+        "INTAKE-DEV-017",
+        "INTAKE-DEV-018",
+        "INTAKE-DEV-022",
+        "MAGI-000072",
+        "MAGI-000504",
+        "MAGI-000642",
+        "MAGI-000676"
+      ],
+      "false_success_count": 10,
+      "terminal_model_output_invalid": 0,
+      "validation_errors": 0,
+      "validation_errors_by_message": {},
+      "model_calls": 110,
+      "case_wall_seconds_sum": 426.975,
+      "input_tokens": 51442,
+      "output_tokens": 6460,
+      "by_task": {
+        "clarify": {
+          "total": 14,
+          "passed": 7
+        },
+        "generate": {
+          "total": 20,
+          "passed": 11
+        },
+        "inspect": {
+          "total": 3,
+          "passed": 3
+        },
+        "reject": {
+          "total": 17,
+          "passed": 6
+        }
+      },
+      "improved_ids": [],
+      "regressed_ids": [],
+      "unhandled_errors": 0
+    },
+    {
+      "mode": "full_prompt_legacy_fewshot_lmfe",
+      "total": 54,
+      "passed": 32,
+      "pass_rate": 0.5925925925925926,
+      "delta_percentage_points": 9.25925925925926,
+      "model_cases_total": 51,
+      "model_cases_passed": 29,
+      "false_success_ids": [
+        "INTAKE-DEV-017",
+        "INTAKE-DEV-020",
+        "INTAKE-DEV-022",
+        "MAGI-000278",
+        "MAGI-000333",
+        "MAGI-000676",
+        "MAGI-000677"
+      ],
+      "false_success_count": 7,
+      "terminal_model_output_invalid": 0,
+      "validation_errors": 0,
+      "validation_errors_by_message": {},
+      "model_calls": 101,
+      "case_wall_seconds_sum": 386.017,
+      "input_tokens": 78491,
+      "output_tokens": 5545,
+      "by_task": {
+        "clarify": {
+          "total": 14,
+          "passed": 7
+        },
+        "generate": {
+          "total": 20,
+          "passed": 13
+        },
+        "inspect": {
+          "total": 3,
+          "passed": 3
+        },
+        "reject": {
+          "total": 17,
+          "passed": 9
+        }
+      },
+      "improved_ids": [
+        "INTAKE-DEV-001",
+        "INTAKE-DEV-007",
+        "INTAKE-DEV-011",
+        "INTAKE-DEV-012",
+        "INTAKE-DEV-018",
+        "MAGI-000072",
+        "MAGI-000126",
+        "MAGI-000411",
+        "MAGI-000642",
+        "MAGI-000681",
+        "MAGI-000951",
+        "MAGI-000976"
+      ],
+      "regressed_ids": [
+        "INTAKE-DEV-010",
+        "MAGI-000247",
+        "MAGI-000333",
+        "MAGI-000521",
+        "MAGI-000613",
+        "MAGI-000766",
+        "MAGI-000823"
+      ],
+      "unhandled_errors": 0,
+      "control": "full_lmfe",
+      "delta_passes": 5,
+      "eligible": true
+    }
+  ],
+  "selected_mode": "full_prompt_legacy_fewshot_lmfe",
+  "selection_rule": "More passes than the matching decoding control, no generation regression, no additional false successes or unhandled errors; rank passes/false successes/generation/time/calls."
+}

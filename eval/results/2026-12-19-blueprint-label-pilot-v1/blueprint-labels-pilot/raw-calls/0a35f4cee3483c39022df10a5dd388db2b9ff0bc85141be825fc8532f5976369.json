@@ -1,0 +1,155 @@
+{
+  "label": "tf-26905518cfbcd228:vi:complete_request",
+  "request": {
+    "model": "deepseek-flash",
+    "messages": [
+      {
+        "role": "system",
+        "content": "You create supervised training examples for a requirements-understanding agent.\nThe label is the desired OUTPUT blueprint, not an instruction about the task.\nReturn one JSON object with keys conversation, input_files, blueprint, annotation_notes.\nconversation is a list of {role: user|assistant, content: string}, ending in user.\ninput_files maps relative file names to source strings; normally empty.\nannotation_notes is a short string recording remaining label limitations.\nblueprint must conform exactly to the JSON schema supplied in the request.\n\nYou receive a real code seed, its mechanically parsed resource graph, language,\nand scenario. The source is a seed for constructing a synthetic user request;\nit is NOT visible to the future intake agent unless copied into input_files.\nDo not place gold answers, the resource graph, or annotation instructions in the\nuser messages. Write plausible requests in the requested language, not a JSON\ndump. Technical names/literals may remain in English. Preserve literal values.\n\nTask semantics:\n- complete_request: a user explicitly requests the infrastructure in the graph.\n  State all required properties/references and target output format, and explicitly\n  authorize parameterization for any source expressions or unknown parameters.\n  Keep graph facts that the user really states; use intent=create and ready=true.\n- missing_detail: request the same workload but omit a meaningful property or\n  region. Remove that desired fact from the label, ask one focused blocking\n  question, ready=false. Do not disclose the omitted answer anywhere in input.\n- contradiction: the user gives incompatible values for one desired property\n  without correcting the first. Omit its asserted value, retain both quoted\n  values in conflicts, ask a blocking question, ready=false.\n- correction: write a short conversation where the user explicitly replaces an\n  earlier decision. Only the latest choice remains asserted. This is not an\n  unresolved conflict. Keep all earlier user decisions that were not replaced.\n- code_edit: put the original code in input_files. The user explicitly adopts\n  that baseline, keeps the same format, requests one property change and says\n  to preserve unrelated settings. observed_resources describe the original;\n  resources describe the requested state with operation=update. Ground unchanged\n  properties in file evidence and the changed property in the user message.\n- assistant_proposal: the user has an underspecified workload. An assistant\n  proposes a concrete design; the user's final turn does not approve it. Keep\n  proposals separate, ask a blocking question, and do not assert the assistant's\n  proposed facts as user requirements. ready=false.\n\nGrounding and readiness:\n- Use evidence paths as JSON pointers into the blueprint; sources are turn:0,\n  turn:1, etc. (zero-based conversation index), or file:<filename>.\n- Quotes must be exact substrings of a visible USER turn or input file. Never\n  cite an assistant suggestion as user evidence. Use short, specific quotes.\n- Every resource type and desired property must have evidence. Unknown facts\n  must be absent, not null placeholders in properties. Region may be null.\n- Distinguish existing/referenced infrastructure from resources to create.\n- output_format is terraform/cloudformation/unspecified, not an AWS service.\n- Numeric/boolean facts must retain their meaning, including explicit negatives.\n- Do not silently assume default region, CIDR, size, public access, IAM, HA or budget.\n- Preserve backend expressions explicitly if they cannot be translated losslessly.\n- ready=true only for create/modify with desired resources, a specified format,\n  no unresolved conflict and no blocking questions. Source-file fragments are\n  not automatically deployable projects.\n- Do not emit chain-of-thought. annotation_notes contains only concise, externally\n  checkable limitations. Do not claim human review, tool validation or deployment.\n"
+      },
+      {
+        "role": "user",
+        "content": "{\"source_format\": \"terraform\", \"artifact_scope\": \"source_file_fragment\", \"source_files\": {\"main.tf\": \"/* Staus of this template :  Run perfect  */\\nresource \\\"aws_instance\\\" \\\"testVM_California\\\" {\\n    provider = aws.California\\n    ami = \\\"ami-03130878b60947df3\\\"\\n    instance_type = \\\"t2.micro\\\"\\n    count = 1\\n \\n}\\nresource \\\"aws_instance\\\" \\\"testVM_Oregon\\\" {\\n    provider = aws.Oregon\\n\\n    ami = \\\"ami-0a36eb8fadc976275\\\"\\n    instance_type = \\\"t2.micro\\\"\\n \\n}\"}, \"source_graph\": {\"resources\": [{\"id\": \"aws_instance.testVM_California\", \"type\": \"ec2.instance\", \"operation\": \"create\", \"properties\": {\"provider\": {\"expression\": {\"source_format\": \"terraform\", \"text\": \"aws.California\"}}, \"image_id\": \"ami-03130878b60947df3\", \"instance_type\": \"t2.micro\", \"count\": 1}, \"depends_on\": []}, {\"id\": \"aws_instance.testVM_Oregon\", \"type\": \"ec2.instance\", \"operation\": \"create\", \"properties\": {\"provider\": {\"expression\": {\"source_format\": \"terraform\", \"text\": \"aws.Oregon\"}}, \"image_id\": \"ami-0a36eb8fadc976275\", \"instance_type\": \"t2.micro\"}, \"depends_on\": []}], \"parameters\": [], \"source_format\": \"terraform\"}, \"language\": \"vi\", \"scenario\": \"complete_request\", \"blueprint_schema\": {\"type\": \"object\", \"properties\": {\"version\": {\"const\": \"magi.aws-blueprint.v1\"}, \"intent\": {\"enum\": [\"create\", \"modify\", \"inspect\", \"clarify\"]}, \"cloud\": {\"const\": \"aws\"}, \"output_format\": {\"enum\": [\"terraform\", \"cloudformation\", \"unspecified\"]}, \"region\": {\"type\": [\"string\", \"null\"]}, \"resources\": {\"type\": \"array\", \"items\": {\"type\": \"object\", \"properties\": {\"id\": {\"type\": \"string\", \"minLength\": 1}, \"type\": {\"enum\": [\"cloudwatch.alarm\", \"dynamodb.table\", \"ec2.instance\", \"ec2.internet_gateway\", \"ec2.security_group\", \"ec2.subnet\", \"ec2.vpc\", \"efs.filesystem\", \"iam.role\", \"lambda.function\", \"logs.group\", \"rds.instance\", \"rds.subnet_group\", \"s3.bucket\", \"sns.topic\", \"sqs.queue\"]}, \"operation\": {\"enum\": [\"create\", \"update\", \"reference\", \"unspecified\"]}, \"properties\": {\"type\": \"object\", \"additionalProperties\": {\"type\": [\"string\", \"number\", \"boolean\", \"array\", \"object\", \"null\"]}}, \"depends_on\": {\"type\": \"array\", \"items\": {\"type\": \"string\", \"minLength\": 1}, \"uniqueItems\": true}}, \"required\": [\"id\", \"type\", \"operation\", \"properties\", \"depends_on\"], \"additionalProperties\": false}}, \"observed_resources\": {\"type\": \"array\", \"items\": {\"type\": \"object\", \"properties\": {\"id\": {\"type\": \"string\", \"minLength\": 1}, \"type\": {\"enum\": [\"cloudwatch.alarm\", \"dynamodb.table\", \"ec2.instance\", \"ec2.internet_gateway\", \"ec2.security_group\", \"ec2.subnet\", \"ec2.vpc\", \"efs.filesystem\", \"iam.role\", \"lambda.function\", \"logs.group\", \"rds.instance\", \"rds.subnet_group\", \"s3.bucket\", \"sns.topic\", \"sqs.queue\"]}, \"operation\": {\"enum\": [\"create\", \"update\", \"reference\", \"unspecified\"]}, \"properties\": {\"type\": \"object\", \"additionalProperties\": {\"type\": [\"string\", \"number\", \"boolean\", \"array\", \"object\", \"null\"]}}, \"depends_on\": {\"type\": \"array\", \"items\": {\"type\": \"string\", \"minLength\": 1}, \"uniqueItems\": true}}, \"required\": [\"id\", \"type\", \"operation\", \"properties\", \"depends_on\"], \"additionalProperties\": false}}, \"constraints\": {\"type\": \"object\", \"additionalProperties\": {\"type\": [\"string\", \"number\", \"boolean\", \"array\", \"object\", \"null\"]}}, \"evidence\": {\"type\": \"array\", \"items\": {\"type\": \"object\", \"properties\": {\"path\": {\"type\": \"string\", \"minLength\": 1}, \"source\": {\"type\": \"string\", \"minLength\": 1}, \"quote\": {\"type\": \"string\", \"minLength\": 1}}, \"required\": [\"path\", \"source\", \"quote\"], \"additionalProperties\": false}}, \"questions\": {\"type\": \"array\", \"items\": {\"type\": \"object\", \"properties\": {\"path\": {\"type\": \"string\", \"minLength\": 1}, \"question\": {\"type\": \"string\", \"minLength\": 1}, \"blocking\": {\"type\": \"boolean\"}}, \"required\": [\"path\", \"question\", \"blocking\"], \"additionalProperties\": false}}, \"conflicts\": {\"type\": \"array\", \"items\": {\"type\": \"object\", \"properties\": {\"path\": {\"type\": \"string\", \"minLength\": 1}, \"values\": {\"type\": \"array\", \"items\": {\"type\": [\"string\", \"number\", \"boolean\", \"array\", \"object\", \"null\"]}, \"minItems\": 2}, \"evidence\": {\"type\": \"array\", \"items\": {\"type\": \"object\", \"properties\": {\"path\": {\"type\": \"string\", \"minLength\": 1}, \"source\": {\"type\": \"string\", \"minLength\": 1}, \"quote\": {\"type\": \"string\", \"minLength\": 1}}, \"required\": [\"path\", \"source\", \"quote\"], \"additionalProperties\": false}, \"minItems\": 2}}, \"required\": [\"path\", \"values\", \"evidence\"], \"additionalProperties\": false}}, \"proposals\": {\"type\": \"array\", \"items\": {\"type\": \"object\", \"properties\": {\"path\": {\"type\": \"string\", \"minLength\": 1}, \"value\": {\"type\": [\"string\", \"number\", \"boolean\", \"array\", \"object\", \"null\"]}, \"reason\": {\"type\": \"string\", \"minLength\": 1}}, \"required\": [\"path\", \"value\", \"reason\"], \"additionalProperties\": false}}, \"ready\": {\"type\": \"boolean\"}}, \"required\": [\"version\", \"intent\", \"cloud\", \"output_format\", \"region\", \"resources\", \"observed_resources\", \"constraints\", \"evidence\", \"questions\", \"conflicts\", \"proposals\", \"ready\"], \"additionalProperties\": false, \"$schema\": \"https://json-schema.org/draft/2020-12/schema\"}}"
+      }
+    ],
+    "response_format": {
+      "type": "json_object"
+    },
+    "max_tokens": 8192,
+    "temperature": 0.6,
+    "thinking": {
+      "type": "disabled"
+    }
+  },
+  "status": "OK",
+  "attempts": [],
+  "response": {
+    "id": "2203e6c6-5014-4ff9-b834-622f9c024820",
+    "object": "chat.completion",
+    "created": 1797699851,
+    "model": "deepseek-flash",
+    "choices": [
+      {
+        "index": 0,
+        "message": {
+          "role": "assistant",
+          "content": "{\n  \"conversation\": [\n    {\n      \"role\": \"user\",\n      \"content\": \"Hãy tạo cấu hình Terraform cho hai máy EC2. Một máy ở provider aws.California với ami-03130878b60947df3, instance_type t2.micro, count = 1. Máy còn lại ở provider aws.Oregon với ami-0a36eb8fadc976275, instance_type t2.micro. Bạn được phép giữ nguyên các biểu thức provider aws.California và aws.Oregon, không cần dịch chúng sang giá trị khác. Xuất ra định dạng Terraform.\"\n    }\n  ],\n  \"input_files\": {},\n  \"blueprint\": {\n    \"version\": \"magi.aws-blueprint.v1\",\n    \"intent\": \"create\",\n    \"cloud\": \"aws\",\n    \"output_format\": \"terraform\",\n    \"region\": null,\n    \"resources\": [\n      {\n        \"id\": \"aws_instance.testVM_California\",\n        \"type\": \"ec2.instance\",\n        \"operation\": \"create\",\n        \"properties\": {\n          \"provider\": {\n            \"expression\": {\n              \"source_format\": \"terraform\",\n              \"text\": \"aws.California\"\n            }\n          },\n          \"image_id\": \"ami-03130878b60947df3\",\n          \"instance_type\": \"t2.micro\",\n          \"count\": 1\n        },\n        \"depends_on\": []\n      },\n      {\n        \"id\": \"aws_instance.testVM_Oregon\",\n        \"type\": \"ec2.instance\",\n        \"operation\": \"create\",\n        \"properties\": {\n          \"provider\": {\n            \"expression\": {\n              \"source_format\": \"terraform\",\n              \"text\": \"aws.Oregon\"\n            }\n          },\n          \"image_id\": \"ami-0a36eb8fadc976275\",\n          \"instance_type\": \"t2.micro\"\n        },\n        \"depends_on\": []\n      }\n    ],\n    \"observed_resources\": [],\n    \"constraints\": {},\n    \"evidence\": [\n      {\n        \"path\": \"/output_format\",\n        \"source\": \"turn:0\",\n        \"quote\": \"Xuất ra định dạng Terraform\"\n      },\n      {\n        \"path\": \"/resources/0/properties/provider\",\n        \"source\": \"turn:0\",\n        \"quote\": \"provider aws.California\"\n      },\n      {\n        \"path\": \"/resources/0/properties/image_id\",\n        \"source\": \"turn:0\",\n        \"quote\": \"ami-03130878b60947df3\"\n      },\n      {\n        \"path\": \"/resources/0/properties/instance_type\",\n        \"source\": \"turn:0\",\n        \"quote\": \"instance_type t2.micro\"\n      },\n      {\n        \"path\": \"/resources/0/properties/count\",\n        \"source\": \"turn:0\",\n        \"quote\": \"count = 1\"\n      },\n      {\n        \"path\": \"/resources/1/properties/provider\",\n        \"source\": \"turn:0\",\n        \"quote\": \"provider aws.Oregon\"\n      },\n      {\n        \"path\": \"/resources/1/properties/image_id\",\n        \"source\": \"turn:0\",\n        \"quote\": \"ami-0a36eb8fadc976275\"\n      },\n      {\n        \"path\": \"/resources/1/properties/instance_type\",\n        \"source\": \"turn:0\",\n        \"quote\": \"instance_type t2.micro\"\n      }\n    ],\n    \"questions\": [],\n    \"conflicts\": [],\n    \"proposals\": [],\n    \"ready\": true\n  },\n  \"annotation_notes\": \"Region remains null because the request specifies provider aliases rather than a concrete AWS region. The provider expressions are retained as Terraform expressions.\"\n}"
+        },
+        "logprobs": null,
+        "finish_reason": "stop"
+      }
+    ],
+    "usage": {
+      "prompt_tokens": 2368,
+      "completion_tokens": 827,
+      "total_tokens": 3195,
+      "prompt_tokens_details": {
+        "cached_tokens": 0
+      },
+      "prompt_cache_hit_tokens": 0,
+      "prompt_cache_miss_tokens": 2368
+    },
+    "system_fingerprint": "73542ed2c8053d571c85d712aa4ac397"
+  },
+  "output": {
+    "conversation": [
+      {
+        "role": "user",
+        "content": "Hãy tạo cấu hình Terraform cho hai máy EC2. Một máy ở provider aws.California với ami-03130878b60947df3, instance_type t2.micro, count = 1. Máy còn lại ở provider aws.Oregon với ami-0a36eb8fadc976275, instance_type t2.micro. Bạn được phép giữ nguyên các biểu thức provider aws.California và aws.Oregon, không cần dịch chúng sang giá trị khác. Xuất ra định dạng Terraform."
+      }
+    ],
+    "input_files": {},
+    "blueprint": {
+      "version": "magi.aws-blueprint.v1",
+      "intent": "create",
+      "cloud": "aws",
+      "output_format": "terraform",
+      "region": null,
+      "resources": [
+        {
+          "id": "aws_instance.testVM_California",
+          "type": "ec2.instance",
+          "operation": "create",
+          "properties": {
+            "provider": {
+              "expression": {
+                "source_format": "terraform",
+                "text": "aws.California"
+              }
+            },
+            "image_id": "ami-03130878b60947df3",
+            "instance_type": "t2.micro",
+            "count": 1
+          },
+          "depends_on": []
+        },
+        {
+          "id": "aws_instance.testVM_Oregon",
+          "type": "ec2.instance",
+          "operation": "create",
+          "properties": {
+            "provider": {
+              "expression": {
+                "source_format": "terraform",
+                "text": "aws.Oregon"
+              }
+            },
+            "image_id": "ami-0a36eb8fadc976275",
+            "instance_type": "t2.micro"
+          },
+          "depends_on": []
+        }
+      ],
+      "observed_resources": [],
+      "constraints": {},
+      "evidence": [
+        {
+          "path": "/output_format",
+          "source": "turn:0",
+          "quote": "Xuất ra định dạng Terraform"
+        },
+        {
+          "path": "/resources/0/properties/provider",
+          "source": "turn:0",
+          "quote": "provider aws.California"
+        },
+        {
+          "path": "/resources/0/properties/image_id",
+          "source": "turn:0",
+          "quote": "ami-03130878b60947df3"
+        },
+        {
+          "path": "/resources/0/properties/instance_type",
+          "source": "turn:0",
+          "quote": "instance_type t2.micro"
+        },
+        {
+          "path": "/resources/0/properties/count",
+          "source": "turn:0",
+          "quote": "count = 1"
+        },
+        {
+          "path": "/resources/1/properties/provider",
+          "source": "turn:0",
+          "quote": "provider aws.Oregon"
+        },
+        {
+          "path": "/resources/1/properties/image_id",
+          "source": "turn:0",
+          "quote": "ami-0a36eb8fadc976275"
+        },
+        {
+          "path": "/resources/1/properties/instance_type",
+          "source": "turn:0",
+          "quote": "instance_type t2.micro"
+        }
+      ],
+      "questions": [],
+      "conflicts": [],
+      "proposals": [],
+      "ready": true
+    },
+    "annotation_notes": "Region remains null because the request specifies provider aliases rather than a concrete AWS region. The provider expressions are retained as Terraform expressions."
+  },
+  "elapsed_seconds": 2.401651328000071
+}

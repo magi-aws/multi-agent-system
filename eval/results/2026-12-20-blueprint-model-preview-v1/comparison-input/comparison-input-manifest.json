@@ -1,0 +1,29 @@
+{
+  "schema": "magi.preview-comparison-input.v1",
+  "source_hashes": {
+    "blueprint_data.py": "ff66865f0bcbc3866addb19fa477ce1f8eba2e95cc0cd03db1883aec9815b3c5",
+    "preview_metrics.py": "b2d0c47c930f20a45d2b52e09567522cdc6bc664f935a0fcb350688ac9fb3597",
+    "preview_compare.py": "2ebf931b937acec943158838c4277e92a1a7c19036ae39bae2a2ad5f8502407a",
+    "preview_code.py": "8f1db52a1478744b866acb458135ff89db6555842291303e15482c648a504f1e",
+    "generation_prompts.py": "b240d87c6bd624aad3433cdd1b7972787af06f8cc6c68d9c4a460237625a4cd8",
+    "compare_tasks.py": "4467d4c448dc62055594fe3aa70db8a78617db11f0e0a5238b3bff6b313cc10f",
+    "native_validate.py": "31810c8fe2f17d37ba77ab63f1b9efe175cd07af1439233d0abf8f8bb7ca78b1"
+  },
+  "model_pins_sha256": "337e4490c950d356ec15538cee150be59a451437bffd7f666597ebfa510a4d9a",
+  "preview_records_sha256": "1ce4896b79aad7882fefdd39b399a8aa3ac76718ef4f6ad4f5f2170612669578",
+  "preview_review_sha256": "cba8abbe304ffe3e93880ef368f1c7e28174a3bdd879528e1798f166c7857106",
+  "purpose": "requested_development_preview_only",
+  "models": 3,
+  "variants": 2,
+  "scored_cases_per_variant": 6,
+  "tasks": [
+    "requirements_to_blueprint",
+    "requirements_to_code",
+    "blueprint_to_code",
+    "pipeline_to_code"
+  ],
+  "maximum_scored_rows": 144,
+  "maximum_runtime_seconds": 7200,
+  "formal_model_selection_allowed": false,
+  "training_started": false
+}

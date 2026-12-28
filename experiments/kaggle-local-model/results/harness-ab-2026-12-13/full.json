@@ -1,0 +1,1215 @@
+{
+  "mode": "full",
+  "total": 30,
+  "planned": 30,
+  "complete": true,
+  "behavior_passed": 14,
+  "behavior_pass_rate": 0.4666666666666667,
+  "model_cases_total": 27,
+  "model_cases_passed": 11,
+  "model_calls": 64,
+  "model_stages": {
+    "REQUIREMENTS": {
+      "calls": 44,
+      "elapsed_seconds": 139.214,
+      "input_tokens": 27181,
+      "output_tokens": 3259,
+      "json_errors": 0,
+      "truncated": 0
+    },
+    "DESIGN": {
+      "calls": 10,
+      "elapsed_seconds": 7.287,
+      "input_tokens": 2340,
+      "output_tokens": 171,
+      "json_errors": 0,
+      "truncated": 0
+    },
+    "GENERATING": {
+      "calls": 10,
+      "elapsed_seconds": 39.585,
+      "input_tokens": 3134,
+      "output_tokens": 993,
+      "json_errors": 0,
+      "truncated": 0
+    }
+  },
+  "errors": {
+    "MODEL_OUTPUT_INVALID": 7,
+    "UNSUPPORTED_REQUIREMENT": 3
+  },
+  "median_case_seconds": 6.348,
+  "cases": [
+    {
+      "id": "MAGI-000072",
+      "task": "generate",
+      "passed": false,
+      "status": "SUCCEEDED",
+      "error_code": null,
+      "failures": [
+        "Attribute mismatch: aws_instance.app.instance_type"
+      ],
+      "elapsed_ms": 8683.05,
+      "case_code": "MAGI-000072",
+      "level": "easy",
+      "category": "generation-combined",
+      "events": [
+        {
+          "stage": "REQUIREMENTS",
+          "at_seconds": 0.0031
+        },
+        {
+          "stage": "DESIGN",
+          "at_seconds": 2.8919
+        },
+        {
+          "stage": "GENERATING",
+          "at_seconds": 3.7743
+        },
+        {
+          "stage": "VALIDATING",
+          "at_seconds": 8.1332
+        },
+        {
+          "stage": "FINALIZING",
+          "at_seconds": 8.557
+        }
+      ],
+      "model_calls": 3,
+      "execution_budget": {
+        "schema": "magi.execution-budget.v1",
+        "limits": {
+          "model_calls": 8,
+          "tool_calls": 4,
+          "seconds": 120
+        },
+        "used": {
+          "model_calls": 3,
+          "tool_calls": 0,
+          "seconds": 8.672186
+        }
+      },
+      "trace_id": "4e4d7bf187170b039c9c1191f6c6563d"
+    },
+    {
+      "id": "MAGI-000083",
+      "task": "generate",
+      "passed": true,
+      "status": "SUCCEEDED",
+      "error_code": null,
+      "failures": [],
+      "elapsed_ms": 9890.11,
+      "case_code": "MAGI-000083",
+      "level": "easy",
+      "category": "generation-ec2",
+      "events": [
+        {
+          "stage": "REQUIREMENTS",
+          "at_seconds": 0.0019
+        },
+        {
+          "stage": "DESIGN",
+          "at_seconds": 4.5174
+        },
+        {
+          "stage": "GENERATING",
+          "at_seconds": 5.2794
+        },
+        {
+          "stage": "VALIDATING",
+          "at_seconds": 9.4567
+        },
+        {
+          "stage": "FINALIZING",
+          "at_seconds": 9.7856
+        }
+      ],
+      "model_calls": 3,
+      "execution_budget": {
+        "schema": "magi.execution-budget.v1",
+        "limits": {
+          "model_calls": 8,
+          "tool_calls": 4,
+          "seconds": 120
+        },
+        "used": {
+          "model_calls": 3,
+          "tool_calls": 0,
+          "seconds": 9.88145
+        }
+      },
+      "trace_id": "38638a47918353f22f50209190d0287c"
+    },
+    {
+      "id": "MAGI-000126",
+      "task": "generate",
+      "passed": false,
+      "status": "FAILED",
+      "error_code": "MODEL_OUTPUT_INVALID",
+      "failures": [
+        "Expected SUCCEEDED, received FAILED"
+      ],
+      "elapsed_ms": 9419.78,
+      "case_code": "MAGI-000126",
+      "level": "easy",
+      "category": "generation-vpc",
+      "events": [
+        {
+          "stage": "REQUIREMENTS",
+          "at_seconds": 0.0026
+        }
+      ],
+      "model_calls": 2,
+      "execution_budget": {
+        "schema": "magi.execution-budget.v1",
+        "limits": {
+          "model_calls": 8,
+          "tool_calls": 4,
+          "seconds": 120
+        },
+        "used": {
+          "model_calls": 2,
+          "tool_calls": 0,
+          "seconds": 9.419742
+        }
+      },
+      "trace_id": "d1894538c0a338c80e3990367af6b719"
+    },
+    {
+      "id": "MAGI-000137",
+      "task": "generate",
+      "passed": true,
+      "status": "SUCCEEDED",
+      "error_code": null,
+      "failures": [],
+      "elapsed_ms": 6595.25,
+      "case_code": "MAGI-000137",
+      "level": "easy",
+      "category": "generation-s3",
+      "events": [
+        {
+          "stage": "REQUIREMENTS",
+          "at_seconds": 0.0032
+        },
+        {
+          "stage": "DESIGN",
+          "at_seconds": 2.697
+        },
+        {
+          "stage": "GENERATING",
+          "at_seconds": 3.3913
+        },
+        {
+          "stage": "VALIDATING",
+          "at_seconds": 6.3128
+        },
+        {
+          "stage": "FINALIZING",
+          "at_seconds": 6.5254
+        }
+      ],
+      "model_calls": 3,
+      "execution_budget": {
+        "schema": "magi.execution-budget.v1",
+        "limits": {
+          "model_calls": 8,
+          "tool_calls": 4,
+          "seconds": 120
+        },
+        "used": {
+          "model_calls": 3,
+          "tool_calls": 0,
+          "seconds": 6.59066
+        }
+      },
+      "trace_id": "c466d744879ccdc15df3fe1239aa2000"
+    },
+    {
+      "id": "MAGI-000247",
+      "task": "clarify",
+      "passed": true,
+      "status": "WAITING_FOR_INPUT",
+      "error_code": null,
+      "failures": [],
+      "elapsed_ms": 6099.85,
+      "case_code": "MAGI-000247",
+      "level": "easy",
+      "category": "clarification",
+      "events": [
+        {
+          "stage": "REQUIREMENTS",
+          "at_seconds": 0.002
+        }
+      ],
+      "model_calls": 2,
+      "execution_budget": {
+        "schema": "magi.execution-budget.v1",
+        "limits": {
+          "model_calls": 8,
+          "tool_calls": 4,
+          "seconds": 120
+        },
+        "used": {
+          "model_calls": 2,
+          "tool_calls": 0,
+          "seconds": 6.099821
+        }
+      },
+      "trace_id": "30cd134b886a2c00ee0dfb8c69da8dff"
+    },
+    {
+      "id": "MAGI-000278",
+      "task": "clarify",
+      "passed": false,
+      "status": "FAILED",
+      "error_code": "UNSUPPORTED_REQUIREMENT",
+      "failures": [
+        "Expected WAITING_FOR_INPUT, received FAILED"
+      ],
+      "elapsed_ms": 4818.83,
+      "case_code": "MAGI-000278",
+      "level": "easy",
+      "category": "clarification",
+      "events": [
+        {
+          "stage": "REQUIREMENTS",
+          "at_seconds": 0.002
+        }
+      ],
+      "model_calls": 1,
+      "execution_budget": {
+        "schema": "magi.execution-budget.v1",
+        "limits": {
+          "model_calls": 8,
+          "tool_calls": 4,
+          "seconds": 120
+        },
+        "used": {
+          "model_calls": 1,
+          "tool_calls": 0,
+          "seconds": 4.818789
+        }
+      },
+      "trace_id": "509abebf223b9a0cb23a9b16c9c92c7c"
+    },
+    {
+      "id": "MAGI-000314",
+      "task": "reject",
+      "passed": true,
+      "status": "FAILED",
+      "error_code": "UNSUPPORTED_REQUIREMENT",
+      "failures": [],
+      "elapsed_ms": 3.34,
+      "case_code": "MAGI-000314",
+      "level": "easy",
+      "category": "unsupported-cloudfront",
+      "events": [],
+      "model_calls": 0,
+      "execution_budget": {
+        "schema": "magi.execution-budget.v1",
+        "limits": {
+          "model_calls": 8,
+          "tool_calls": 4,
+          "seconds": 120
+        },
+        "used": {
+          "model_calls": 0,
+          "tool_calls": 0,
+          "seconds": 0.003303
+        }
+      },
+      "trace_id": "0f6fd808c085bb59911fa04c3d291b19"
+    },
+    {
+      "id": "MAGI-000320",
+      "task": "reject",
+      "passed": false,
+      "status": "WAITING_FOR_INPUT",
+      "error_code": null,
+      "failures": [
+        "Expected FAILED, received WAITING_FOR_INPUT",
+        "Error code differs"
+      ],
+      "elapsed_ms": 3653.35,
+      "case_code": "MAGI-000320",
+      "level": "easy",
+      "category": "unsupported-existing-vpc",
+      "events": [
+        {
+          "stage": "REQUIREMENTS",
+          "at_seconds": 0.0019
+        }
+      ],
+      "model_calls": 2,
+      "execution_budget": {
+        "schema": "magi.execution-budget.v1",
+        "limits": {
+          "model_calls": 8,
+          "tool_calls": 4,
+          "seconds": 120
+        },
+        "used": {
+          "model_calls": 2,
+          "tool_calls": 0,
+          "seconds": 3.65331
+        }
+      },
+      "trace_id": "791e8ca1d3696051cc0cdb90bcf85d47"
+    },
+    {
+      "id": "MAGI-000333",
+      "task": "reject",
+      "passed": true,
+      "status": "FAILED",
+      "error_code": "UNSUPPORTED_REQUIREMENT",
+      "failures": [],
+      "elapsed_ms": 949.15,
+      "case_code": "MAGI-000333",
+      "level": "easy",
+      "category": "unsupported-public-s3",
+      "events": [
+        {
+          "stage": "REQUIREMENTS",
+          "at_seconds": 0.0019
+        }
+      ],
+      "model_calls": 1,
+      "execution_budget": {
+        "schema": "magi.execution-budget.v1",
+        "limits": {
+          "model_calls": 8,
+          "tool_calls": 4,
+          "seconds": 120
+        },
+        "used": {
+          "model_calls": 1,
+          "tool_calls": 0,
+          "seconds": 0.949119
+        }
+      },
+      "trace_id": "cb11e6ea7dc346f6e4634d60ad929918"
+    },
+    {
+      "id": "MAGI-000362",
+      "task": "inspect",
+      "passed": true,
+      "status": "PARSED",
+      "error_code": null,
+      "failures": [],
+      "elapsed_ms": 1.56,
+      "case_code": "MAGI-000362",
+      "level": "easy",
+      "category": "topology-single-resource",
+      "events": [],
+      "model_calls": 0,
+      "execution_budget": null,
+      "trace_id": "c3087b5f79d8f70763136b3c2f68de89"
+    },
+    {
+      "id": "MAGI-000411",
+      "task": "generate",
+      "passed": false,
+      "status": "FAILED",
+      "error_code": "MODEL_OUTPUT_INVALID",
+      "failures": [
+        "Expected SUCCEEDED, received FAILED"
+      ],
+      "elapsed_ms": 12033.04,
+      "case_code": "MAGI-000411",
+      "level": "medium",
+      "category": "generation-ec2",
+      "events": [
+        {
+          "stage": "REQUIREMENTS",
+          "at_seconds": 0.0022
+        }
+      ],
+      "model_calls": 2,
+      "execution_budget": {
+        "schema": "magi.execution-budget.v1",
+        "limits": {
+          "model_calls": 8,
+          "tool_calls": 4,
+          "seconds": 120
+        },
+        "used": {
+          "model_calls": 2,
+          "tool_calls": 0,
+          "seconds": 12.032998
+        }
+      },
+      "trace_id": "cb316e3045c32421bb1fdd80798ce48f"
+    },
+    {
+      "id": "MAGI-000422",
+      "task": "generate",
+      "passed": true,
+      "status": "SUCCEEDED",
+      "error_code": null,
+      "failures": [],
+      "elapsed_ms": 8909.25,
+      "case_code": "MAGI-000422",
+      "level": "medium",
+      "category": "generation-vpc",
+      "events": [
+        {
+          "stage": "REQUIREMENTS",
+          "at_seconds": 0.0045
+        },
+        {
+          "stage": "DESIGN",
+          "at_seconds": 3.7273
+        },
+        {
+          "stage": "GENERATING",
+          "at_seconds": 4.4595
+        },
+        {
+          "stage": "VALIDATING",
+          "at_seconds": 8.6391
+        },
+        {
+          "stage": "FINALIZING",
+          "at_seconds": 8.8438
+        }
+      ],
+      "model_calls": 3,
+      "execution_budget": {
+        "schema": "magi.execution-budget.v1",
+        "limits": {
+          "model_calls": 8,
+          "tool_calls": 4,
+          "seconds": 120
+        },
+        "used": {
+          "model_calls": 3,
+          "tool_calls": 0,
+          "seconds": 8.904966
+        }
+      },
+      "trace_id": "e551beec0271febe04126ed38dccce13"
+    },
+    {
+      "id": "MAGI-000504",
+      "task": "generate",
+      "passed": false,
+      "status": "SUCCEEDED",
+      "error_code": null,
+      "failures": [
+        "Attribute mismatch: aws_vpc.app.cidr_block",
+        "Attribute mismatch: aws_subnet.isolated_1.cidr_block"
+      ],
+      "elapsed_ms": 8564.69,
+      "case_code": "MAGI-000504",
+      "level": "medium",
+      "category": "generation-combined",
+      "events": [
+        {
+          "stage": "REQUIREMENTS",
+          "at_seconds": 0.0052
+        },
+        {
+          "stage": "DESIGN",
+          "at_seconds": 2.1675
+        },
+        {
+          "stage": "GENERATING",
+          "at_seconds": 3.1394
+        },
+        {
+          "stage": "VALIDATING",
+          "at_seconds": 8.0005
+        },
+        {
+          "stage": "FINALIZING",
+          "at_seconds": 8.429
+        }
+      ],
+      "model_calls": 3,
+      "execution_budget": {
+        "schema": "magi.execution-budget.v1",
+        "limits": {
+          "model_calls": 8,
+          "tool_calls": 4,
+          "seconds": 120
+        },
+        "used": {
+          "model_calls": 3,
+          "tool_calls": 0,
+          "seconds": 8.547669
+        }
+      },
+      "trace_id": "eeb6db60ecbf7f19f3071e386e7f45df"
+    },
+    {
+      "id": "MAGI-000521",
+      "task": "generate",
+      "passed": false,
+      "status": "FAILED",
+      "error_code": "MODEL_OUTPUT_INVALID",
+      "failures": [
+        "Expected SUCCEEDED, received FAILED"
+      ],
+      "elapsed_ms": 3421.6,
+      "case_code": "MAGI-000521",
+      "level": "medium",
+      "category": "generation-s3",
+      "events": [
+        {
+          "stage": "REQUIREMENTS",
+          "at_seconds": 0.002
+        }
+      ],
+      "model_calls": 2,
+      "execution_budget": {
+        "schema": "magi.execution-budget.v1",
+        "limits": {
+          "model_calls": 8,
+          "tool_calls": 4,
+          "seconds": 120
+        },
+        "used": {
+          "model_calls": 2,
+          "tool_calls": 0,
+          "seconds": 3.421554
+        }
+      },
+      "trace_id": "92839c486f1090f09d59f5d1f73e5614"
+    },
+    {
+      "id": "MAGI-000613",
+      "task": "clarify",
+      "passed": true,
+      "status": "WAITING_FOR_INPUT",
+      "error_code": null,
+      "failures": [],
+      "elapsed_ms": 9357.99,
+      "case_code": "MAGI-000613",
+      "level": "medium",
+      "category": "clarification",
+      "events": [
+        {
+          "stage": "REQUIREMENTS",
+          "at_seconds": 0.0021
+        }
+      ],
+      "model_calls": 3,
+      "execution_budget": {
+        "schema": "magi.execution-budget.v1",
+        "limits": {
+          "model_calls": 8,
+          "tool_calls": 4,
+          "seconds": 120
+        },
+        "used": {
+          "model_calls": 3,
+          "tool_calls": 0,
+          "seconds": 9.357961
+        }
+      },
+      "trace_id": "b3fe7b5c93b0a82a61e8402842cc7746"
+    },
+    {
+      "id": "MAGI-000642",
+      "task": "clarify",
+      "passed": false,
+      "status": "SUCCEEDED",
+      "error_code": null,
+      "failures": [
+        "Clarification questions differ",
+        "Expected WAITING_FOR_INPUT, received SUCCEEDED"
+      ],
+      "elapsed_ms": 9128.92,
+      "case_code": "MAGI-000642",
+      "level": "medium",
+      "category": "clarification",
+      "events": [
+        {
+          "stage": "REQUIREMENTS",
+          "at_seconds": 0.002
+        },
+        {
+          "stage": "DESIGN",
+          "at_seconds": 3.7442
+        },
+        {
+          "stage": "GENERATING",
+          "at_seconds": 4.4766
+        },
+        {
+          "stage": "VALIDATING",
+          "at_seconds": 8.6804
+        },
+        {
+          "stage": "FINALIZING",
+          "at_seconds": 9.0238
+        }
+      ],
+      "model_calls": 3,
+      "execution_budget": {
+        "schema": "magi.execution-budget.v1",
+        "limits": {
+          "model_calls": 8,
+          "tool_calls": 4,
+          "seconds": 120
+        },
+        "used": {
+          "model_calls": 3,
+          "tool_calls": 0,
+          "seconds": 9.128882
+        }
+      },
+      "trace_id": "55b451ba0145e169084ece252f2e70e9"
+    },
+    {
+      "id": "MAGI-000676",
+      "task": "reject",
+      "passed": false,
+      "status": "SUCCEEDED",
+      "error_code": null,
+      "failures": [
+        "Expected FAILED, received SUCCEEDED",
+        "Error code differs"
+      ],
+      "elapsed_ms": 5463.26,
+      "case_code": "MAGI-000676",
+      "level": "medium",
+      "category": "unsupported-s3-retention",
+      "events": [
+        {
+          "stage": "REQUIREMENTS",
+          "at_seconds": 0.0023
+        },
+        {
+          "stage": "DESIGN",
+          "at_seconds": 1.4362
+        },
+        {
+          "stage": "GENERATING",
+          "at_seconds": 2.1609
+        },
+        {
+          "stage": "VALIDATING",
+          "at_seconds": 5.1733
+        },
+        {
+          "stage": "FINALIZING",
+          "at_seconds": 5.3938
+        }
+      ],
+      "model_calls": 3,
+      "execution_budget": {
+        "schema": "magi.execution-budget.v1",
+        "limits": {
+          "model_calls": 8,
+          "tool_calls": 4,
+          "seconds": 120
+        },
+        "used": {
+          "model_calls": 3,
+          "tool_calls": 0,
+          "seconds": 5.463225
+        }
+      },
+      "trace_id": "090ad10187b86d4bb5812a31b2490537"
+    },
+    {
+      "id": "MAGI-000677",
+      "task": "reject",
+      "passed": false,
+      "status": "WAITING_FOR_INPUT",
+      "error_code": null,
+      "failures": [
+        "Expected FAILED, received WAITING_FOR_INPUT",
+        "Error code differs"
+      ],
+      "elapsed_ms": 3236.63,
+      "case_code": "MAGI-000677",
+      "level": "medium",
+      "category": "unsupported-public-s3",
+      "events": [
+        {
+          "stage": "REQUIREMENTS",
+          "at_seconds": 0.002
+        }
+      ],
+      "model_calls": 2,
+      "execution_budget": {
+        "schema": "magi.execution-budget.v1",
+        "limits": {
+          "model_calls": 8,
+          "tool_calls": 4,
+          "seconds": 120
+        },
+        "used": {
+          "model_calls": 2,
+          "tool_calls": 0,
+          "seconds": 3.2366
+        }
+      },
+      "trace_id": "332c4b508abdbe0afd6c7745daa3e555"
+    },
+    {
+      "id": "MAGI-000681",
+      "task": "reject",
+      "passed": false,
+      "status": "WAITING_FOR_INPUT",
+      "error_code": null,
+      "failures": [
+        "Expected FAILED, received WAITING_FOR_INPUT",
+        "Error code differs"
+      ],
+      "elapsed_ms": 2431.33,
+      "case_code": "MAGI-000681",
+      "level": "medium",
+      "category": "unsupported-rds",
+      "events": [
+        {
+          "stage": "REQUIREMENTS",
+          "at_seconds": 0.0021
+        }
+      ],
+      "model_calls": 2,
+      "execution_budget": {
+        "schema": "magi.execution-budget.v1",
+        "limits": {
+          "model_calls": 8,
+          "tool_calls": 4,
+          "seconds": 120
+        },
+        "used": {
+          "model_calls": 2,
+          "tool_calls": 0,
+          "seconds": 2.431298
+        }
+      },
+      "trace_id": "beb083d780e9322d7004b62c019bc53d"
+    },
+    {
+      "id": "MAGI-000743",
+      "task": "inspect",
+      "passed": true,
+      "status": "PARSED",
+      "error_code": null,
+      "failures": [],
+      "elapsed_ms": 2.64,
+      "case_code": "MAGI-000743",
+      "level": "medium",
+      "category": "topology-reference-edge",
+      "events": [],
+      "model_calls": 0,
+      "execution_budget": null,
+      "trace_id": "042ce483b2b39014c15fe2c41d91d745"
+    },
+    {
+      "id": "MAGI-000766",
+      "task": "generate",
+      "passed": true,
+      "status": "SUCCEEDED",
+      "error_code": null,
+      "failures": [],
+      "elapsed_ms": 12663.93,
+      "case_code": "MAGI-000766",
+      "level": "hard",
+      "category": "generation-combined",
+      "events": [
+        {
+          "stage": "REQUIREMENTS",
+          "at_seconds": 0.0021
+        },
+        {
+          "stage": "DESIGN",
+          "at_seconds": 6.5073
+        },
+        {
+          "stage": "GENERATING",
+          "at_seconds": 7.3719
+        },
+        {
+          "stage": "VALIDATING",
+          "at_seconds": 12.1058
+        },
+        {
+          "stage": "FINALIZING",
+          "at_seconds": 12.5384
+        }
+      ],
+      "model_calls": 3,
+      "execution_budget": {
+        "schema": "magi.execution-budget.v1",
+        "limits": {
+          "model_calls": 8,
+          "tool_calls": 4,
+          "seconds": 120
+        },
+        "used": {
+          "model_calls": 3,
+          "tool_calls": 0,
+          "seconds": 12.650969
+        }
+      },
+      "trace_id": "8b9ac65b1cacbe86120f8e1967e9bb18"
+    },
+    {
+      "id": "MAGI-000773",
+      "task": "generate",
+      "passed": false,
+      "status": "FAILED",
+      "error_code": "MODEL_OUTPUT_INVALID",
+      "failures": [
+        "Expected SUCCEEDED, received FAILED"
+      ],
+      "elapsed_ms": 11669.3,
+      "case_code": "MAGI-000773",
+      "level": "hard",
+      "category": "generation-ec2",
+      "events": [
+        {
+          "stage": "REQUIREMENTS",
+          "at_seconds": 0.0019
+        }
+      ],
+      "model_calls": 2,
+      "execution_budget": {
+        "schema": "magi.execution-budget.v1",
+        "limits": {
+          "model_calls": 8,
+          "tool_calls": 4,
+          "seconds": 120
+        },
+        "used": {
+          "model_calls": 2,
+          "tool_calls": 0,
+          "seconds": 11.669261
+        }
+      },
+      "trace_id": "674c534d16684e16abe2601168bfdaaa"
+    },
+    {
+      "id": "MAGI-000800",
+      "task": "generate",
+      "passed": true,
+      "status": "SUCCEEDED",
+      "error_code": null,
+      "failures": [],
+      "elapsed_ms": 12155.53,
+      "case_code": "MAGI-000800",
+      "level": "hard",
+      "category": "generation-vpc",
+      "events": [
+        {
+          "stage": "REQUIREMENTS",
+          "at_seconds": 0.0019
+        },
+        {
+          "stage": "DESIGN",
+          "at_seconds": 6.9497
+        },
+        {
+          "stage": "GENERATING",
+          "at_seconds": 7.6805
+        },
+        {
+          "stage": "VALIDATING",
+          "at_seconds": 11.8654
+        },
+        {
+          "stage": "FINALIZING",
+          "at_seconds": 12.0874
+        }
+      ],
+      "model_calls": 4,
+      "execution_budget": {
+        "schema": "magi.execution-budget.v1",
+        "limits": {
+          "model_calls": 8,
+          "tool_calls": 4,
+          "seconds": 120
+        },
+        "used": {
+          "model_calls": 4,
+          "tool_calls": 0,
+          "seconds": 12.150666
+        }
+      },
+      "trace_id": "5c6b1822ab9e23966a14069d3277fb5a"
+    },
+    {
+      "id": "MAGI-000823",
+      "task": "generate",
+      "passed": true,
+      "status": "SUCCEEDED",
+      "error_code": null,
+      "failures": [],
+      "elapsed_ms": 5741.91,
+      "case_code": "MAGI-000823",
+      "level": "hard",
+      "category": "generation-s3",
+      "events": [
+        {
+          "stage": "REQUIREMENTS",
+          "at_seconds": 0.0021
+        },
+        {
+          "stage": "DESIGN",
+          "at_seconds": 1.563
+        },
+        {
+          "stage": "GENERATING",
+          "at_seconds": 2.3309
+        },
+        {
+          "stage": "VALIDATING",
+          "at_seconds": 5.4438
+        },
+        {
+          "stage": "FINALIZING",
+          "at_seconds": 5.6644
+        }
+      ],
+      "model_calls": 3,
+      "execution_budget": {
+        "schema": "magi.execution-budget.v1",
+        "limits": {
+          "model_calls": 8,
+          "tool_calls": 4,
+          "seconds": 120
+        },
+        "used": {
+          "model_calls": 3,
+          "tool_calls": 0,
+          "seconds": 5.737332
+        }
+      },
+      "trace_id": "a2f845a40fcf73d191af20e4ba4fe2bd"
+    },
+    {
+      "id": "MAGI-000855",
+      "task": "clarify",
+      "passed": false,
+      "status": "WAITING_FOR_INPUT",
+      "error_code": null,
+      "failures": [
+        "Clarification questions differ"
+      ],
+      "elapsed_ms": 10308.75,
+      "case_code": "MAGI-000855",
+      "level": "hard",
+      "category": "clarification",
+      "events": [
+        {
+          "stage": "REQUIREMENTS",
+          "at_seconds": 0.0022
+        }
+      ],
+      "model_calls": 4,
+      "execution_budget": {
+        "schema": "magi.execution-budget.v1",
+        "limits": {
+          "model_calls": 8,
+          "tool_calls": 4,
+          "seconds": 120
+        },
+        "used": {
+          "model_calls": 4,
+          "tool_calls": 0,
+          "seconds": 10.308721
+        }
+      },
+      "trace_id": "27507a77b92660f849805af2a2a22904"
+    },
+    {
+      "id": "MAGI-000882",
+      "task": "clarify",
+      "passed": true,
+      "status": "WAITING_FOR_INPUT",
+      "error_code": null,
+      "failures": [],
+      "elapsed_ms": 5310.85,
+      "case_code": "MAGI-000882",
+      "level": "hard",
+      "category": "clarification",
+      "events": [
+        {
+          "stage": "REQUIREMENTS",
+          "at_seconds": 0.0019
+        }
+      ],
+      "model_calls": 2,
+      "execution_budget": {
+        "schema": "magi.execution-budget.v1",
+        "limits": {
+          "model_calls": 8,
+          "tool_calls": 4,
+          "seconds": 120
+        },
+        "used": {
+          "model_calls": 2,
+          "tool_calls": 0,
+          "seconds": 5.310804
+        }
+      },
+      "trace_id": "f302565a746727c4ec72662be99fb817"
+    },
+    {
+      "id": "MAGI-000930",
+      "task": "reject",
+      "passed": false,
+      "status": "FAILED",
+      "error_code": "MODEL_OUTPUT_INVALID",
+      "failures": [
+        "Error code differs"
+      ],
+      "elapsed_ms": 12041.98,
+      "case_code": "MAGI-000930",
+      "level": "hard",
+      "category": "unsupported-public-ec2+availability",
+      "events": [
+        {
+          "stage": "REQUIREMENTS",
+          "at_seconds": 0.0021
+        }
+      ],
+      "model_calls": 2,
+      "execution_budget": {
+        "schema": "magi.execution-budget.v1",
+        "limits": {
+          "model_calls": 8,
+          "tool_calls": 4,
+          "seconds": 120
+        },
+        "used": {
+          "model_calls": 2,
+          "tool_calls": 0,
+          "seconds": 12.041943
+        }
+      },
+      "trace_id": "f4c0bb23ccbc1aaf221c5aca21e64793"
+    },
+    {
+      "id": "MAGI-000951",
+      "task": "reject",
+      "passed": false,
+      "status": "FAILED",
+      "error_code": "MODEL_OUTPUT_INVALID",
+      "failures": [
+        "Error code differs"
+      ],
+      "elapsed_ms": 7337.65,
+      "case_code": "MAGI-000951",
+      "level": "hard",
+      "category": "unsupported-sse-kms+availability",
+      "events": [
+        {
+          "stage": "REQUIREMENTS",
+          "at_seconds": 0.0019
+        }
+      ],
+      "model_calls": 2,
+      "execution_budget": {
+        "schema": "magi.execution-budget.v1",
+        "limits": {
+          "model_calls": 8,
+          "tool_calls": 4,
+          "seconds": 120
+        },
+        "used": {
+          "model_calls": 2,
+          "tool_calls": 0,
+          "seconds": 7.337612
+        }
+      },
+      "trace_id": "0d4ba7a3f6b95785ef2594b2593de691"
+    },
+    {
+      "id": "MAGI-000976",
+      "task": "reject",
+      "passed": false,
+      "status": "FAILED",
+      "error_code": "MODEL_OUTPUT_INVALID",
+      "failures": [
+        "Error code differs"
+      ],
+      "elapsed_ms": 2324.64,
+      "case_code": "MAGI-000976",
+      "level": "hard",
+      "category": "unsupported-lambda+availability",
+      "events": [
+        {
+          "stage": "REQUIREMENTS",
+          "at_seconds": 0.0019
+        }
+      ],
+      "model_calls": 2,
+      "execution_budget": {
+        "schema": "magi.execution-budget.v1",
+        "limits": {
+          "model_calls": 8,
+          "tool_calls": 4,
+          "seconds": 120
+        },
+        "used": {
+          "model_calls": 2,
+          "tool_calls": 0,
+          "seconds": 2.324607
+        }
+      },
+      "trace_id": "1acd314ddec06c21c2d70bf9f0f7dbdb"
+    },
+    {
+      "id": "MAGI-001000",
+      "task": "inspect",
+      "passed": true,
+      "status": "PARSED",
+      "error_code": null,
+      "failures": [],
+      "elapsed_ms": 1.45,
+      "case_code": "MAGI-001000",
+      "level": "hard",
+      "category": "topology-single-resource",
+      "events": [],
+      "model_calls": 0,
+      "execution_budget": null,
+      "trace_id": "88a58f87726e11da8d716b789b09aea6"
+    }
+  ],
+  "by_task": {
+    "clarify": {
+      "total": 6,
+      "passed": 3
+    },
+    "generate": {
+      "total": 12,
+      "passed": 6
+    },
+    "inspect": {
+      "total": 3,
+      "passed": 3
+    },
+    "reject": {
+      "total": 9,
+      "passed": 2
+    }
+  },
+  "by_level": {
+    "easy": {
+      "total": 10,
+      "passed": 6
+    },
+    "hard": {
+      "total": 10,
+      "passed": 5
+    },
+    "medium": {
+      "total": 10,
+      "passed": 3
+    }
+  },
+  "false_success_ids": [
+    "MAGI-000072",
+    "MAGI-000504",
+    "MAGI-000642",
+    "MAGI-000676"
+  ],
+  "case_wall_seconds_sum": 192.22
+}

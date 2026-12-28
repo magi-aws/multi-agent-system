@@ -1,0 +1,18 @@
+{
+  "id": "phanmnhtn/magi-aws-blueprint-model-preview-20261220",
+  "title": "MAGI AWS blueprint model preview 20261220",
+  "code_file": "compare-models.ipynb",
+  "language": "python",
+  "kernel_type": "notebook",
+  "is_private": true,
+  "enable_gpu": true,
+  "enable_internet": true,
+  "machine_shape": "NvidiaTeslaT4",
+  "dataset_sources": [
+    "phanmnhtn/magi-aws-blueprint-preview-20261220",
+    "phanmnhtn/magi-aws-blueprint-comparison-tools-20261220"
+  ],
+  "kernel_sources": [],
+  "competition_sources": [],
+  "model_sources": []
+}

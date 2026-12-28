@@ -1,0 +1,6 @@
+# Torch/CUDA comes from the Kaggle GPU image. Install before importing Transformers.
+transformers==4.51.3
+accelerate==1.6.0
+python-hcl2==8.2.0
+opentelemetry-sdk==1.45.3
+opentelemetry-exporter-otlp-proto-http==1.45.3

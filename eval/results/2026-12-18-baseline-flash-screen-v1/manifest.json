@@ -1,0 +1,17 @@
+{
+  "derived_from": "eval/results/2026-12-18-baseline-flash-v1",
+  "case_ids": [
+    "REQ-A01",
+    "REQ-A02",
+    "REQ-A03",
+    "REQ-C01",
+    "REQ-C02",
+    "REQ-C03",
+    "REQ-C04",
+    "REQ-F01",
+    "REQ-F02",
+    "REQ-F03"
+  ],
+  "new_api_calls": 0,
+  "independent_original_trials": 30
+}

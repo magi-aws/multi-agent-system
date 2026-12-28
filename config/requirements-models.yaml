@@ -1,0 +1,56 @@
+schema: magi.requirements-models.v1
+pricing_verified_at: '2026-12-18'
+pricing_source: https://api-docs.deepseek.com/quick_start/pricing/
+providers:
+  deepseek:
+    key_env: DEEPSEEK_API_KEY
+    keys_env: DEEPSEEK_API_KEYS
+    endpoint: https://api.deepseek.com/chat/completions
+    retries: 2
+models:
+  flash:
+    provider: deepseek
+    model_id: deepseek-flash
+    max_tokens: 1024
+    temperature: 0
+    thinking: false
+    timeout: 60
+    prices_per_million:
+      low: {cache_hit: 0.003, input: 0.15, output: 0.6}
+      high: {cache_hit: 0.006, input: 0.3, output: 1.2}
+  pro:
+    provider: deepseek
+    model_id: deepseek-v4-pro
+    max_tokens: 1024
+    temperature: 0
+    thinking: false
+    timeout: 60
+    prices_per_million:
+      low: {cache_hit: 0.022, input: 0.66, output: 1.98}
+      high: {cache_hit: 0.044, input: 1.32, output: 3.96}
+  qwen_3b:
+    provider: kaggle
+    model_id: Qwen/Qwen2.5-3B-Instruct
+    revision: aa8e72537993ba99e69dfaafa59ed015b17504d1
+    max_tokens: 1024
+    decoding: greedy
+    dtype: float16
+profiles:
+  flash:
+    extractor: flash
+    critic: flash
+    synthesizer: flash
+    generator: inherit
+  pro:
+    extractor: pro
+    critic: pro
+    synthesizer: pro
+    generator: inherit
+  flash_pro_critic:
+    extractor: flash
+    critic: pro
+    synthesizer: flash
+    generator: inherit
+unavailable_providers:
+  gemini: No configured key in this workspace; not benchmarked.
+  groq: No configured key in this workspace; not benchmarked.

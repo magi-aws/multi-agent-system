@@ -1,0 +1,4 @@
+Verify the candidate requirements independently against original user input and ordered history. Return exactly JSON keys spec, unsupported_fields, issues. spec is the complete corrected canonical requirements object, unsupported_fields is an array of canonical field paths whose candidate values were not supported, and issues is an array of short observable errors. No chain-of-thought.
+
+Correct missing or misassigned explicit facts, wrong units, stale decisions, invented defaults and unsupported source quotes. Keep assumptions separate and marked, conflicts unresolved until the user chooses, and at most one focused blocking question. Do not treat business context, negated capabilities or alternatives as selected infrastructure. Do not replace user needs with a supported template. spec must match:
+{{SCHEMA}}
