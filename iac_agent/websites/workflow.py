@@ -8,13 +8,13 @@ from ..terraform import json_text, sha256
 from ..terraform_cli import terraform_checks
 from ..providers import AgentError
 from ..clarification import clarify
-from .intake import PROMPT, VERSION, fixture, ground_unknown_application, parse, resolve, vietnamese
+from .intake import PROMPT, VERSION, fixture, ground_unknown_application, parse, resolve
 from .terraform import guide, render, verify
 
 
-def run_website(request, answers, update, *, generate=None, frozen=None, validator=None,
+def run_website(request, answers, update, *, language, generate=None, frozen=None, validator=None,
                 validation='catalog', provider='fixture', cost_estimator=None):
-    vi = vietnamese(request)
+    vi = language == 'vi'
     if frozen is None:
         update('REQUIREMENTS')
         extraction = generate(PROMPT, {'request': request, 'answers': answers}, parse) if generate else parse(fixture(request, answers))
@@ -22,7 +22,7 @@ def run_website(request, answers, update, *, generate=None, frozen=None, validat
         facts = ground_unknown_application(facts, request, answers)
         spec, pending = resolve(facts, extra, vi)
         if pending:
-            pending = clarify(pending, generate=generate, request=request, answers=answers,
+            pending = clarify(pending, language=language, generate=generate, request=request, answers=answers,
                               evidence={'facts': facts, 'additional_requirements': extra})
             return {'status': 'WAITING_FOR_INPUT', 'questions': [pending], 'assumptions': []}
         requirements = {'catalog_version': VERSION, 'profile': 'web_server', 'facts': facts, 'spec': spec,

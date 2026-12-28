@@ -10,6 +10,39 @@ from iac_agent.workflow import Workflow
 
 
 class ClarificationTests(unittest.TestCase):
+    def test_catalog_questions_follow_latest_user_language(self):
+        for request, answer, expected in [
+            ('Tạo EC2', 'Tokyo', 'Máy EC2'),
+            ('Tao EC2', 'Tokyo', 'Máy EC2'),
+            ('Create EC2', 'Tokyo', 'Does the EC2'),
+            ('Tạo EC2', 'Please use Tokyo', 'Does the EC2'),
+            ('Create EC2', 'Tôi chọn Tokyo', 'Máy EC2'),
+        ]:
+            with self.subTest(request=request, answer=answer):
+                result = Workflow().run(request, [{'question_id': 'region', 'value': answer}], lambda *_: None)
+                pending = result['questions'][0]
+                self.assertEqual('ec2_access', pending['id'])
+                self.assertIn(expected, pending['prompt'])
+                self.assertEqual('Máy cô lập, không inbound, không NAT', pending['options'][0]['value'])
+
+    def test_reply_language_cannot_change_terraform(self):
+        for request, answers in [
+            ('Create S3 with versioning in Tokyo', []),
+            ('Create a website server', [
+                {'question_id': 'website_application', 'value': 'Node.js'},
+                {'question_id': 'website_region', 'value': 'Tokyo'},
+                {'question_id': 'website_size', 'value': 't3.small'},
+                {'question_id': 'website_delivery', 'value': 'prepare'},
+            ]),
+        ]:
+            with self.subTest(request=request):
+                en, vi = [Workflow().run(request, answers, lambda *_: None, language=lang) for lang in ('en', 'vi')]
+                self.assertEqual(en['files']['main.tf'], vi['files']['main.tf'])
+                self.assertEqual(en['report']['candidate_sha256'], vi['report']['candidate_sha256'])
+                if answers:
+                    self.assertIn('Mình đã tạo', vi['assistant_message'])
+                    self.assertIn('I generated', en['assistant_message'])
+
     def test_live_workflow_passes_actual_request_answers_and_catalog_to_wording(self):
         model = Mock(name='model')
         model.name = 'test-provider'
@@ -27,6 +60,7 @@ class ClarificationTests(unittest.TestCase):
         self.assertEqual('model', pending['presentation_source'])
         self.assertIn('reporting portal', pending['prompt'])
         context = model.generate.call_args.args[1]
+        self.assertEqual('en', context['reply_language'])
         self.assertEqual(request, context['request'])
         self.assertEqual(answers, context['answers'])
         self.assertEqual('eu-central-1', context['evidence']['facts']['region'])

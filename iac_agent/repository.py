@@ -168,7 +168,8 @@ class RunStore:
                 (scope, key, digest, _encode(response)),
             )
 
-    def create(self, text, key):
+    def create(self, text, key, reply_language=None):
+        # The app reconciles generation receipts against the exact task text.
         digest = hashlib.sha256(_encode(text).encode()).hexdigest()
         with self._write() as conn:
             if (old := self._existing(conn, "create", key, digest)) is not None:
@@ -184,6 +185,8 @@ class RunStore:
                 "answers": [],
                 "messages": [{"role": "user", "text": text}],
             }
+            if reply_language:
+                run["reply_language"] = reply_language
             conn.execute("INSERT INTO runs VALUES (?, ?)", (run_id, _encode(run)))
             response = submission(run)
             self._remember(conn, "create", key, digest, response)
@@ -230,6 +233,8 @@ class RunStore:
             reply = "\n".join(answer["value"] for answer in body["answers"])
             run["messages"] = [*conversation(run), {"role": "user", "text": reply}]
             run["answers"].extend(body["answers"])
+            if "reply_language" in body:
+                run["reply_language"] = body["reply_language"]
             run["status"] = run["stage"] = "RECEIVED"
             run["run_version"] += 1
             run["job"] += 1

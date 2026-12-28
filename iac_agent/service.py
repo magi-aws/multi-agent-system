@@ -11,7 +11,7 @@ import os
 from threading import Event, Lock, Thread
 from time import monotonic
 import uuid
-from .conversation import assistant_turn, conversation
+from .conversation import assistant_turn, conversation, reply_language
 from .providers import AgentError
 from .workflow import check_input
 from .budget import Budget, Limits
@@ -112,17 +112,18 @@ class RunService:
             self._process(run_id, job)
 
     def create(self, body, key):
-        if set(body) != {"text"}:
-            raise RequestError(400, "INVALID_INPUT", "Body phải chứa đúng trường text.")
+        if set(body) - {"reply_language"} != {"text"} or body.get("reply_language", "en") not in ("vi", "en"):
+            raise RequestError(400, "INVALID_INPUT", "Cần có text và nếu có reply_language thì giá trị phải là en hoặc vi.")
         accepted, created = self.store.create(
-            normalize_input(body["text"], MAX_REQUEST_LENGTH), key
+            normalize_input(body["text"], MAX_REQUEST_LENGTH), key, body.get("reply_language")
         )
         if created:
             self._submit(accepted["run_id"], 1)
         return accepted
 
     def answer(self, run_id, body, key):
-        if set(body) != {"question_set_id", "expected_run_version", "answers"}:
+        if (set(body) - {"reply_language"} != {"question_set_id", "expected_run_version", "answers"}
+                or body.get("reply_language", "en") not in ("vi", "en")):
             raise RequestError(
                 400,
                 "INVALID_ANSWER",
@@ -206,6 +207,7 @@ class RunService:
         run = self.store.get(run_id)
         if run["job"] != job or run["status"] in TERMINAL | {"WAITING_FOR_INPUT"}:
             return
+        language = run.get("reply_language") or reply_language(run["text"], run["answers"])
         started = monotonic()
         stages = []
 
@@ -224,6 +226,8 @@ class RunService:
         try:
             budget.check()
             options = {'frozen': run.get('requirements')}
+            if 'reply_language' in run:
+                options['language'] = language
             if getattr(self.workflow, 'supports_checkpoints', False):
                 options.update(checkpoint=execution.get('checkpoint'),
                     checkpoint_callback=lambda value: self.store.save_execution(
@@ -253,7 +257,7 @@ class RunService:
                     "message": "Pipeline gặp lỗi nội bộ.",
                 },
             }
-        reply = assistant_turn(result)
+        reply = assistant_turn(result, language)
         if reply is not None:
             result["messages"] = [*conversation(run), reply]
         try:

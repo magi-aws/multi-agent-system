@@ -41,10 +41,6 @@ def normalized(text):
                    if not unicodedata.combining(c))
 
 
-def vietnamese(text):
-    return bool(re.search(r'\b(toi|muon|cua|chay|trien khai|tao|khong)\b', normalized(text)))
-
-
 def hosting_choice_pending(text):
     alternatives = r'\b(?:whether|between|giua|chua ro|chua biet)\b[^.?!\n]{0,160}\b(?:static|tinh)\b[^.?!\n]{0,160}\b(?:or|hay|and)\b[^.?!\n]{0,100}\b(?:server|runtime|ung dung)\b'
     return bool(re.search(alternatives, normalized(text)))
@@ -140,19 +136,24 @@ QUESTIONS = {
 def question(topic, vi, reason=None):
     wording = QUESTIONS[topic]
     prompt, explanation = wording[:2] if vi else wording[2:]
-    options = {'website_region': ['Singapore', 'Tokyo', 'Frankfurt'],
-               'website_size': ['Nhỏ / small (t3.micro)', 'Cân bằng / balanced (t3.small)', 'Lớn hơn / larger (t3.medium)'],
-               'website_delivery': ['Chuẩn bị server trước / prepare server', 'Chạy public Docker image / container']}.get(topic, [])
-    choices = [{'value': x, 'label': x} for x in options]
-    # Only catalog facts belong here; workload-specific advice is model generated.
+    # Preserve the original option values for intake and saved answers.
+    choices = []
     if topic == 'website_size':
-        descriptions = [f'2 vCPU · {memory} GiB RAM' for memory in (1, 2, 4)]
-        for choice, description in zip(choices, descriptions):
-            choice['description'] = description
+        for vietnamese, english, size, memory in [('Nhỏ', 'small', 'micro', 1), ('Cân bằng', 'balanced', 'small', 2),
+                                                  ('Lớn hơn', 'larger', 'medium', 4)]:
+            choices.append({'value': f'{vietnamese} / {english} (t3.{size})',
+                            'label': f'{vietnamese if vi else english.capitalize()} (t3.{size})',
+                            'description': f'2 vCPU · {memory} GiB RAM'})
+    elif topic == 'website_delivery':
+        choices = [{'value': 'Chuẩn bị server trước / prepare server',
+                    'label': 'Chuẩn bị server trước' if vi else 'Prepare server'},
+                   {'value': 'Chạy public Docker image / container',
+                    'label': 'Chạy Docker image công khai' if vi else 'Run public Docker image'}]
     elif topic == 'website_region':
-        descriptions = ['Singapore · ap-southeast-1', 'Japan · ap-northeast-1', 'Germany · eu-central-1']
-        for choice, description in zip(choices, descriptions):
-            choice['description'] = description
+        descriptions = ['Singapore · ap-southeast-1', 'Nhật Bản · ap-northeast-1' if vi else 'Japan · ap-northeast-1',
+                        'Đức · eu-central-1' if vi else 'Germany · eu-central-1']
+        choices = [{'value': name, 'label': name, 'description': description}
+                   for name, description in zip(('Singapore', 'Tokyo', 'Frankfurt'), descriptions)]
     return {'id': topic, 'topic': topic, 'prompt': prompt, 'reason': reason or explanation,
             'answer_schema': {'type': 'string'}, 'options': choices}
 
@@ -192,7 +193,7 @@ def resolve(facts, extra, vi):
             'prompt': ('Mình đã ghi nhận các phần cần thêm: ' if vi else 'Additional requirements recorded: ') + '; '.join(extra),
             'reason': ('Bạn muốn chuẩn bị phần server HTTP trước và giữ các phần này để làm tiếp, hay cần hoàn thiện cả thiết kế trước khi sinh code?'
                        if vi else 'Prepare the HTTP server first and defer these items, or continue designing before generating code?'),
-            'answer_schema': {'type': 'string'}, 'options': [{'value': 'Prepare server first', 'label': 'Prepare server first'}]}
+            'answer_schema': {'type': 'string'}, 'options': [{'value': 'Prepare server first', 'label': 'Chuẩn bị server trước' if vi else 'Prepare server first'}]}
     for field, topic in [('application', 'website_application'), ('region', 'website_region'), ('size', 'website_size'), ('delivery', 'website_delivery')]:
         valid = facts.get(field)
         if field == 'region': valid = valid in REGIONS

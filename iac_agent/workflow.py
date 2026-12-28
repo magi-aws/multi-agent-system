@@ -12,6 +12,7 @@ from typing import Literal, Protocol, TypedDict
 
 from . import catalog
 from .clarification import clarify
+from .conversation import reply_language
 from .diagram import diagram
 from .providers import AgentError, configured_providers
 from .review import inspect_hcl, report_checks
@@ -157,7 +158,8 @@ class Workflow:
         return catalog.apply_ec2_access_policy(facts, request, answers, self.ec2_access_policy), unsupported
 
     def run(self, request: str, answers: list[dict], update: ProgressCallback, *, frozen=None,
-            checkpoint=None, checkpoint_callback=None) -> dict:
+            checkpoint=None, checkpoint_callback=None, language=None) -> dict:
+        language = language or reply_language(request, answers)
         current_update(metadata={"llm_call_mode": self.llm_call_mode,
                                  "ec2_access_policy": self.ec2_access_policy})
         from .websites.intake import requested, static_requested, hosting_choice_pending
@@ -181,7 +183,7 @@ class Workflow:
 
         if (frozen and frozen.get('profile') == 'web_server') or (frozen is None and requested(request, answers)):
             self._input_context(request, answers)
-            return run_website(request, answers, update, generate=self._generate if self.model else None,
+            return run_website(request, answers, update, language=language, generate=self._generate if self.model else None,
                                frozen=frozen, validator=self.terraform, validation=self.validation,
                                provider=self.provider, cost_estimator=self.cost_estimator)
         if frozen is None:
@@ -189,7 +191,7 @@ class Workflow:
             facts, unsupported = self._intake(request, answers)
             spec, questions, assumptions = catalog.ready(facts, unsupported)
             if questions:
-                questions = [clarify(question, generate=self._generate_intake if self.model else None,
+                questions = [clarify(question, language=language, generate=self._generate_intake if self.model else None,
                     request=request, answers=answers, evidence={'facts': facts, 'unsupported': unsupported})
                     for question in questions]
                 return {"status": "WAITING_FOR_INPUT", "questions": questions, "assumptions": assumptions}
