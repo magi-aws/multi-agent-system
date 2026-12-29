@@ -137,4 +137,12 @@ def render(bindings: dict, spec: dict) -> str:
         })
         if bindings["versioning"]:
             put("aws_s3_bucket_versioning", "app", address | {"versioning_configuration": {"status": "Enabled"}})
+    apply_names(resources, spec)
     return render_hcl(doc)
+
+
+def apply_names(resources, spec):
+    for kind, rows in resources.items():
+        for key, body in rows.items():
+            if value := spec.get(f"tag_{kind}.{key}"):
+                body["tags"] = {"Name": value}

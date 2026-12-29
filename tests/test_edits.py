@@ -48,6 +48,14 @@ class EditTests(unittest.TestCase):
         self.assertEqual(restored["run_version"], 4)
         self.assertEqual(restored["files"]["main.tf"], original["files"]["main.tf"])
 
+    def test_set_and_clear_name_tag(self):
+        for version, value, label in [(2, "magi-db", "MAGI DB"), (3, "", "Amazon EC2")]:
+            self.body.update(version=version, changes={"tag_" + SERVER: value})
+            self.request("apply", token=self.request()["token"], confirmed=True)
+            files = self.store.get(self.id)["files"]
+            self.assertIn(f'value="{label}"', files["architecture.drawio"])
+            self.assertEqual(bool(value), "magi-db" in files["main.tf"])
+
     def test_subnet_dependency(self):
         self.body.update(scope=VPC, changes={"vpc_cidr": "10.50.0.0/16"})
         result = self.request()
@@ -124,7 +132,7 @@ class EditTests(unittest.TestCase):
         self.assertEqual(self.store.get(self.id)["messages"][-1]["text"], "Đã áp dụng — cỡ máy chủ: t3.small.")
         self.body.update(version=3, scope=BUCKET, changes={"s3": True}, language="vi")
         self.request("apply", token=self.request()["token"])
-        self.assertEqual(self.store.get(self.id)["messages"][-1]["text"], "Đã áp dụng — thêm kho tệp (S3).")
+        self.assertEqual(self.store.get(self.id)["messages"][-1]["text"], "Đã áp dụng — thêm Amazon S3.")
         self.body.update(version=4, scope="aws_vpc.app", changes={"append": True}, language="en")
         added = self.store.get(self.id)
         scope = edit(self.engine, self.id, {"action": "schema"})["fields"]["append"]["node"]
@@ -132,7 +140,7 @@ class EditTests(unittest.TestCase):
         self.assertEqual(self.store.get(self.id)["messages"][-1]["text"], "Applied — added Network segment (subnet).")
         self.body.update(version=5, changes={}, undo=True, language="vi")
         self.request("apply", token=self.request()["token"])
-        self.assertEqual(self.store.get(self.id)["messages"][-1]["text"], "Đã hoàn tác — xóa phân đoạn mạng (subnet).")
+        self.assertEqual(self.store.get(self.id)["messages"][-1]["text"], "Đã hoàn tác — xóa subnet.")
         self.assertEqual(self.store.get(self.id)["requirements"]["spec"], added["requirements"]["spec"])
 
 

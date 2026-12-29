@@ -1,265 +1,262 @@
-"""Export an editable AWS architecture diagram from verified Terraform."""
+"""Editable diagrams from the accepted Terraform document. Coordinates in canvas pixels."""
 
+from collections import Counter
 import json
+import re
+import textwrap
 import xml.etree.ElementTree as ET
 
-from .terraform import ref
+from .catalog import REGIONS
+from .diagram_rules import FRAMES, ICONS, facts
 from .traffic import public_ingress
 
+ARCHITECTURE_STANDARD = "magi-aws.drawio.v2"
+FONT = "fontFamily=Arial;fontSize=12;fontColor=#232F3E;labelBackgroundColor=#ffffff;html=0;"
+ARROW = ("edgeStyle=orthogonalEdgeStyle;rounded=0;strokeWidth=1.25;strokeColor=#3D4E63;"
+         "startArrow=none;endArrow=open;endFill=0;dashed=0;")
 
-ARCHITECTURE_STANDARD = "magi-aws.drawio.v1"
-AWS4 = "mxgraph.aws4."
-ICON_SIZE = 48
-GROUP_STYLES = {
-    "cloud": ("group_aws_cloud_alt", "#232F3E", False),
-    "vpc": ("group_vpc2", "#8C4FFF", False),
-    "subnet": ("group_security_group", "#687991", True),
-}
+def display(name):
+    words = re.split(r"[-_.\s]+", name)
+    label = " ".join(w.upper() if w.lower() in {"magi", "db", "api", "llm", "aws", "sql", "ip", "ec2", "s3"}
+                     else w if not w.islower() else w.capitalize() for w in words)
+    return label if len(label) <= 20 else label[:10] + "…" + label[-9:]
 
 
-def diagram(doc: dict, candidate_hash: str, *, blueprint=False) -> tuple[dict, str]:
+def reference(value):
+    return value[2:].rsplit(".", 1)[0] if isinstance(value, str) and value.startswith("${aws_") else None
+
+
+def access(resources, paths):
+    rules = [r for g in resources.get("aws_security_group", {}).values() for r in g.get("ingress", [])]
+    rules += [r for r in resources.get("aws_security_group_rule", {}).values() if r.get("type") == "ingress"]
+    danger = set()
+    for rule in rules:
+        if not ({"0.0.0.0/0", "::/0"} & set(rule.get("cidr_blocks", []) + rule.get("ipv6_cidr_blocks", []))):
+            continue
+        for port in (22, 23, 1433, 1521, 3306, 3389, 5432, 6379, 9200, 27017):
+            if str(rule.get("protocol")) == "-1" or rule.get("from_port", 0) <= port <= rule.get("to_port", 0):
+                danger.add(str(port))
+    sources = []
+    for path in paths:
+        evidence = path["evidence"][-1]
+        group = resources["aws_security_group"][evidence["terraform_address"].split(".")[1]]
+        index = int(evidence["field"][8:-1])
+        sources.extend(group["ingress"][index]["cidr_blocks"])
+    return dict(paths=[p["label"] for p in paths], sources=sorted(set(sources)), danger=sorted(danger))
+
+
+def _layout(doc, candidate_hash, blueprint, defaults):
     resources = doc["resource"]
-    region = doc["provider"]["aws"]["region"]
-    subnets = resources.get("aws_subnet", {})
-    instances = resources.get("aws_instance", {})
-    has_bucket = "aws_s3_bucket" in resources
-    has_vpc = "aws_vpc" in resources
-    traffic = [] if blueprint else public_ingress(resources)
-    has_gateway = bool(resources.get('aws_internet_gateway'))
-    subnet_width, subnet_height = 198, 116
-    subnet_top, subnet_gap = 46, 20
-    vpc_width = 488 if has_gateway else 374
-    subnet_x = 138 if has_gateway else 24
-    vpc_height = subnet_top + len(subnets) * subnet_height + max(0, len(subnets) - 1) * subnet_gap + 34
-    if resources.get('aws_internet_gateway'):
-        vpc_height = max(vpc_height, 270)
-    if has_vpc and not traffic:
-        vpc_height += 24
-    region_width = vpc_width + (140 if has_bucket else 0) + 36 if has_vpc else 208
-    region_height = vpc_height + 38 if has_vpc else 126
+    region = doc.get("provider", {}).get("aws", {}).get("region", "")
+    bodies = {f"{kind}.{key}": body for kind, rows in resources.items()
+              if not kind.startswith("aws_s3_bucket_") and (blueprint or not kind.startswith("aws_iam_"))
+              for key, body in rows.items()}
+    kinds = {a: a.split(".")[0][4:] for a in bodies}
+    paths = public_ingress(resources)
+    graph = dict(standard=ARCHITECTURE_STANDARD, candidate_sha256=candidate_hash, region=region, nodes=[], edges=[])
+    graph["access"] = access(resources, paths)
+    root = ET.Element("mxfile", compressed="false", vars=json.dumps(dict(
+        architecture_standard=ARCHITECTURE_STANDARD, terraform_sha256=candidate_hash)))
+    page = ET.SubElement(root, "diagram", id="architecture", name="AWS Architecture")
+    cells = ET.SubElement(ET.SubElement(page, "mxGraphModel", page="0"), "root")
+    ET.SubElement(cells, "mxCell", id="0")
+    ET.SubElement(cells, "mxCell", id="1", parent="0")
+    ET.SubElement(cells, "mxCell", id="details", parent="0", value="Details", visible="0")
+    boxes = {"1": (0, 0), "details": (0, 0)}
 
-    root = ET.Element("mxfile", {"compressed": "false", "vars": json.dumps({
-        "architecture_standard": ARCHITECTURE_STANDARD, "terraform_sha256": candidate_hash,
-    }, separators=(",", ":"))})
-    page = ET.SubElement(root, "diagram", {"id": "architecture", "name": "AWS Architecture"})
-    model = ET.SubElement(page, "mxGraphModel", {"grid": "1", "gridSize": "10", "page": "1"})
-    cells = ET.SubElement(model, "root")
-    ET.SubElement(cells, "mxCell", {"id": "0"})
-    ET.SubElement(cells, "mxCell", {"id": "1", "parent": "0"})
-    graph = {
-        "standard": ARCHITECTURE_STANDARD, "candidate_sha256": candidate_hash,
-        "region": region, "nodes": [], "edges": [],
-    }
+    def vertex(key, parent, label, x, y, w, h, style, **attrs):
+        boxes[key] = x, y, w, h
+        px, py = boxes[parent][:2]
+        if parent == "details":
+            style += "magiDetail=1;"
+        cell = ET.SubElement(cells, "mxCell", id=key, parent=parent, value=label,
+                             vertex="1", style=style + FONT, **attrs)
+        ET.SubElement(cell, "mxGeometry", {"as": "geometry"}, x=str(x-px), y=str(y-py), width=str(w), height=str(h))
 
-    def vertex(address, label, parent, box, style):
-        cell = ET.SubElement(cells, "mxCell", {
-            "id": address, "value": label, "parent": parent, "vertex": "1", "style": style,
-        })
-        x, y, width, height = box
-        ET.SubElement(cell, "mxGeometry", {"as": "geometry", "x": str(x), "y": str(y),
-                                           "width": str(width), "height": str(height)})
+    def note(key, value, x, y, width=180):
+        if value:
+            vertex("info:" + key, "details", str(value), x, y, width, 18,
+                   "text;align=center;strokeColor=none;fillColor=none;")
 
-    def group(address, label, parent, box, kind):
-        icon, color, dashed = GROUP_STYLES[kind]
-        vertex(address, label, parent, box,
-               f"shape={AWS4}group;grIcon={AWS4}{icon};strokeColor={color};fillColor=none;"
-               f"dashed={int(dashed)};rounded=0;container=1;collapsible=0;pointerEvents={int(kind != 'cloud')};"
-               "align=left;verticalAlign=top;spacingLeft=30;fontSize=12;fontColor=#232F3E;html=0;")
+    def frame(key, parent, title, x, y, w, h, extra=""):
+        stencil, color, dash = FRAMES[title]
+        shape = (f"shape=mxgraph.aws4.group;grIcon=mxgraph.aws4.{stencil};spacingLeft=30;align=left;"
+                 if stencil else "shape=rectangle;align=center;")
+        vertex(key, parent, title + extra, x, y, w, h, shape +
+               f"strokeColor={color};strokeWidth=1.25;fillColor=none;rounded=0;container=1;"
+               f"collapsible=0;pointerEvents=0;verticalAlign=top;dashed={int(bool(dash))};dashPattern={dash};")
 
-    def resource(address, label, parent, x, y, icon, color, *, service_icon=False):
-        if service_icon:
-            shape = f"shape={AWS4}resourceIcon;resIcon={AWS4}{icon};strokeColor=#ffffff;"
-        else:
-            shape = f"shape={AWS4}{icon};strokeColor=none;"
-        vertex(address, label, parent, (x, y, ICON_SIZE, ICON_SIZE), shape +
-               f"fillColor={color};verticalLabelPosition=bottom;verticalAlign=top;align=center;"
-               "fontColor=#232F3E;fontSize=12;html=0;aspect=fixed;" +
-               ("magiDetail=1;" if address.startswith(("aws_route_table.", "aws_security_group.")) else ""))
+    def items(kind):
+        return [a for a in bodies if kinds[a] == kind]
 
-    def node(address, kind, parent):
-        graph["nodes"].append({"id": address, "type": kind, "parent": parent})
-        if parent != "region":
-            graph["edges"].append({"kind": "contains", "from": parent, "to": address})
+    def name(a):
+        body = bodies[a]
+        raw = body.get("tags", {}).get("Name") or (None if a.split(".")[1] + ".name" in defaults
+                                                  else body.get("bucket") or body.get("name"))
+        return raw if isinstance(raw, str) and not raw.startswith("${") else ""
 
-    def relation(source, target, kind, field, source_ref, points, anchors):
-        edge = ET.SubElement(cells, "mxCell", {
-            "id": f"{kind}:{source}:{target}", "edge": "1", "source": source, "target": target,
-            "parent": "region" if blueprint else "aws_vpc.app",
-            "style": "magiDetail=1;edgeStyle=orthogonalEdgeStyle;rounded=0;dashed=1;endArrow=classic;"
-                     "html=0;strokeColor=#3D4E63;dashPattern=3 3;" + anchors,
-        })
-        geometry = ET.SubElement(edge, "mxGeometry", {"relative": "1", "as": "geometry"})
-        bends = ET.SubElement(geometry, "Array", {"as": "points"})
-        for x, y in points:
-            ET.SubElement(bends, "mxPoint", {"x": str(x), "y": str(y)})
-        graph["edges"].append({
-            "kind": kind, "from": source, "to": target,
-            "evidence": {"terraform_address": source_ref, "field": field},
-        })
+    unnamed = Counter(k for a, k in kinds.items() if not name(a))
+    seen = Counter()
 
-    if blueprint:
-        nodes = [(kind, name, body) for kind, group_data in resources.items()
-                 if not kind.startswith("aws_s3_bucket_") for name, body in group_data.items()]
-        # Put dependencies in successive columns so links do not cross unrelated services.
-        links = {f"{kind}.{name}": [(field, item[2:].rsplit(".", 1)[0])
-                 for field, value in body.items() if field != "depends_on"
-                 for item in (value if isinstance(value, list) else [value])
-                 if isinstance(item, str) and item.startswith("${aws_")]
-                 for kind, name, body in nodes}
-        columns = {}
-        remaining = list(links)
-        while remaining:
-            ready = [n for n in remaining if all(target in columns for _, target in links[n])]
-            if not ready:
-                raise ValueError("Invalid blueprint references")
-            ready.sort(key=lambda n: not any(n == target for refs in links.values() for _, target in refs))
-            for index, address in enumerate(ready):
-                columns[address] = (1 + max((columns[t][0] for _, t in links[address]), default=-1), index)
-                remaining.remove(address)
-        region_width = max(2, 1 + max((x for x, _ in columns.values()), default=0)) * 180
-        region_height = (1 + max((y for _, y in columns.values()), default=0)) * 130
-    cloud_x = 200 if traffic else 20
-    group("cloud", f"AWS Cloud · {region}", "1", (cloud_x, 20, region_width + 40, region_height + 52), "cloud")
-    # A single-region export keeps the region scope without drawing a second outer border.
-    vertex("region", "", "cloud", (20, 32, region_width, region_height),
-           "shape=rectangle;fillColor=none;strokeColor=none;container=1;collapsible=0;pointerEvents=0;")
-    if blueprint:
-        icons = {"instance": ("ec2", "#ED7100"), "s3_bucket": ("s3", "#7AA116"),
-                 "dynamodb_table": ("dynamodb", "#3B48CC"), "vpc": ("vpc", "#8C4FFF")}
-        network_icons = {"security_group": ("group_security_group", "#C94633"),
-                         "route_table": ("router", "#8C4FFF"), "internet_gateway": ("internet_gateway", "#8C4FFF")}
-        icons.update(network_icons)
-        for kind, name, body in nodes:
-            short = kind.removeprefix("aws_")
-            icon, color = icons.get(short, ("identity_and_access_management", "#C94633")
-                                    if short.startswith("iam_") else ("vpc", "#8C4FFF"))
-            address = f"{kind}.{name}"
-            label = {"instance": "EC2", "s3_bucket": "S3", "vpc": "VPC", "eip": "Elastic IP",
-                     "dynamodb_table": "DynamoDB", "nat_gateway": "NAT Gateway",
-                     "route_table_association": "Route Association",
-                     "iam_role_policy_attachment": "IAM Attachment"}.get(
-                         short, short.replace("_", " ").title().replace("Iam ", "IAM "))
-            if len(resources[kind]) > 1:
-                label += " " + str(list(resources[kind]).index(name) + 1)
-            if "count" in body:
-                label += f" × {body['count']}"
-            x, y = columns[address]
-            resource(address, label, "region", region_width - 114 - x * 180,
-                     24 + y * 130, icon, color, service_icon=short not in network_icons)
-            node(address, {"instance": "ec2", "s3_bucket": "s3"}.get(short, short), "region")
-            graph["nodes"][-1]["blueprint"] = True
-            for field, target in links[address]:
-                relation(address, target, "references", field, address, [], "exitX=1;exitY=0.5;entryX=0;entryY=0.5;")
-    elif has_vpc:
-        vpc = "aws_vpc.app"
-        group(vpc, "VPC", "region", (16, 16, vpc_width, vpc_height), "vpc")
-        node(vpc, "vpc", "region")
-        subnet_y: dict[str, int] = {}
-        for index, name in enumerate(subnets):
-            address = f"aws_subnet.{name}"
-            subnet_y[address] = y = subnet_top + index * (subnet_height + subnet_gap)
-            label = 'Public subnet' if subnets[name].get('map_public_ip_on_launch') else 'Isolated subnet'
-            group(address, label, vpc, (subnet_x, y, subnet_width, subnet_height), "subnet")
-            node(address, "subnet", vpc)
+    def icon(a, parent, cx, cy):
+        kind = kinds.get(a, "internet")
+        service, stencil, color = ICONS[kind]
+        large = kind in ("instance", "s3_bucket", "dynamodb_table")
+        size = 60 if large else 36
+        body = bodies.get(a, {})
+        raw = name(a) if body else ""
+        label = display(raw) if raw else service
+        if not raw and unnamed[kind] > 1:
+            seen[kind] += 1
+            label += f" {seen[kind]}"
+        shape = ("shape=mxgraph.aws4.resourceIcon;strokeColor=#ffffff;resIcon=" if large else "strokeColor=none;shape=")
+        vertex(a, parent, label, cx-size//2, cy-size//2, size, size,
+               f"{shape}mxgraph.aws4.{stencil};fillColor={color};aspect=fixed;"
+               "verticalLabelPosition=bottom;verticalAlign=top;align=center;", tooltip=raw or service)
+        details = [service] if raw else []
+        if body.get("instance_type"):
+            details.append(body["instance_type"])
+        disk = body.get("root_block_device", {}).get("volume_size")
+        if disk:
+            details.append(f"Amazon EBS {disk} GiB")
+        if body.get("ami") == "${data.aws_ssm_parameter.al2023.value}":
+            details.append("Amazon Linux 2023")
+        if "count" in body:
+            details.append(f"× {body['count']}")
+        if details or raw:
+            lines = textwrap.wrap(" · ".join(details), 40) + textwrap.wrap(raw, 36)
+            for i, line in enumerate(lines):
+                note(f"{a}:{i}", line, cx-145, cy+size//2+23+i*18, 290)
 
-        control_x = vpc_width - 86
-        route_lane = control_x - 24
-        security_lane = control_x - 42
-        route_name = 'public' if 'public' in resources.get('aws_route_table', {}) else 'isolated'
-        route = f'aws_route_table.{route_name}'
-        if route_name in resources.get("aws_route_table", {}):
-            # The AWS route_table stencil includes example CIDRs as part of its icon geometry.
-            resource(route, "Route table", vpc, control_x, 51, "router", "#8C4FFF")
-            node(route, "route_table", vpc)
-            for name, properties in resources.get("aws_route_table_association", {}).items():
-                subnet = next((address for address in subnet_y if properties.get("subnet_id") == ref(f"{address}.id")), None)
-                if subnet and properties.get("route_table_id") == ref(f"{route}.id"):
-                    relation(subnet, route, "route_association", "subnet_id, route_table_id",
-                             f"aws_route_table_association.{name}", [(route_lane, subnet_y[subnet] + 29), (route_lane, 75)],
-                             "exitX=1;exitY=0.25;entryX=0;entryY=0.5;")
+    def edge(key, source, target, label="", detail=False):
+        x, y, w, h = boxes[source]
+        tx, ty, tw, th = boxes[target]
+        blocked = any(b[0] > x + w and b[0] + b[2] < tx and b[1] < y + h//2 < b[1] + b[3]
+                      for a, b in boxes.items() if kinds.get(a, "") in ICONS)
+        style = ARROW + FONT + "exitX=1;exitY=0.5;" + ("entryX=0.5;entryY=0;" if blocked else "entryX=0;entryY=0.5;")
+        if detail:
+            style += "magiDetail=1;"
+        cell = ET.SubElement(cells, "mxCell", id=key, parent="details" if detail else "1", value=label,
+                             source=source, target=target, edge="1", style=style)
+        geometry = ET.SubElement(cell, "mxGeometry", {"as": "geometry"}, relative="1")
+        if blocked:
+            points = ET.SubElement(geometry, "Array", {"as": "points"})
+            for px, py in ((x + w + 60, y + h//2), (x + w + 60, ty - 32), (tx + tw//2, ty - 32)):
+                ET.SubElement(points, "mxPoint", x=str(px), y=str(py))
 
-        security = "aws_security_group.app"
-        if "app" in resources.get("aws_security_group", {}):
-            resource(security, "Security group", vpc, control_x, 118, "group_security_group", "#C94633")
-            node(security, "security_group", vpc)
-        gateway = 'aws_internet_gateway.app'
-        if 'app' in resources.get('aws_internet_gateway', {}):
-            resource(gateway, 'Internet Gateway', vpc, 24, subnet_top + 40, 'internet_gateway', '#8C4FFF')
-            node(gateway, 'internet_gateway', vpc)
-            for name, properties in resources.get('aws_route', {}).items():
-                if properties.get('route_table_id') == ref(f'{route}.id') and properties.get('gateway_id') == ref(f'{gateway}.id'):
-                    relation(route, gateway, 'gateway_reference', 'route_table_id, gateway_id', f'aws_route.{name}',
-                             [(control_x + 24, 30), (48, 30)], 'exitX=0.5;exitY=0;entryX=0.5;entryY=0;')
-        for name, instance in instances.items():
-            address = f"aws_instance.{name}"
-            subnet = next((item for item in subnet_y if instance["subnet_id"] == ref(f"{item}.id")), None)
-            if subnet is None:
-                raise ValueError("EC2 has no verified subnet")
-            resource(address, "EC2", subnet, 75, 40, "ec2", "#ED7100", service_icon=True)
-            node(address, "ec2", subnet)
-            if ("app" in resources.get("aws_security_group", {})
-                    and ref(f"{security}.id") in instance.get("vpc_security_group_ids", [])):
-                relation(address, security, "security_group_attachment", "vpc_security_group_ids", address,
-                         [(security_lane, subnet_y[subnet] + 64), (security_lane, 142)],
-                         "exitX=1;exitY=0.5;entryX=0;entryY=0.5;")
+    parents = {}
+    for a, body in bodies.items():
+        parent = reference(body.get("subnet_id")) or reference(body.get("vpc_id"))
+        parents[a] = parent if parent in bodies else "region"
+        if not blueprint and kinds[a] in ("route", "route_table_association"):
+            continue
+        kind = {"instance": "ec2", "s3_bucket": "s3"}.get(kinds[a], kinds[a])
+        node = dict(id=a, type=kind, parent=parents[a])
+        if blueprint:
+            node["blueprint"] = True
+            for field, value in body.items():
+                if field != "depends_on":
+                    for v in value if isinstance(value, list) else [value]:
+                        if reference(v) in bodies:
+                            graph["edges"].append(dict(kind="references", **{"from": a, "to": reference(v)},
+                                evidence=dict(terraform_address=a, field=field)))
+        elif parent in bodies:
+            graph["edges"].append({"kind": "contains", "from": parent, "to": a})
+        graph["nodes"].append(node)
 
-        if not traffic:
-            vertex('network-note', 'No verified inbound Internet path', vpc,
-                   (20, vpc_height - 26, vpc_width - 40, 20),
-                   'text;html=0;align=left;fontSize=11;fontColor=#687991;strokeColor=none;fillColor=none;')
+    vpcs = items("vpc")
+    networks = {v: [s for s in items("subnet") if parents[s] == v] for v in vpcs}
+    members = {s: [a for a in bodies if parents[a] == s and kinds[a] in ICONS] for s in items("subnet")}
+    outside = [a for a in bodies if kinds[a] in ICONS and parents[a] == "region"]
+    columns = min(3, len(outside))
+    slots = max([1] + list(map(len, members.values())))
+    sw = 380 * slots
+    vw = max([0] + [240 + max(1, len(ss)) * (sw + 60) for ss in networks.values()])
+    rh = max(180, 40 + len(vpcs)*460 + ((len(outside)+2)//3)*190)
+    ch = rh + 60
+    cw = max(vw + 160, columns*320 + 80, round(ch*1.618))
+    left = 190 if paths else 20
+    frame("cloud", "1", "AWS Cloud", left, 20, cw, ch)
+    place = REGIONS.get(region, region)
+    frame("region", "cloud", "Region", left+20, 60, cw-40, rh, f": {place}" if place else "")
+    if region != place:
+        note("region", region, left+240, 62)
+    for i, v in enumerate(vpcs):
+        x, y = left+(cw-vw)//2, 140+i*460
+        frame(v, "region", "VPC", x, y, vw, 340)
+        note(v, bodies[v].get("cidr_block"), x+62, y+2, 116)
+        for j, s in enumerate(networks[v]):
+            sx = x+200+j*(sw+60)
+            frame("zone:"+s, "region", "Availability Zone", sx-20, y-40, sw+40, 410)
+            note("zone:"+s, bodies[s].get("availability_zone") or "chosen by AWS", sx+sw//2-90, y-21)
+            public = bodies[s].get("map_public_ip_on_launch") or any(p["instance"] in members[s] for p in paths)
+            frame(s, v, "Public subnet" if public else "Private subnet", sx, y+40, sw, 280)
+            note(s, bodies[s].get("cidr_block"), sx+155, y+42)
+            for n, a in enumerate(members[s]):
+                cx, cy = sx+190+n*380, y+165
+                groups = [reference(g) for g in bodies[a].get("vpc_security_group_ids", []) if reference(g) in bodies]
+                for k, g in enumerate(groups):
+                    key = g if g not in boxes else g+":"+a
+                    frame(key, "details", "Security group", cx-165+k*10, y+70+k*20, 330-k*20, 235-k*25)
+                    ports = [str(r.get("from_port")) for r in bodies[g].get("ingress", [])]
+                    note(key, ", ".join(ports), cx-75, y+90+k*20, 150)
+                icon(a, s, cx, cy)
+        for j, a in enumerate(a for a in items("internet_gateway") if parents[a] == v):
+            icon(a, v, x, y+165+j*80)
+        for j, a in enumerate(a for a in items("route_table") if parents[a] == v):
+            icon(a, "details", x+95, y+260-j*80)
+    for i, a in enumerate(outside):
+        icon(a, "region", left+cw//2+(2*(i%3)-columns+1)*160, 140+len(vpcs)*460+(i//3)*190)
 
-    if traffic:
-        vertex('internet', 'Internet / clients', '1',
-               (30, 20 + 32 + 16 + subnet_top + 40, 96, 48),
-               'shape=cloud;fillColor=#E8F4FA;strokeColor=#147EBA;fontColor=#126A9C;'
-               'verticalLabelPosition=bottom;verticalAlign=top;align=center;fontSize=12;html=0;')
-        graph['nodes'].append({'id': 'internet', 'type': 'internet', 'parent': '1'})
-        graph['traffic_assumptions'] = [
-            'Configuration inference only; no runtime probe or application health check.',
-            'Default network ACL; custom ACLs, host firewall and application listeners are not evaluated.',
-            'Return arrows represent stateful replies to accepted connections, not unrestricted outbound access.',
-        ]
-        for index, path in enumerate(traffic):
-            for segment, (source, target, label) in enumerate([
-                ('internet', path['gateway'], f'1 · {path["label"]}'),
-                (path['gateway'], path['instance'], '2 · SG allows ingress'),
-            ]):
-                edge = ET.SubElement(cells, 'mxCell', {
-                    'id': f'traffic:{index}:{segment}', 'value': label, 'edge': '1', 'parent': '1',
-                    'source': source, 'target': target,
-                    'style': 'edgeStyle=orthogonalEdgeStyle;rounded=1;strokeWidth=2;'
-                             'strokeColor=#147EBA;fontColor=#126A9C;fontSize=11;labelBackgroundColor=#ffffff;'
-                             'startArrow=classic;startFill=1;endArrow=classic;endFill=1;html=0;'
-                             'exitX=1;exitY=0.5;entryX=0;entryY=0.5;',
-                })
-                ET.SubElement(edge, 'mxGeometry', {'relative': '1', 'as': 'geometry'})
-                graph['edges'].append({'kind': 'traffic', 'from': source, 'to': target,
-                    'direction': 'request_response', 'label': label, 'evidence': path['evidence']})
-        vertex('traffic-legend', 'Blue arrows: request / response · configured route + SG, not a live probe',
-               '1', (30, region_height + 88, region_width + 210, 24),
-               'text;html=0;align=left;fontSize=11;fontColor=#126A9C;strokeColor=none;fillColor=none;')
+    for a in items("route_table_association"):
+        s, t = (reference(bodies[a].get(f)) for f in ("subnet_id", "route_table_id"))
+        if s in boxes and t in boxes and not blueprint:
+            graph["edges"].append({"kind": "route_association", "from": s, "to": t,
+                "evidence": dict(terraform_address=a, field="subnet_id, route_table_id")})
+            edge(a, s, t, detail=True)
+            cells[-1].set("style", ARROW + FONT + "magiDetail=1;exitX=0;exitY=0.785714;entryX=1;entryY=0.5;")
+    if paths:
+        graph["nodes"].append(dict(id="internet", type="internet", parent="1"))
+        graph["traffic_assumptions"] = ["Configuration inference only; no runtime probe."]
+        icon("internet", "1", 60, boxes[paths[0]["gateway"]][1]+18)
+        # Several paths can share a hop. Draw it once with every protocol and port it carries.
+        hops = {}
+        for path in paths:
+            for j, pair in enumerate([("internet", path["gateway"]), (path["gateway"], path["instance"])]):
+                hops.setdefault((j, *pair), []).append(path)
+        drawn = Counter()
+        for (j, source, target), carried in hops.items():
+            words = [path["label"].split() for path in carried]
+            label = "" if j else " / ".join(sorted({w[0] for w in words}))
+            key = f"traffic:{drawn[j]}:{j}"
+            drawn[j] += 1
+            edge(key, source, target, label)
+            graph["edges"].append({"kind": "traffic", "from": source, "to": target,
+                "direction": "request", "label": label,
+                "evidence": [item for path in carried for item in path["evidence"]]})
+            x, y, w, h = boxes[source]
+            mid = (x+w+boxes[target][0])//2
+            # Hops from one gateway share their first stretch, so its number appears once.
+            if drawn[j] == 1:
+                vertex("step:"+key, "details", str(j+1), mid-11, y+h//2-42, 22, 22,
+                       "ellipse;fillColor=#ffffff;strokeColor=#232F3E;fontStyle=1;")
+            if not j:
+                note("port:"+key, ", ".join(sorted({w[1] for w in words})), mid-40, y+h//2+10, 80)
 
-    if has_bucket and not blueprint:
-        x = region_width - 94 if has_vpc else (region_width - ICON_SIZE) // 2
-        resource("aws_s3_bucket.app", "Private S3", "region", x, 76 if has_vpc else 34, "s3", "#7AA116", service_icon=True)
-        node("aws_s3_bucket.app", "s3", "region")
-
-    # Decode the large containers first and keep all foreground resources after
-    # connectors. Their parent links retain real Draw.io nesting for editing.
-    def paint_order(cell):
-        if cell.get("vertex") != "1":
-            return (1 if cell.get("edge") == "1" else -1, 0)
+    def order(cell):
         if "container=1;" in cell.get("style", ""):
-            geometry = cell.find("mxGeometry")
-            return (0, -float(geometry.get("width")) * float(geometry.get("height")))
-        return (2, 0)
+            w, h = boxes[cell.get("id")][2:]
+            return 1, -w*h
+        return (0 if cell.get("parent") in (None, "0") else 2 if cell.get("edge") else 3), 0
 
-    cells[:] = sorted(cells, key=paint_order)
-    identifiers = {cell.attrib["id"] for cell in cells}
-    if len(identifiers) != len(cells) or any(
-        cell.get(attribute) not in identifiers
-        for cell in cells for attribute in ("parent", "source", "target") if attribute in cell.attrib
-    ):
-        raise ValueError("Invalid draw.io cell references")
+    cells[:] = sorted(cells, key=order)
     ET.indent(root)
     return graph, ET.tostring(root, encoding="unicode", xml_declaration=True) + "\n"
+
+
+def diagram(doc, candidate_hash, *, blueprint=False, defaults=()):
+    graph, xml = _layout(doc, candidate_hash, blueprint, defaults)
+    problems = facts(doc, graph, xml)
+    if problems:
+        raise ValueError("Diagram differs from accepted Terraform: " + problems[0])
+    return graph, xml

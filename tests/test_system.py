@@ -83,7 +83,7 @@ class WorkflowTests(unittest.TestCase):
         self.assertEqual("Enabled", doc["resource"]["aws_s3_bucket_versioning"]["app"]["versioning_configuration"]["status"])
         graph = json.loads(files["graph.json"])
         self.assertEqual(result["report"]["candidate_sha256"], graph["candidate_sha256"])
-        self.assertEqual("magi-aws.drawio.v1", graph["standard"])
+        self.assertEqual("magi-aws.drawio.v2", graph["standard"])
         self.assertEqual(graph["standard"], json.loads(files["manifest.json"])["architecture_standard"])
         nodes = {node["id"]: node for node in graph["nodes"]}
         self.assertEqual("region", nodes["aws_s3_bucket.app"]["parent"])
@@ -93,7 +93,7 @@ class WorkflowTests(unittest.TestCase):
                          json.loads(xml.attrib["vars"]))
         cells = {cell.attrib["id"]: cell.attrib for cell in xml.iter("mxCell")}
         self.assertIn("grIcon=mxgraph.aws4.group_aws_cloud_alt", cells["cloud"]["style"])
-        self.assertIn("ap-southeast-1", cells["cloud"]["value"])
+        self.assertEqual("ap-southeast-1", cells["info:region"]["value"])
         self.assertEqual("cloud", cells["region"]["parent"])
         self.assertIn("grIcon=mxgraph.aws4.group_vpc2", cells["aws_vpc.app"]["style"])
         self.assertIn("resIcon=mxgraph.aws4.s3", cells["aws_s3_bucket.app"]["style"])
@@ -101,12 +101,14 @@ class WorkflowTests(unittest.TestCase):
         relations = [edge for edge in graph["edges"] if edge["kind"] != "contains"]
         self.assertEqual({
             ("aws_subnet.isolated_1", "aws_route_table.isolated", "subnet_id, route_table_id"),
-            ("aws_instance.app", "aws_security_group.app", "vpc_security_group_ids"),
+
         }, {(edge["from"], edge["to"], edge["evidence"]["field"]) for edge in relations})
+        self.assertEqual("details", cells["aws_security_group.app"]["parent"])
+        self.assertIn("container=1", cells["aws_security_group.app"]["style"])
         connectors = [cell for cell in cells.values() if cell.get("edge") == "1"]
         self.assertEqual({(edge["from"], edge["to"]) for edge in relations},
                          {(cell["source"], cell["target"]) for cell in connectors})
-        self.assertTrue(all("edgeStyle=orthogonalEdgeStyle" in cell["style"] and "dashed=1" in cell["style"]
+        self.assertTrue(all("edgeStyle=orthogonalEdgeStyle" in cell["style"] and "dashed=0" in cell["style"]
                             for cell in connectors))
         ordered = list(xml.iter('mxCell'))
         backgrounds = [i for i, cell in enumerate(ordered) if 'container=1;' in cell.get('style', '')]

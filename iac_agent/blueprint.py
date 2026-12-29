@@ -54,7 +54,7 @@ def package(plan, workflow=None, progress=None):
     report = dict(profile=profile, provider=workflow.intake_provider if workflow else "file",
                   catalog_version=VERSION, provider_version=PROVIDER_VERSION, attempts=1,
                   candidate_sha256=digest, checks=checks)
-    graph, xml = diagram(parsed, digest, blueprint=True)
+    graph, xml = diagram(parsed, digest, blueprint=True, defaults={a["field"] for a in plan.assumptions})
     requirements = dict(profile="blueprint", catalog_version=VERSION, blueprint=plan.b,
                         assumptions=plan.assumptions, answers=plan.answers, deferred=plan.deferred)
     files = {"main.tf": source, "requirements.json": json_text(requirements),
@@ -87,16 +87,13 @@ def package(plan, workflow=None, progress=None):
     files["manifest.json"] = json_text(dict(candidate_sha256=digest, profile=profile,
         architecture_standard=graph["standard"], artifacts={
             name: dict(sha256=sha256(content), bytes=len(content.encode())) for name, content in files.items()}))
-    message = f"Đã tạo gói Terraform tại {region}." if plan.vi else f"Generated Terraform for {region}."
+    message = (f"Đã viết Terraform cho {region}. Chưa có gì được tạo trên AWS." if plan.vi else
+               f"Generated Terraform for {region}. No AWS resources were created.")
     if plan.deferred:
         message += ("\nChưa tạo, chờ bạn quyết định: " if plan.vi else
                     "\nNot created, waiting for your decision: ") + ", ".join(map(plan.call, plan.deferred)) + "."
-    if plan.assumptions:
-        message += (f"\nMình đã chọn giúp {len(plan.assumptions)} chỗ bạn chưa nói, danh sách ở README.md trong gói tải về."
-                    if plan.vi else f"\n{len(plan.assumptions)} unspecified settings were chosen for you. README.md in the download lists them.")
-    if unavailable:
-        names = ", ".join(unavailable).replace("monthly-cost", "Chi phí tháng" if plan.vi else "Monthly cost")
-        message += "\n" + names + (" chưa có cho gói này." if plan.vi else " — " + UNAVAILABLE + ".")
+    if graph["access"]["danger"]:
+        message += (" Cảnh báo! Cổng mở cho mọi người: " if plan.vi else " Warning! Ports open to everyone: ") + ", ".join(graph["access"]["danger"])
     return dict(status="SUCCEEDED", report=report, files=files, assumptions=plan.assumptions,
                 requirements=requirements, assistant_message=message)
 

@@ -40,8 +40,8 @@ class ClarificationTests(unittest.TestCase):
                 self.assertEqual(en['files']['main.tf'], vi['files']['main.tf'])
                 self.assertEqual(en['report']['candidate_sha256'], vi['report']['candidate_sha256'])
                 if answers:
-                    self.assertIn('Mình đã viết xong mã Terraform', vi['assistant_message'])
-                    self.assertIn('I generated', en['assistant_message'])
+                    self.assertIn('Chưa có gì được tạo trên AWS', vi['assistant_message'])
+                    self.assertIn('No AWS resources were created', en['assistant_message'])
 
     def test_live_workflow_passes_actual_request_answers_and_catalog_to_wording(self):
         model = Mock(name='model')

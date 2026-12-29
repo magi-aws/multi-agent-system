@@ -55,7 +55,7 @@ def options(topic, vi, facts):
         return [
             card('S3', 'Lưu tệp riêng tư (S3)' if vi else 'Private storage (S3)',
                  'Lưu bản sao hoặc tài liệu.' if vi else 'Keep backups or documents.', True),
-            card('VPC', 'Mạng riêng (VPC)' if vi else 'Private network (VPC)',
+            card('VPC', 'Amazon VPC',
                  'Tách mạng cho dự án.' if vi else 'Separate your project network.'),
             card('EC2', 'Máy chủ riêng (EC2)' if vi else 'Private server (EC2)',
                  'Chạy phần mềm nội bộ.' if vi else 'Run internal software.')]
@@ -66,11 +66,11 @@ def options(topic, vi, facts):
                      'Không nhận kết nối hoặc ra Internet.' if vi else 'No incoming connections or internet access.',
                      topic == 'ec2_access')]
     if topic == 'vpc_cidr' and not facts.get('subnet_cidrs'):
-        return [card(cidr, ('Mạng riêng' if vi else 'Private network') + f' ({cidr})',
+        return [card(cidr, f'VPC ({cidr})',
                      'Chỉ chọn nếu không trùng mạng đang dùng.' if vi else 'Use if it does not overlap existing networks.')
                 for cidr in ('10.42.0.0/16', '172.20.0.0/16')]
     if topic == 'ec2_subnet':
-        return [card(cidr, f"{'Mạng con' if vi else 'Subnet'} {i+1} ({cidr})",
+        return [card(cidr, f'Subnet {i+1} ({cidr})',
                      'Đặt máy cùng các tài nguyên trong dải này.' if vi else 'Place the server with resources in this range.',
                      i == 0 and not facts.get('ec2_subnet_cidr'))
                 for i, cidr in enumerate(facts.get('subnet_cidrs', []))]
@@ -125,8 +125,8 @@ def record_defaults(requirements, answers):
 def summary(requirements, vi):
     labels = {'region': 'khu vực', 'application': 'ứng dụng', 'size': 'cỡ máy', 'delivery': 'cài đặt',
               'network': 'mạng', 'access': 'truy cập', 'bucket_name': 'tên kho', 'instance_type': 'loại máy',
-              'versioning': 'lưu phiên bản', 'subnet_cidrs': 'mạng con', 'vpc_cidr': 'dải mạng',
-              'ec2_subnet_cidr': 'mạng con của máy', 'image': 'gói Docker', 'port': 'cổng'}
+              'versioning': 'lưu phiên bản', 'subnet_cidrs': 'subnet', 'vpc_cidr': 'dải mạng',
+              'ec2_subnet_cidr': 'subnet của máy', 'image': 'gói Docker', 'port': 'cổng'}
     def display(key, value):
         if key == 'size':
             return requirements['spec']['instance_type']
@@ -144,10 +144,10 @@ def summary(requirements, vi):
         def label(key):
             name = key.upper() if key in ('ec2', 's3', 'vpc', 'ami') else key.replace('_', ' ')
             return labels.get(key, name) if vi else name
-        return ', '.join(f'{label(key)} = {display(key, value)}' for key, value in items if value is not None)
+        return ', '.join(f'{label(key)} = {display(key, value)}' for key, value in items if value is not None and key not in ('network', 'access'))
 
     defaults = describe((a['field'], a['value']) for a in requirements['assumptions'])
     given = describe(requirements['facts'].items())
     if vi:
-        return f"Bạn đã chọn — {given or 'không có'}.\n\nMặc định — {defaults or 'không có'}.\n\nBạn có thể gõ yêu cầu để thay đổi."
-    return f"You chose — {given or 'none'}.\n\nDefaults — {defaults or 'none'}.\n\nType a message to change these choices."
+        return f"Bạn đã chọn — {given or 'không có'}.\n\nMặc định — {defaults or 'không có'}."
+    return f"You chose — {given or 'none'}.\n\nDefaults — {defaults or 'none'}."

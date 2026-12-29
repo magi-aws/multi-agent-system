@@ -174,6 +174,22 @@ class Workflow:
         if self.intake_mode == "blueprint":
             from .blueprint import run
             return run(self, request, answers, update, frozen, language)
+        if not frozen and self.intake_provider == "fixture":
+            from .coverage import plain
+            text = plain(request)
+            unsupported = None
+            if re.search(r"\bnode\.?js\b", text) and not requested(request, answers):
+                unsupported = "Node.js"
+            elif re.search(r"\bwordpress\b", text) and re.search(r"database|mysql|co so du lieu", text):
+                unsupported = "WordPress + database"
+            elif "production" in text and re.search(r"database|mysql|postgres|co so du lieu", text):
+                unsupported = "production database"
+            elif re.search(r"\bapi\b", text) and not re.search(r"\b(gateway|aws|terraform|docker)\b", text):
+                unsupported = "API"
+            if unsupported:
+                message = ("MAGI chưa hỗ trợ " if language == "vi" else "MAGI does not yet support ") + unsupported + "."
+                return {"status": "WAITING_FOR_INPUT", "questions": [
+                    dict(catalog.CHECKLIST["workload"].public(), prompt=message)], "assumptions": []}
         if hosting_choice_pending(request):
             raise AgentError('UNSUPPORTED_REQUIREMENT',
                 'Choose the website architecture before generation: static files or a running server. '

@@ -219,7 +219,7 @@ def explain(message, language):
     if language == "vi":
         return (f"Danh mục AWS hiện tại chưa hỗ trợ: {names}. Mình chưa tạo gì, để không giao thiếu phần bạn cần.\n\n"
                 "Bạn có thể bỏ các phần này rồi gửi lại, hoặc chọn một mẫu có sẵn: máy chủ chạy website, "
-                "mạng riêng với EC2 cô lập, kho S3 riêng tư.")
+                "VPC với EC2 cô lập, S3 bucket riêng tư.")
     return (f"The current AWS catalog does not support: {names}. Nothing was generated, so no part goes missing unnoticed.\n\n"
             "You can leave these parts out and send the request again, or pick a ready template: a website server, "
             "a private network with an isolated EC2 instance, or private S3 storage.")

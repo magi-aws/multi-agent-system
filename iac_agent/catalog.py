@@ -337,12 +337,12 @@ def file_storage_requested(text):
         return True
     return bool(re.search(
         r"\b(?:store|keep|save|lưu(?: trữ)?|luu(?: tru)?)\s+(?:(?:my|our|the|các|cac|website|web|blog)\s+){0,3}"
-        r"(?:files?|tệp|tep|ảnh|anh|photos?|images?|tài liệu|tai lieu|documents?|backups?)\b", text))
+        r"(?:files?|tệp|tep|ảnh|anh|photos?|images?|tài liệu|tai lieu|documents?|backups?|hồ sơ|ho so|(?:customer|client) records)\b", text))
 
 
 def fixture_intake(request: str, answers: list[dict]) -> dict:
     """Bounded local demo parser. Live providers handle open-ended language."""
-    text = request.lower()
+    text = " ".join([request, *(a["value"] for a in answers if a["question_id"] == "workload")]).lower()
     facts = {}
     unsupported = []
     for word in ("eks", "rds", "dynamodb", "react", "node.js", "nodejs", "ecs", "lambda",
@@ -399,7 +399,9 @@ def fixture_intake(request: str, answers: list[dict]) -> dict:
         facts["bucket_name"] = name[1]
     if "tên bucket từ biến" in text or "bucket name from a variable" in text:
         facts["bucket_name"] = BUCKET_VARIABLE
-    if "versioning" in text or re.search(r"(?:lấy lại|khôi phục).*(?:ghi đè|xóa nhầm)", text):
+    if "versioning" in text or re.search(
+            r"(?:lấy lại|khôi phục|recover|restore).*(?:ghi đè|xóa|xoá|delet|overwrit)|"
+            r"(?:xóa|xoá|delet|overwrit).*(?:lấy lại|khôi phục|recover|restore)", text):
         facts["versioning"] = not bool(re.search(r"(?:tắt|disable|không bật)\s+versioning", text))
     region_answers = [answer["value"].lower() for answer in answers if answer["question_id"] == "region"]
     for region_text in region_answers[-1:] or [text]:

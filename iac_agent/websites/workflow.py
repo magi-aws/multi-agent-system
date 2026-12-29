@@ -70,14 +70,6 @@ def run_website(request, answers, update, *, language, generate=None, frozen=Non
     files['manifest.json'] = json_text({'candidate_sha256': sha256(source), 'profile': validation,
         'architecture_standard': graph['standard'], 'artifacts': {
             name: {'sha256': sha256(text), 'bytes': len(text.encode())} for name, text in files.items()}})
-    message = (f"Mình đã viết xong mã Terraform cho máy chủ web {spec['instance_type']} tại {spec['region']}. Ai có địa chỉ đều mở được trang web (HTTP, cổng 80). Bạn quản trị máy qua Session Manager, không cần mở SSH.\n\n"
-               if vi else f"I generated Terraform for a {spec['instance_type']} web server in {spec['region']}, with a public subnet, Internet Gateway, HTTP 80 and Session Manager administration. ")
-    if spec['delivery'] == 'prepare':
-        message += ('Máy mới chỉ có một trang kiểm tra, chưa có code website của bạn. '
-                    if vi else 'This prepares the server for your application; Nginx is only a check page and your website code is not installed. ')
-    else:
-        message += ('Khi khởi động, máy sẽ chạy gói Docker bạn cung cấp. Mình chưa chạy thử gói này. '
-                    if vi else 'Bootstrap is configured for your supplied Docker image; image availability and application health have not been tested. ')
-    message += ('Chưa có gì được tạo trên AWS.\n\nViệc cần làm tiếp: tên miền, HTTPS và các phần bạn đã để lại sau. Bạn xem thêm ở mục Kiểm tra, Chi phí tháng và tệp README.md trong gói tải về.'
-                if vi else 'No AWS resources were created. Review README.md, the checklist and Monthly cost; TLS/domain and deferred requirements remain follow-up work.')
+    message = (f"Đã viết Terraform cho Amazon EC2 (máy chủ web) tại {spec['region']}. Chưa có gì được tạo trên AWS."
+               if vi else f"Generated Terraform for an Amazon EC2 web server in {spec['region']}. No AWS resources were created.")
     return {'status': 'SUCCEEDED', 'report': report, 'files': files, 'assistant_message': message}

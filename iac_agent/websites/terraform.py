@@ -50,6 +50,8 @@ def render(spec):
                                  'depends_on': [ref('aws_route.internet'), ref('aws_route_table_association.public'),
                                                 ref('aws_iam_role_policy_attachment.ssm')]}}
     }
+    from ..terraform import apply_names
+    apply_names(resources, spec)
     return render_hcl({'terraform': TERRAFORM_SETTINGS, 'provider': {'aws': {'region': spec['region']}},
         'data': {'aws_ssm_parameter': {'al2023': {'name': '/aws/service/ami-amazon-linux-latest/al2023-ami-kernel-6.1-x86_64'}}},
         'resource': resources, 'output': {'public_ip': {'value': ref('aws_instance.app.public_ip')},

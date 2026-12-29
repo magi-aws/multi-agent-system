@@ -23,9 +23,9 @@ PACKAGES = {(None, isolated_edits.VERSION): isolated_edits,
 NAMES = {
     "disk_size": "dung lượng đĩa (GiB)", "http_source": "nguồn HTTP", "application": "tên ứng dụng",
     "delivery": "cách cài đặt", "image": "gói Docker", "port": "cổng trong Docker",
-    "instance_type": "cỡ máy chủ", "versioning": "giữ bản cũ của tệp", "bucket_name": "tên kho tệp",
-    "vpc_cidr": "dải địa chỉ mạng", "region": "khu vực", "s3": "kho tệp (S3)", "ec2": "máy chủ (EC2)",
-    "append": "phân đoạn mạng (subnet)", "drop": "phân đoạn mạng (subnet)", "rule": "quy tắc kết nối đến (TCP)",
+    "instance_type": "cỡ máy chủ", "versioning": "giữ bản cũ của tệp", "bucket_name": "tên bucket",
+    "vpc_cidr": "dải địa chỉ mạng", "region": "Region", "s3": "Amazon S3", "ec2": "Amazon EC2",
+    "append": "subnet", "drop": "subnet", "rule": "quy tắc kết nối đến (TCP)",
     "tcp_port": "cổng TCP", "tcp_source": "địa chỉ nguồn", "subnet": "dải địa chỉ của subnet",
 }
 
@@ -35,6 +35,9 @@ def describe(schema, changes, vi, undo):
     parts = []
     for key, value in changes.items():
         field = schema.get(key)
+        if key.startswith("tag_"):
+            parts.append(("Thẻ Name" if vi else "Name tag") + ": " + value)
+            continue
         label = NAMES[key.rstrip("0123456789") if key != "s3" and key != "ec2" else key] if vi else field["label"] if field else key
         if field is None or field.get("component"):
             parts.append((("thêm " if value else "xóa ") if vi else ("added " if value else "removed ")) + label)
@@ -104,6 +107,11 @@ def edit(service, run_id, body):
         return {"fields": {}}
     old = req["spec"]
     schema = package.fields(old)
+    for address in json.loads(run["files"]["graph.json"])["nodes"]:
+        node = address["id"]
+        if node.startswith("aws_"):
+            key = "tag_" + node
+            schema[key] = dict(node=node, label="Name tag", default="", value=old.get(key, ""), limit=128)
     if body == {"action": "schema"}:
         return dict(fields=schema, version=run["run_version"], undo="previous_requirements" in run)
     action = body.get("action")
@@ -135,7 +143,17 @@ def edit(service, run_id, body):
                     or ("min" in field and not field["min"] <= value <= field["max"])
                     or ("options" in field and value not in field["options"])):
                 invalid()
-        dependency = package.patch(spec, schema, changes)
+        regular = {}
+        for key, value in changes.items():
+            if not key.startswith("tag_"):
+                regular[key] = value
+            elif not value:
+                spec.pop(key, None)
+            elif re.fullmatch(r"[\w .+@/-]+", value) and value.strip():
+                spec[key] = value
+            else:
+                invalid()
+        dependency = package.patch(spec, schema, regular)
         if dependency:
             if action == "apply":
                 invalid()
@@ -162,7 +180,10 @@ def edit(service, run_id, body):
     try:
         if preview.get("error"):
             raise ValueError
-        updated = run["previous_requirements"] if undo else package.requirements(spec, req, changed)
+        tags = {k: v for k, v in spec.items() if k.startswith("tag_")}
+        updated = run["previous_requirements"] if undo else package.requirements(
+            {k: v for k, v in spec.items() if k not in tags}, req, changed)
+        updated["spec"].update(tags)
         if updated["spec"] != spec:
             raise ValueError
     except (ValueError, AgentError):
