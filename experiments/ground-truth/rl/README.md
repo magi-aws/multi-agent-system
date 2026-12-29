@@ -1,0 +1,11 @@
+# Chuẩn bị GRPO cho Qwen2.5-Coder
+
+Từ experiments/ground-truth, sau khi nạp env.sh, chạy `bash run.sh rl/train.py audit` để đếm mẫu có thể xem xét. Chạy không đối số để kiểm tra cổng sẵn sàng. Không tải model, không huấn luyện trong K1.
+
+Nguồn duy nhất là ~/magi-data/out/v2/full/train.jsonl, split train, không reserved, một lượt người dùng. Chỉ lấy câu người dùng, không lấy đáp án hay ví dụ. Loại bản ghi cấm huấn luyện. So NFKC, bỏ dấu câu, so chuỗi con hai chiều với yêu cầu IaC-Eval. So danh sách loại tài nguyên có lặp từ HCL và tập loại từ cột resource. Không có loại nhận diện được thì loại. Phép so chưa bắt hết diễn đạt lại hay đồ thị con. Benchmark chỉ dùng làm danh sách loại trừ. Không nạp log K1. Kiểm toán có 2.732 mẫu tiềm năng, **0 mẫu có training_ready** qua bộ lọc. Không tự bật cờ. Cần duyệt nguồn, giấy phép và độ phủ checklist tiếng Việt trước khi huấn luyện.
+
+Trong môi trường huấn luyện tương lai có TRL (GRPOTrainer), datasets, transformers, PyTorch và checkpoint nội bộ sẵn có, đặt QWEN_LOCAL tới thư mục model. Lệnh dự kiến là `HF_HUB_OFFLINE=1 bash run.sh rl/train.py train`. Chỉ khởi tạo khi có dữ liệu đã duyệt. Cấu hình trong CONFIG cho một GPU, bf16, 100 bước, 4 mẫu mỗi nhóm, batch 4, tối đa 1024 token sinh, learning rate 1e-6. Chưa thử tương thích phiên bản thư viện hay dung lượng GPU.
+
+Hàm rewards nhận batch hội thoại TRL, xử lý tuần tự để tránh hết RAM. Bộ nhớ đệm LRU 512 cặp câu hỏi và HCL theo tiến trình. Khởi động lại khi thay bảng giá hoặc quy tắc. Quá 180 giây thì hủy cả nhóm tiến trình và trả 0, không cache timeout. Dùng scoring.gates và scoring.reward, không đưa Rego hoặc phán xét Codex vào điểm. Mã không hợp lệ hoặc thiếu kết quả Checkov nhận 0, lỗi chí mạng 0,05, an toàn từ 0,1 trở lên, ưu tiên số mục đạt rồi số phát hiện. Chỉ xét giá đủ khi mọi mục đạt. Chưa chống được mọi cách lợi dụng regex, nhất là tài nguyên thừa, liên kết sai và nội suy.
+
+Trung bình đo trên 90 kết quả (tính lại thời gian cổng cho cả bản trùng) là 15,18 giây. 400 mẫu × 15,18 / 3600 ≈ 1,69 giờ GPU chờ nếu giữ một GPU khi tính thưởng tuần tự và không có cache hit. Tổng giờ GPU còn cộng thời gian sinh, cập nhật trọng số và khởi động worker chưa đo. Không phải số giờ huấn luyện thực tế.
