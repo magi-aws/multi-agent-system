@@ -11,7 +11,7 @@ class EditTests(unittest.TestCase):
     def setUp(self):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
-        self.store = RunStore(tmp.name + "/runs")
+        self.store = RunStore(getattr(self, "database", tmp.name + "/runs"))
         self.engine = SimpleNamespace(store=self.store, workflow=Workflow())
         self.text = "Create isolated EC2 t3.micro in Singapore, VPC 10.42.0.0/16, subnet 10.42.1.0/24, no inbound, no NAT."
         self.id = self.store.create(self.text, None)[0]["run_id"]
@@ -148,7 +148,7 @@ class WebsiteEditTests(unittest.TestCase):
         import json
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
-        self.store = RunStore(tmp.name + "/runs")
+        self.store = RunStore(getattr(self, "database", tmp.name + "/runs"))
         self.engine = SimpleNamespace(store=self.store, workflow=Workflow())
         self.id = self.store.create(self.text, None)[0]["run_id"]
         files = self.generate()

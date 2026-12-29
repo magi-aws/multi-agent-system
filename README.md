@@ -297,7 +297,7 @@ script from the host. When configured, those endpoints are used only for read-on
 documentation retrieval. The command disables pricing, never calls the AWS identity
 tool, and rejects an existing report path. Live API use may incur charges.
 
-Chọn workflow bằng `IAC_WORKFLOW`. `python` là mặc định. Sau khi cài `pip install -r requirements-langgraph.txt`, đặt `IAC_WORKFLOW=langgraph` để chạy thiết kế của Planner, Write & Check, Reviewer và Export bằng LangGraph. Hai engine dùng chung các node. API lưu checkpoint yêu cầu trong SQLite.
+Chọn workflow bằng `IAC_WORKFLOW`. `python` là mặc định. Sau khi cài `pip install -r requirements-langgraph.txt`, đặt `IAC_WORKFLOW=langgraph` để chạy thiết kế của Planner, Write & Check, Reviewer và Export bằng LangGraph. Hai engine dùng chung các node. API lưu checkpoint yêu cầu trong database đang dùng.
 
 Để bật Bedrock Guardrails cho input, cài `requirements-bedrock.txt` và đặt cả `IAC_BEDROCK_GUARDRAIL_ID` lẫn `IAC_BEDROCK_GUARDRAIL_VERSION`, cùng AWS region và quyền `bedrock:ApplyGuardrail`. Có thể kết hợp guardrail với DeepSeek. LangSmith dùng `requirements-observability.txt` và cấu hình tracing ở trên. Langfuse legacy dùng `requirements-langfuse.txt`, key tương ứng và `IAC_TRACE_PROVIDER=langfuse`, `IAC_TRACING=1`. Trace agent/model/tool chứa input/output đã giới hạn và che thông tin nhạy cảm; không thu thập nội dung suy luận ẩn.
 
@@ -345,7 +345,19 @@ Dùng `IAC_TERRAFORM_BIN` nếu Terraform nằm ngoài `PATH`. Run kiểm tra t�
 
 ## Chạy trên máy chủ
 
-Chạy một tiến trình API cho mỗi database SQLite. Đặt `IAC_DATABASE` trỏ đến tệp trên ổ đĩa persistent mà tài khoản chạy dịch vụ có quyền ghi. Đặt `IAC_API_TOKEN` trong cấu hình bí mật của service và cấu hình `IAC_ALLOWED_ORIGIN` nếu frontend gọi từ origin khác. API nghe ở `127.0.0.1`. Đặt reverse proxy HTTPS trên cùng máy trước API nếu cần truy cập từ bên ngoài.
+Dùng PostgreSQL 17 cho dữ liệu bền vững. Cài `pip install -e '.[postgres]'`.
+Chuẩn bị schema `magi_engine`, đặt search_path cho chủ schema và role runtime.
+Chạy `python -m iac_agent.migrate` với `IAC_MIGRATION_DATABASE_URL` của chủ schema
+trước khi khởi động. Chỉ đặt `IAC_ENVIRONMENT=local` khi chạy migration local
+không TLS. Cấp cho engine đúng `IAC_ENGINE_DATABASE_URL` của role runtime.
+Staging và production bắt buộc dùng DNS, CA và `sslmode=verify-full`.
+Xem [quyền, cấu hình và chuyển SQLite](../app/docs/postgresql.md).
+Mỗi tiến trình dùng pool tối đa 8 kết nối. Các worker tranh quyền nhận job
+qua khóa giao dịch và lease dựa vào đồng hồ PostgreSQL. Worker mất lease
+không thể ghi checkpoint hoặc công bố kết quả. Đặt `IAC_TEST_POSTGRES_URL`
+trỏ tới PostgreSQL 17 dùng riêng cho test để chạy lại các ca repository trên cả hai hệ.
+
+Khi thử nhanh không đặt URL, chạy một tiến trình API cho mỗi database SQLite. Đặt `IAC_DATABASE` trỏ đến tệp trên ổ đĩa persistent mà tài khoản chạy dịch vụ có quyền ghi. Đặt `IAC_API_TOKEN` trong cấu hình bí mật của service và cấu hình `IAC_ALLOWED_ORIGIN` nếu frontend gọi từ origin khác. API nghe ở `127.0.0.1`. Đặt reverse proxy HTTPS trên cùng máy trước API nếu cần truy cập từ bên ngoài.
 
 Cài dependency và chuẩn bị mirror cùng lockfile cho đúng nền tảng của máy chủ. Trong service manager, đặt thư mục làm việc là `multi-agent-system/`, chạy `.venv/bin/python -m iac_agent --port 8000`, và cấu hình `IAC_VALIDATION=terraform`, `IAC_PROVIDER_MIRROR`, `IAC_PROVIDER_LOCKFILE` cùng các biến của model đã chọn. Nếu Terraform nằm ngoài `PATH` của service, dùng đường dẫn tuyệt đối trong `IAC_TERRAFORM_BIN`. Sau khi start, gọi `GET /healthz`, rồi thử endpoint run bằng ví dụ S3 ở trên với header `Authorization: Bearer <token>`.
 

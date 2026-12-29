@@ -1,7 +1,6 @@
 """Opt-in, saved-plan Terraform deployment with an explicit apply approval gate."""
 
 from concurrent.futures import ThreadPoolExecutor
-from contextlib import closing
 from datetime import datetime, timedelta, timezone
 import hashlib
 import json
@@ -9,11 +8,11 @@ import os
 from pathlib import Path
 import re
 import shutil
-import sqlite3
 import stat
 import subprocess
 import uuid
 
+from .storage import Postgres, connect
 from .contracts import RequestError
 from .hcl import load_hcl
 from .terraform import FILE_NAME, sha256
@@ -37,9 +36,14 @@ def _read_snapshot(row) -> dict:
 class DeploymentStore:
     """Keep deployment status and approval hashes beside the engine's run database."""
 
-    def __init__(self, path: Path):
-        self.path = Path(path)
-        with closing(sqlite3.connect(self.path, timeout=15)) as conn, conn:
+    def __init__(self, path):
+        self.path = path
+        if not isinstance(path, Postgres):
+            self._initialize()
+        self.recover_interrupted()
+
+    def _initialize(self):
+        with connect(self.path) as conn:
             conn.execute("PRAGMA journal_mode=WAL")
             conn.execute("""
                 CREATE TABLE IF NOT EXISTS deployments (
@@ -49,11 +53,9 @@ class DeploymentStore:
                 )
             """)
             conn.execute("CREATE INDEX IF NOT EXISTS deployments_run_id ON deployments(run_id)")
-        self.recover_interrupted()
 
     def recover_interrupted(self):
-        with closing(sqlite3.connect(self.path, timeout=15)) as conn, conn:
-            conn.execute("BEGIN IMMEDIATE")
+        with connect(self.path, "deployments") as conn:
             for identifier, raw in conn.execute("SELECT id, payload FROM deployments"):
                 value = json.loads(raw)
                 if value["status"] == "PLANNING":
@@ -86,8 +88,7 @@ class DeploymentStore:
             "created_at": _now(),
             "updated_at": _now(),
         }
-        with closing(sqlite3.connect(self.path, timeout=15)) as conn, conn:
-            conn.execute("BEGIN IMMEDIATE")
+        with connect(self.path, "deployments") as conn:
             active = conn.execute("SELECT payload FROM deployments WHERE run_id=?", (run_id,)).fetchall()
             for (raw,) in active:
                 old = json.loads(raw)
@@ -101,15 +102,14 @@ class DeploymentStore:
         return value, True
 
     def get(self, identifier: str) -> dict:
-        with closing(sqlite3.connect(self.path, timeout=15)) as conn:
+        with connect(self.path) as conn:
             row = conn.execute("SELECT payload FROM deployments WHERE id=?", (identifier,)).fetchone()
         if not row:
             raise RequestError(404, "DEPLOYMENT_NOT_FOUND", "Deployment not found.")
         return _read_snapshot(row)
 
     def update(self, identifier: str, expected_status: str, status: str, **changes) -> dict | None:
-        with closing(sqlite3.connect(self.path, timeout=15)) as conn, conn:
-            conn.execute("BEGIN IMMEDIATE")
+        with connect(self.path, "deployments") as conn:
             row = conn.execute("SELECT payload FROM deployments WHERE id=?", (identifier,)).fetchone()
             if not row:
                 return None
@@ -123,8 +123,7 @@ class DeploymentStore:
 
     def approve(self, identifier: str, expected_version: int, plan_sha256: str) -> dict:
         expired = False
-        with closing(sqlite3.connect(self.path, timeout=15)) as conn, conn:
-            conn.execute("BEGIN IMMEDIATE")
+        with connect(self.path, "deployments") as conn:
             row = conn.execute("SELECT payload FROM deployments WHERE id=?", (identifier,)).fetchone()
             if not row:
                 raise RequestError(404, "DEPLOYMENT_NOT_FOUND", "Deployment not found.")
@@ -156,8 +155,7 @@ class DeploymentStore:
     def expire_due(self) -> list[str]:
         expired = []
         now = datetime.now(timezone.utc)
-        with closing(sqlite3.connect(self.path, timeout=15)) as conn, conn:
-            conn.execute("BEGIN IMMEDIATE")
+        with connect(self.path, "deployments") as conn:
             for identifier, raw in conn.execute("SELECT id, payload FROM deployments"):
                 value = _read_snapshot((raw,))
                 if value["status"] != "AWAITING_APPROVAL":

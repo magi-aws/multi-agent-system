@@ -88,7 +88,7 @@ def requested(request, answers):
     texts = [request, *(a['value'] for a in answers if a['question_id'] == 'workload')]
     for text in texts:
         value = normalized(text)
-        if not re.search(r'\b(server|host|hosting|deploy|run|serve|launch|publish|create|build|make|want|lam|tao|muon|chay|trien khai|dua len)\b', value):
+        if not re.search(r'\b(server|may chu|need|toi can|minh can|giup|help|host|hosting|deploy|run|serve|launch|publish|create|build|make|want|lam|tao|muon|chay|trien khai|dua len)\b', value):
             continue
         if file_storage_requested(value) and not re.search(r'\b(?:server|host|deploy|chay)\b', value):
             continue
@@ -167,8 +167,8 @@ def fixture(request, answers):
     """Deterministic offline answers for the fixture; live providers extract natural language."""
     facts = {}
     original = normalized(request)
-    if 'web gioi thieu' in original or 'company website' in original:
-        facts['application'] = 'Trang giới thiệu công ty' if 'web gioi thieu' in original else 'Company website'
+    if 'website gioi thieu' in original or 'web gioi thieu' in original or 'company website' in original:
+        facts['application'] = 'Trang giới thiệu công ty' if 'gioi thieu' in original else 'Company website'
     for code, label in REGIONS.items():
         if code in original or label.lower() in original:
             facts['region'] = code
@@ -192,10 +192,16 @@ def fixture(request, answers):
         if key == 'website_port' and value.isdigit(): facts['port'] = int(value)
         if key == 'website_scope': facts['server_first'] = 'server' in text and ('truoc' in text or 'first' in text)
     text = normalized(request + '\n' + '\n'.join(a['value'] for a in answers if a['question_id'] == 'website_application'))
+    text = re.sub(r'\b(?:no|without|not|khong(?: can| co| dung)?)\s+(?:sign[ -]?in|log[ -]?in|dang nhap|database|rds|https|domain|ten mien|cloudfront|cognito|sagemaker)\b', '', text)
     extra = []
-    for label, pattern in [('database', r'\b(rds|database|postgresql|mysql)\b'),
+    for label, pattern in [('database', r'\b(rds|database|postgresql|mysql|co so du lieu)\b'),
+                           ('sign-in', r'\b(sign[ -]?in|log[ -]?in|dang nhap)\b'),
+                           ('separate admin page', r'\b((?:separate |private )?admin (?:page|panel|site|dashboard)|trang quan tri)\b'),
+                           ('CloudFront', r'\bcloudfront\b'), ('Cognito', r'\bcognito\b'),
+                           ('RDS', r'\brds\b'), ('SageMaker', r'\bsage ?maker\b'),
                            ('load balancer', r'\b(alb|load balancer)\b'),
-                           ('SSH access', r'\bssh\b'), ('TLS/domain configuration', r'\b(https|tls|domain)\b'),
+                           ('SSH access', r'\bssh\b'), ('HTTPS', r'\b(https(?!://)|tls)\b'),
+                           ('custom domain', r'\b(domains?|ten mien)\b'),
                            ('ECS/Fargate', r'\b(ecs|fargate)\b'),
                            ('multiple EC2 instances', r'\b(?:[2-9]|two|three|hai|ba)\s+(?:ec2|instances?|servers?|may)\b')]:
         if re.search(pattern, text):
@@ -205,8 +211,10 @@ def fixture(request, answers):
 
 def resolve(facts, extra, vi):
     if extra and not facts.get('server_first'):
+        words = {'sign-in': 'đăng nhập', 'separate admin page': 'trang quản trị riêng',
+                 'custom domain': 'tên miền riêng', 'database': 'cơ sở dữ liệu (database)'} if vi else {}
         return None, {'id': 'website_scope', 'topic': 'website_scope',
-            'prompt': ('Mình đã ghi nhận các phần cần thêm: ' if vi else 'Additional requirements recorded: ') + '; '.join(extra),
+            'prompt': ('Mình đã ghi nhận các phần cần thêm: ' if vi else 'Additional requirements recorded: ') + '; '.join(words.get(item, item) for item in extra),
             'reason': ('Bạn muốn chuẩn bị phần server HTTP trước và giữ các phần này để làm tiếp, hay cần hoàn thiện cả thiết kế trước khi sinh code?'
                        if vi else 'Prepare the HTTP server first and defer these items, or continue designing before generating code?'),
             'answer_schema': {'type': 'string'}, 'options': [{'value': 'Prepare server first', 'label': 'Chuẩn bị server trước' if vi else 'Prepare server first',

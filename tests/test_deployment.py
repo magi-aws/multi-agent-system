@@ -55,7 +55,7 @@ def deployable_run(lockfile: str):
 class DeploymentStoreTests(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
-        self.db = Path(self.temp.name) / "runs.sqlite"
+        self.db = getattr(self, "database", Path(self.temp.name) / "runs.sqlite")
         self.store = DeploymentStore(self.db)
         self.value, created = self.store.create(RUN_ID, ACCOUNT_ID)
         self.assertTrue(created)

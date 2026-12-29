@@ -9,6 +9,7 @@ requires-python = ">=3.12"
 dynamic = ["dependencies"]
 
 [project.optional-dependencies]
+postgres = ["psycopg[binary]==3.3.9"]
 sagemaker = ["boto3>=1.35,<2"]
 deploy = ["boto3>=1.35,<2"]
 

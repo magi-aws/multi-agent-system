@@ -155,7 +155,7 @@ class ProjectRevisionTests(unittest.TestCase):
     def setUp(self):
         self.directory = tempfile.TemporaryDirectory()
         self.addCleanup(self.directory.cleanup)
-        self.path = Path(self.directory.name) / "projects.sqlite"
+        self.path = getattr(self, "database", Path(self.directory.name) / "projects.sqlite")
         self.repository = SQLiteProjectRepository(self.path)
         self.service = ProjectService(self.repository)
 
@@ -236,7 +236,7 @@ class ProjectAPITests(unittest.TestCase):
             return response.status, json.loads(payload) if response.headers.get_content_type() == "application/json" else payload
 
     def test_import_revision_and_export_over_http(self):
-        with local_server() as base:
+        with local_server(getattr(self, "database", None)) as base:
             status, project = self.request(base, "/api/v1/projects", {"name": "Imported", "files": SOURCES})
             self.assertEqual(201, status)
             path = f"/api/v1/projects/{project['project_id']}"
@@ -251,7 +251,7 @@ class ProjectAPITests(unittest.TestCase):
             self.assertTrue(zipfile.is_zipfile(io.BytesIO(zipped)))
 
     def test_zip_and_swagger_schema(self):
-        with local_server() as base:
+        with local_server(getattr(self, "database", None)) as base:
             status, project = self.request(base, "/api/v1/projects/import-zip?name=Archive",
                                            archive(list(SOURCES.items())), content_type="application/zip")
             self.assertEqual(201, status)

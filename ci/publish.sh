@@ -10,8 +10,12 @@ export DOCKER_CONFIG
 DOCKER_CONFIG=$(mktemp -d)
 trap 'rm -rf -- "$DOCKER_CONFIG"' EXIT
 ENGINE_REPO="$registry/magi/engine"
-docker build -t "$ENGINE_REPO:$tag" --target staging .
-docker run --rm --network none "$ENGINE_REPO:$tag" python -c 'import iac_agent.__main__, boto3'
+[[ $RDS_CA_SHA256 =~ ^[a-f0-9]{64}$ ]]
+ca="$DOCKER_CONFIG/rds.pem"
+curl --fail --silent --show-error --proto '=https' --retry 2 -o "$ca" https://truststore.pki.rds.amazonaws.com/global/global-bundle.pem
+echo "$RDS_CA_SHA256  $ca" | sha256sum --check -
+docker build -t "$ENGINE_REPO:$tag" --target staging --secret "id=rds_ca,src=$ca" --build-arg "RDS_CA_SHA256=$RDS_CA_SHA256" .
+docker run --rm --network none "$ENGINE_REPO:$tag" python -c 'import iac_agent.__main__, boto3, psycopg, ssl; ssl.create_default_context(cafile="/etc/ssl/certs/magi-rds.pem")'
 aws ecr get-login-password | docker login --username AWS --password-stdin "$registry"
 
 publish_image() {

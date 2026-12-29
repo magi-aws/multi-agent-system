@@ -9,6 +9,7 @@ import uvicorn
 
 from .api import create_app
 from .service import RunService, RunStore
+from .storage import configured_database
 from .telemetry import configured_telemetry
 from .workflow import configured_workflow
 
@@ -28,7 +29,7 @@ def main():
             parser.error("Generation and intake must use SageMaker.")
     try:
         workflow = configured_workflow()
-        service = RunService(RunStore(args.db), workflow, telemetry=configured_telemetry())
+        service = RunService(RunStore(configured_database(args.db)), workflow, telemetry=configured_telemetry())
     except (OSError, ValueError) as error:
         parser.error(str(error))
     app = create_app(service, origin=os.getenv("IAC_ALLOWED_ORIGIN"), token=os.getenv("IAC_API_TOKEN"))

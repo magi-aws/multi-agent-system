@@ -196,7 +196,7 @@ class CostServiceTests(unittest.TestCase):
         store.get.return_value = run
         estimator = Mock(side_effect=lambda value: value | {'status': 'PARTIAL', 'monthly_subtotal': '12.34'})
         with tempfile.TemporaryDirectory() as temporary:
-            path = Path(temporary) / 'costs.sqlite'
+            path = getattr(self, "database", Path(temporary) / 'costs.sqlite')
             service = MonthlyCostService(store, CostRepository(path), estimator)
             first = service.calculate('run', {'usage': DEFAULT_USAGE}, 'key')
             self.assertEqual(first, service.calculate('run', {'usage': DEFAULT_USAGE}, 'key'))

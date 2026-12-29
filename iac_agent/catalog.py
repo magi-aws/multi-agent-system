@@ -333,8 +333,10 @@ def compile_dod(spec: dict) -> list[dict]:
 
 
 def file_storage_requested(text):
+    if re.search(r"\b(?:file storage|kho (?:tệp|tep|file))\b", text):
+        return True
     return bool(re.search(
-        r"\b(?:store|keep|save|lưu(?: trữ)?|luu(?: tru)?)\s+(?:(?:my|the|các|cac|website|web|blog)\s+){0,3}"
+        r"\b(?:store|keep|save|lưu(?: trữ)?|luu(?: tru)?)\s+(?:(?:my|our|the|các|cac|website|web|blog)\s+){0,3}"
         r"(?:files?|tệp|tep|ảnh|anh|photos?|images?|tài liệu|tai lieu|documents?|backups?)\b", text))
 
 
@@ -355,6 +357,8 @@ def fixture_intake(request: str, answers: list[dict]) -> dict:
             facts[word] = word not in excluded
     if "s3" not in facts and (re.search(r"\bbuckets?\b", text) or file_storage_requested(text)):
         facts["s3"] = True
+    if "ec2" not in facts and not facts.get("s3") and re.search(r"\b(?:server|máy chủ|may chu)\b", text):
+        facts["ec2"] = True
     if "vpc" not in facts and re.search(r"\b(?:subnets?|route tables?)\b", text):
         facts["vpc"] = True  # these cannot exist without a network
     # The offline fixture must refuse requirements its templates cannot implement.

@@ -85,6 +85,7 @@ class RunService:
         self._stopping.set()
         self._dispatcher.join(timeout=5)
         self.executor.shutdown(wait=True)
+        self.store.close()
         if self.telemetry:
             self.telemetry.close()
 

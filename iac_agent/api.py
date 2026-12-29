@@ -210,11 +210,11 @@ def create_app(
         return _download(service.store.get(run_id), filename)
 
     # Composition root: the run API and project API share storage, not business logic.
-    from .projects.repository import SQLiteProjectRepository
+    from .projects.repository import ProjectRepository
     from .projects.routes import add_project_routes
     from .projects.service import ProjectService
 
-    add_project_routes(app, ProjectService(SQLiteProjectRepository(service.store.path)))
+    add_project_routes(app, ProjectService(ProjectRepository(service.store.path)))
     from .costs.routes import add_cost_routes
     from .costs.service import CostRepository, MonthlyCostService
 

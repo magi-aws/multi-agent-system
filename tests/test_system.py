@@ -317,11 +317,11 @@ class CLITests(unittest.TestCase):
 
 
 @contextmanager
-def local_server():
+def local_server(database=None):
     with tempfile.TemporaryDirectory() as temp, socket.socket() as listener:
         listener.bind(("127.0.0.1", 0))
         port = listener.getsockname()[1]
-        service = RunService(RunStore(Path(temp) / "runs.sqlite"), Workflow())
+        service = RunService(RunStore(database or Path(temp) / "runs.sqlite"), Workflow())
         app = create_app(service, origin="http://localhost:5173", token="local-test-token")
         server = uvicorn.Server(uvicorn.Config(app, access_log=False, log_level="warning"))
         thread = threading.Thread(target=server.run, kwargs={"sockets": [listener]}, daemon=True)
@@ -344,7 +344,7 @@ class APITests(unittest.TestCase):
     def test_monthly_cost_api_and_idempotency(self):
         from iac_agent.costs.planning import DEFAULT_USAGE
 
-        with local_server() as base, patch.dict('os.environ', {'IAC_COST_PROVIDER': 'disabled'}):
+        with local_server(getattr(self, "database", None)) as base, patch.dict('os.environ', {'IAC_COST_PROVIDER': 'disabled'}):
             code, created = self.request(base, '/api/v1/runs', data={'text': 'Tạo S3 private ở Singapore.'})
             self.assertEqual(202, code)
             path = '/api/v1/runs/' + created['run_id']
@@ -361,7 +361,7 @@ class APITests(unittest.TestCase):
             self.assertEqual(completed['run_version'], self.request(base, path)[1]['run_version'])
 
     def test_swagger_docs_and_schema_with_token_enabled(self):
-        with local_server() as base:
+        with local_server(getattr(self, "database", None)) as base:
             for path, marker in (("/docs", b"SwaggerUIBundle"), ("/redoc", b"redoc")):
                 code, body = self.request(base, path, token=False)
                 self.assertEqual(200, code)
@@ -388,7 +388,7 @@ class APITests(unittest.TestCase):
             self.assertEqual("INVALID_INPUT", json.loads(raised.exception.read())["error"]["code"])
 
     def test_http_validation_errors_and_cors(self):
-        with local_server() as base:
+        with local_server(getattr(self, "database", None)) as base:
             def request(path, *, method="GET", headers=None, data=None):
                 req = urllib.request.Request(base + path, method=method, headers=headers or {}, data=data)
                 try:
@@ -450,7 +450,7 @@ class APITests(unittest.TestCase):
         self.fail(f"Run did not finish: {snapshot['status']}")
 
     def test_create_poll_resume_and_download(self):
-        with local_server() as base:
+        with local_server(getattr(self, "database", None)) as base:
             self.assertEqual(401, self.request(base, "/api/v1/runs", data={"text": "test"}, token=False)[0])
             request = {"text": "Tạo S3 private, cần lấy lại file bị ghi đè."}
             status, created = self.request(base, "/api/v1/runs", data=request, key="create-1")
