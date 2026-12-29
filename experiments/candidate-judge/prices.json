@@ -1,0 +1,10 @@
+{
+  "ap-southeast-1": {
+    "t3.micro": 0.0132, "t3.small": 0.0264, "t3.2xlarge": 0.4224,
+    "gp3": 0.096, "IPv4": 0.005, "S3": 0.025,
+    "S3-API-Tier1": 0.000005, "S3-API-Tier2": 0.0000004,
+    "db.t4g.micro": 0.025, "db.t4g.medium": 0.102, "db.r6g.16xlarge": 8.632, "RDS-gp3": 0.138,
+    "CDN-GB": 0.12, "CDN-HTTPS": 0.0000012,
+    "Amplify-GB": 0.15, "Amplify-storage": 0.023
+  }
+}
