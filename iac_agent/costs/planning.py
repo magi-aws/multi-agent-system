@@ -110,7 +110,11 @@ def plan_cost(document: dict, usage: dict, source_sha256: str) -> dict:
                 "aws_vpc", "aws_subnet", "aws_security_group", "aws_route_table", "aws_route_table_association"}
     for kind in resources.keys() - included:
         omissions.append(f"{kind}: no cost mapping yet; not included in the subtotal.")
-    return _plan(lines, usage, source_sha256, region, assumptions, omissions, bool(instances), bool(buckets))
+    # A size written in Terraform wins, so the usage form must not offer a value that does nothing.
+    undeclared = any(not isinstance(config.get("root_block_device"), dict) or "volume_size" not in config["root_block_device"]
+                     for config in instances.values())
+    return {**_plan(lines, usage, source_sha256, region, assumptions, omissions, bool(instances), bool(buckets)),
+            "root_disk_editable": undeclared}
 
 
 def _plan(lines, usage, digest, region, assumptions, omissions, ec2, s3):

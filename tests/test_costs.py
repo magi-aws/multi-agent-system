@@ -48,6 +48,15 @@ def clients(cost_plan):
 
 
 class CostPlanTests(unittest.TestCase):
+    def test_disk_size_is_editable_only_when_the_code_does_not_set_it(self):
+        def document(disk):
+            return {'provider': {'aws': {'region': 'ap-southeast-1'}},
+                    'resource': {'aws_instance': {'app': {'instance_type': 't3.micro', **disk}}}}
+        for disk, editable in (({'root_block_device': {'volume_size': 30, 'volume_type': 'gp3'}}, False),
+                               ({'root_block_device': {'volume_type': 'gp3'}}, True), ({}, True)):
+            with self.subTest(disk=disk):
+                self.assertIs(editable, plan_cost(document(disk), DEFAULT_USAGE, 'x')['root_disk_editable'])
+
     def test_quantities_and_unknowns_come_from_published_configuration(self):
         value = plan()
         self.assertEqual(5, len(value['lines']))
