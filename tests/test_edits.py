@@ -134,3 +134,86 @@ class EditTests(unittest.TestCase):
         self.request("apply", token=self.request()["token"])
         self.assertEqual(self.store.get(self.id)["messages"][-1]["text"], "Đã hoàn tác — xóa phân đoạn mạng (subnet).")
         self.assertEqual(self.store.get(self.id)["requirements"]["spec"], added["requirements"]["spec"])
+
+
+class WebsiteEditTests(unittest.TestCase):
+    text = "Create a server to run a company website t3.micro in Singapore"
+    request = EditTests.request
+
+    def generate(self, size="micro", delivery="prepare", **options):
+        answers = [dict(question_id="website_" + k, value=v) for k, v in dict(delivery=delivery, **options).items()]
+        return self.engine.workflow.run(self.text.replace("micro", size), answers, lambda *_: None)["files"]
+
+    def setUp(self):
+        import json
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.store = RunStore(tmp.name + "/runs")
+        self.engine = SimpleNamespace(store=self.store, workflow=Workflow())
+        self.id = self.store.create(self.text, None)[0]["run_id"]
+        files = self.generate()
+        self.store.update(self.id, 1, dict(status="SUCCEEDED", files=files,
+                          requirements=json.loads(files["requirements.json"])))
+        self.body = dict(language="en", version=2, scope=SERVER, changes={"instance_type": "t3.small"})
+
+    def test_web_cancel_parity_stale_and_undo(self):
+        original = self.store.get(self.id)
+        preview = self.request()
+        self.assertEqual(preview["quotes"], ["t3.micro"])
+        self.assertFalse(preview["public"])
+        self.assertEqual(self.store.get(self.id), original)
+        self.request("apply", token=preview["token"], confirmed=True)
+        self.assertEqual(self.store.get(self.id)["files"], self.generate("small"))
+        with self.assertRaises(RequestError) as stale:
+            self.request()
+        self.assertEqual(stale.exception.status, 409)
+        self.body.update(version=3, changes={}, undo=True)
+        self.request("apply", token=self.request()["token"])
+        self.assertEqual(self.store.get(self.id)["files"], original["files"])
+
+    def test_web_container(self):
+        self.body.update(changes=dict(delivery="container", image="nginx:stable", port=8080))
+        preview = self.request()
+        self.assertFalse(preview["public"])
+        self.assertFalse(preview["quotes"])
+        self.request("apply", token=preview["token"])
+        self.assertEqual(self.store.get(self.id)["files"],
+                         self.generate(delivery="container", image="nginx:stable", port="8080"))
+
+    def test_web_source(self):
+        self.body.update(scope="aws_security_group.app", changes=dict(http_source="203.0.113.0/24"))
+        preview = self.request()
+        self.assertFalse(preview["public"])
+        self.assertIn(SERVER, preview["effects"])
+        self.request("apply", token=preview["token"])
+        self.body.update(version=3)
+        self.assertTrue(self.request(changes=dict(http_source="203.0.112.0/23"))["public"])
+        self.body.update(changes={}, undo=True, evidence="không public")
+        preview = self.request()
+        self.assertEqual(preview["quotes"], ["không public"])
+        self.assertTrue(preview["public"])
+        with self.assertRaises(RequestError):
+            self.request("apply", token=preview["token"], confirmed=True)
+
+    def test_web_fields(self):
+        for changes in [dict(disk_size=True), dict(disk_size=19), dict(http_source="1.2.3.4/24"),
+                        dict(image="bad"), dict(delivery="container", image="nginx;id", port=80),
+                        dict(delivery="container", image="nginx", port=65536), dict(tcp_port=22)]:
+            with self.assertRaises(RequestError, msg=changes):
+                self.request(changes=changes)
+        self.assertTrue(self.request(changes=dict(application="Shop"))["valid"])
+        self.assertIn(VPC, self.request(changes=dict(region="ap-northeast-1"))["effects"])
+        result = self.request(changes=dict(disk_size=40, http_source="10.0.0.0/8"))
+        self.assertEqual(result["outside"], ["http_source"])
+        self.assertIn("volume_size = 40", result["sources"][1]["main.tf"])
+        with self.assertRaises(RequestError):
+            self.request("apply", changes=result["changes"], token=result["token"])
+
+    def test_web_verify_rejects_wrong_disk_and_source(self):
+        from iac_agent.websites.terraform import render, verify
+        spec = dict(self.store.get(self.id)["requirements"]["spec"], disk_size=50, http_source="192.0.2.0/24")
+        source = render(spec)
+        for actual, wrong, check in [("volume_size = 50", "volume_size = 20", "web.instance"),
+                                      ("192.0.2.0/24", "0.0.0.0/0", "web.http_only")]:
+            _, checks = verify(source.replace(actual, wrong), spec)
+            self.assertEqual([c["id"] for c in checks if c["status"] == "FAIL"], [check])

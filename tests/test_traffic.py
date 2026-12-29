@@ -56,6 +56,14 @@ class TrafficTests(unittest.TestCase):
             doc['resource']['aws_security_group']['app']['ingress'][0].update(rule)
             self.assertEqual([], public_ingress(doc['resource']))
 
+    def test_a_limited_public_source_keeps_its_internet_path(self):
+        doc = deepcopy(self.document)
+        doc['resource']['aws_security_group']['app']['ingress'][0]['cidr_blocks'] = ['203.0.113.0/24']
+        self.assertEqual('HTTP 80 · limited', public_ingress(doc['resource'])[0]['label'])
+        graph, xml = diagram(doc, 'candidate')
+        self.assertEqual(2, sum(edge['kind'] == 'traffic' for edge in graph['edges']))
+        self.assertNotIn('No verified inbound', xml)
+
     def test_no_s3_data_flow_is_invented(self):
         self.document['resource']['aws_s3_bucket'] = {'app': {}}
         graph, _ = diagram(self.document, 'candidate')

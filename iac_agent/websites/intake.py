@@ -9,6 +9,7 @@ from ..providers import AgentError
 
 
 VERSION = "aws-web-server-v1"
+INSTANCE_TYPES = {'small': 't3.micro', 'balanced': 't3.small', 'larger': 't3.medium'}
 FIELDS = {"application", "region", "size", "delivery", "image", "port", "server_first"}
 TOPICS = {'website_access', "website_application", "website_region", "website_size", "website_delivery", "website_image", "website_port", "website_scope"}
 PROMPT = """Extract website-hosting requirements from the request and ordered answers.
@@ -211,7 +212,7 @@ def resolve(facts, extra, vi):
     for field, topic in [('application', 'website_application'), ('region', 'website_region'), ('size', 'website_size'), ('delivery', 'website_delivery')]:
         valid = facts.get(field)
         if field == 'region': valid = valid in REGIONS
-        if field == 'size': valid = valid in ('small', 'balanced', 'larger')
+        if field == 'size': valid = valid in INSTANCE_TYPES
         if field == 'delivery': valid = valid in ('prepare', 'container')
         if not valid:
             pending = question(topic, vi)
@@ -225,5 +226,5 @@ def resolve(facts, extra, vi):
             return None, question('website_image', vi)
         if not 1 <= facts.get('port', 0) <= 65535:
             return None, question('website_port', vi)
-    return {**facts, 'instance_type': {'small': 't3.micro', 'balanced': 't3.small', 'larger': 't3.medium'}[facts['size']],
+    return {**facts, 'instance_type': INSTANCE_TYPES[facts['size']],
             'deferred_requirements': extra, 'language': 'vi' if vi else 'en'}, None
