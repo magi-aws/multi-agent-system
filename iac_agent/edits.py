@@ -182,8 +182,8 @@ def edit(service, run_id, body):
     token = hmac.digest(_PREVIEW_KEY, payload.encode(), "sha256").hex()
     if action == "preview":
         if preview["valid"]:
-            preview.update(token=token, sources=[{k: item["files"][k] for k in
-                           ("graph.json", "manifest.json", "main.tf", "design.json")} for item in (run, result)])
+            names = ("graph.json", "manifest.json", "main.tf", "design.json", "template.yaml", "cfn-lint.json")
+            preview.update(token=token, sources=[{k: files[k] for k in names if k in files} for files in (before, after)])
         return preview
     if (not preview["valid"] or body.get("token") != token
             or preview["public"] and body.get("public") is not True

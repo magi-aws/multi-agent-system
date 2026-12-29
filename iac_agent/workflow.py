@@ -17,6 +17,7 @@ from .conversation import reply_language
 from .diagram import diagram
 from .providers import AgentError, configured_providers
 from .review import inspect_hcl, report_checks
+from .cloudformation import artifacts
 from .terraform import (
     FILE_NAME, PROVIDER_VERSION, bindings_for, design_for, json_text, render, sha256, validate_bindings, validate_design,
 )
@@ -441,6 +442,7 @@ class Workflow:
             files["knowledge.json"] = json_text(state["knowledge"])
         if self.validation == "terraform":
             files[".terraform.lock.hcl"] = self.terraform.lock
+        files.update(artifacts(candidate.document))
         files["manifest.json"] = json_text({
             "candidate_sha256": report["candidate_sha256"], "profile": self.validation,
             "architecture_standard": graph["standard"],

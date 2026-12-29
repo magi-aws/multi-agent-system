@@ -4,6 +4,7 @@ from ..budget import limited
 
 from ..costs.planning import DEFAULT_USAGE, plan_cost
 from ..diagram import diagram
+from ..cloudformation import artifacts
 from ..terraform import json_text, sha256
 from ..terraform_cli import terraform_checks
 from ..providers import AgentError
@@ -65,6 +66,7 @@ def run_website(request, answers, update, *, language, generate=None, frozen=Non
              'graph.json': json_text(graph), 'monthly-cost.json': json_text(cost), 'README.md': guide(spec)}
     if validation == 'terraform':
         files['.terraform.lock.hcl'] = validator.lock
+    files.update(artifacts(document))
     files['manifest.json'] = json_text({'candidate_sha256': sha256(source), 'profile': validation,
         'architecture_standard': graph['standard'], 'artifacts': {
             name: {'sha256': sha256(text), 'bytes': len(text.encode())} for name, text in files.items()}})

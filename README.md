@@ -10,6 +10,23 @@
 dataset, mã mẫu và tài liệu tham chiếu, có revision/license và đề xuất train/eval.
 
 
+## CloudFormation
+
+Run thành công lưu thêm `template.yaml` và `cfn-lint.json`, tải chung qua `cloudformation.zip`.
+Cài `pip install -r requirements-cloudformation.txt` trong môi trường Python riêng rồi thêm thư mục
+`bin` đó vào PATH của engine. cfn-lint 1.39.1 (MIT-0, 46 MiB, khoảng 142 MiB cả môi trường)
+dùng schema cục bộ theo vùng. Thiếu CLI hoặc hết thời gian sẽ ghi `not validated`.
+PyYAML 6.0.5 (MIT, khoảng 3,3 MiB) ghi YAML từ cùng tài liệu đã kiểm tra với Terraform.
+
+- Chọn vùng trong Description khi dùng mẫu. CloudFormation tự đặt tên vật lý cho bucket tự động,
+  role và instance profile, không giữ tiền tố Terraform. S3 gộp mã hóa, chặn công khai và versioning.
+- Với EC2 cô lập, nhập đúng tên thiết bị gốc của AMI vào RootDevice để mã hóa ổ gốc.
+  Quy tắc chỉ tới loopback 127.0.0.1/32 ngăn CloudFormation tự mở toàn bộ chiều ra.
+- Web server lấy AMI Amazon Linux 2023 qua tham số SSM, dùng /dev/xvda, gắn policy trực tiếp
+  vào role và nối Internet Gateway bằng VPCGatewayAttachment. UserData dùng Base64.
+  Khi đổi UserData, CloudFormation có thể khởi động lại máy thay vì tạo máy mới như Terraform.
+  Kiểm tra tĩnh không xác nhận tài nguyên thật hoặc chạy bootstrap. Triển khai chỉ dùng Terraform.
+
 ## Compose standalone: engine, MCP và observability
 
 Không cần checkout `app` để build/chạy hệ thống:

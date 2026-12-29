@@ -17,6 +17,8 @@ from fastapi.security import HTTPBearer
 from starlette.exceptions import HTTPException
 
 from .service import RequestError, RunService, snapshot
+from .cloudformation import guide
+from .terraform import sha256
 
 
 MAX_BODY_BYTES = 40_000
@@ -63,11 +65,22 @@ def _download(run: dict, filename: str) -> Response:
     if run["status"] != "SUCCEEDED":
         raise RequestError(404, "ARTIFACT_NOT_FOUND", "Run chưa có artifact đã công bố.")
     files = run["files"]
-    if filename == "terraform.zip":
+    cloud = filename == "cloudformation.zip" and "template.yaml" in files
+    cloud_files = {"template.yaml", "cfn-lint.json"}
+    if cloud or filename in cloud_files and filename in files:
+        hashes = json.loads(files["manifest.json"])["artifacts"]
+        if any(name not in files or hashes.get(name, {}).get("sha256") != sha256(files[name])
+               for name in cloud_files):
+            raise RequestError(409, "SOURCE_MISMATCH", "CloudFormation artifact does not match its manifest.")
+    if filename == "terraform.zip" or cloud:
         output = io.BytesIO()
         with zipfile.ZipFile(output, "w", compression=zipfile.ZIP_DEFLATED) as archive:
             for name, content in files.items():
+                if cloud != (name in cloud_files):
+                    continue
                 archive.writestr(name, content.encode())
+            if cloud:
+                archive.writestr("README.md", guide(files["template.yaml"]).encode())
         payload, media_type = output.getvalue(), "application/zip"
     elif filename in files:
         payload = files[filename].encode()

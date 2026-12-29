@@ -36,4 +36,6 @@ def snapshot(run):
         base = f"/api/v1/runs/{run['run_id']}/artifacts/"
         result["artifacts"] = {name: base + name for name in run["files"]}
         result["artifacts"]["terraform.zip"] = base + "terraform.zip"
+        if "template.yaml" in run["files"]:
+            result["artifacts"]["cloudformation.zip"] = base + "cloudformation.zip"
     return result
