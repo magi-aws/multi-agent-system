@@ -22,6 +22,17 @@ def answers(mode='prepare'):
 
 
 class WebsiteTests(unittest.TestCase):
+    def test_storefronts_need_a_server_but_file_storage_needs_s3(self):
+        from iac_agent.catalog import fixture_intake
+
+        for text in ('Tôi muốn làm web bán hàng', 'Build a web shop', 'Create a blog', 'Tạo landing page'):
+            with self.subTest(text=text):
+                self.assertTrue(requested(text, []))
+        for text in ('Tôi muốn lưu tệp cho website', 'I want to store files for my blog'):
+            with self.subTest(text=text):
+                self.assertFalse(requested(text, []))
+                self.assertTrue(fixture_intake(text, [])['facts']['s3'])
+
     def test_undecided_static_or_server_request_cannot_select_a_server_in_the_engine(self):
         model = Mock()
         with self.assertRaises(AgentError) as error:

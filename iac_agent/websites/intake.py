@@ -3,7 +3,7 @@
 import re
 import unicodedata
 
-from ..catalog import REGIONS
+from ..catalog import REGIONS, file_storage_requested
 from ..choices import options
 from ..providers import AgentError
 
@@ -88,9 +88,11 @@ def requested(request, answers):
     texts = [request, *(a['value'] for a in answers if a['question_id'] == 'workload')]
     for text in texts:
         value = normalized(text)
-        if not re.search(r'\b(server|host|hosting|deploy|run|serve|launch|publish|create|build|tao|muon|chay|trien khai|dua len)\b', value):
+        if not re.search(r'\b(server|host|hosting|deploy|run|serve|launch|publish|create|build|make|want|lam|tao|muon|chay|trien khai|dua len)\b', value):
             continue
-        for mention in re.finditer(r'\b(web\s?site|web gioi thieu|webapp|web app|trang web)\b', value):
+        if file_storage_requested(value) and not re.search(r'\b(?:server|host|deploy|chay)\b', value):
+            continue
+        for mention in re.finditer(r'\b(web\s?site|webapp|web app|trang web|web|landing page|blog|webshop|online shop)\b', value):
             before, after = value[:mention.start()], value[mention.end():]
             # A private S3 task may explicitly exclude website hosting. A negated
             # mention cannot switch that task to the public EC2 website profile.

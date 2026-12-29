@@ -332,6 +332,12 @@ def compile_dod(spec: dict) -> list[dict]:
     return criteria
 
 
+def file_storage_requested(text):
+    return bool(re.search(
+        r"\b(?:store|keep|save|lưu(?: trữ)?|luu(?: tru)?)\s+(?:(?:my|the|các|cac|website|web|blog)\s+){0,3}"
+        r"(?:files?|tệp|tep|ảnh|anh|photos?|images?|tài liệu|tai lieu|documents?|backups?)\b", text))
+
+
 def fixture_intake(request: str, answers: list[dict]) -> dict:
     """Bounded local demo parser. Live providers handle open-ended language."""
     text = request.lower()
@@ -347,8 +353,7 @@ def fixture_intake(request: str, answers: list[dict]) -> dict:
     for word in ("vpc", "ec2", "s3"):
         if re.search(rf"\b{word}\b", text):
             facts[word] = word not in excluded
-    if "s3" not in facts and re.search(
-            r"\bbuckets?\b|\bplace to (?:keep|store) (?:my )?files\b|\b(?:chỗ|cho|nơi|noi) (?:lưu|luu)(?: trữ| tru)? (?:file|tệp|tep)\b", text):
+    if "s3" not in facts and (re.search(r"\bbuckets?\b", text) or file_storage_requested(text)):
         facts["s3"] = True
     if "vpc" not in facts and re.search(r"\b(?:subnets?|route tables?)\b", text):
         facts["vpc"] = True  # these cannot exist without a network
