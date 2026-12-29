@@ -8,6 +8,7 @@ import sqlite3
 import uuid
 from time import time
 from .conversation import conversation
+from .choices import resolve_answer
 from .contracts import MAX_ANSWERS, TERMINAL, RequestError, snapshot, submission
 
 
@@ -168,7 +169,7 @@ class RunStore:
                 (scope, key, digest, _encode(response)),
             )
 
-    def create(self, text, key, reply_language=None):
+    def create(self, text, key, reply_language=None, default_topic=None):
         # The app reconciles generation receipts against the exact task text.
         digest = hashlib.sha256(_encode(text).encode()).hexdigest()
         with self._write() as conn:
@@ -185,6 +186,8 @@ class RunStore:
                 "answers": [],
                 "messages": [{"role": "user", "text": text}],
             }
+            if default_topic:
+                run['default_topic'] = default_topic
             if reply_language:
                 run["reply_language"] = reply_language
             conn.execute("INSERT INTO runs VALUES (?, ?)", (run_id, _encode(run)))
@@ -232,7 +235,11 @@ class RunStore:
                 )
             reply = "\n".join(answer["value"] for answer in body["answers"])
             run["messages"] = [*conversation(run), {"role": "user", "text": reply}]
-            run["answers"].extend(body["answers"])
+            questions = {q['id']: q for q in run['question_set']['questions']}
+            for item in body['answers']:
+                answer = resolve_answer(questions[item['question_id']], item['value'])
+                if answer:
+                    run['answers'].append(answer)
             if "reply_language" in body:
                 run["reply_language"] = body["reply_language"]
             run["status"] = run["stage"] = "RECEIVED"

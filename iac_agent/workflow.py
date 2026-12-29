@@ -11,6 +11,7 @@ import re
 from typing import Literal, Protocol, TypedDict
 
 from . import catalog
+from .choices import apply_defaults, record_defaults
 from .clarification import clarify
 from .conversation import reply_language
 from .diagram import diagram
@@ -189,6 +190,7 @@ class Workflow:
         if frozen is None:
             update("REQUIREMENTS")
             facts, unsupported = self._intake(request, answers)
+            apply_defaults(facts, answers)
             spec, questions, assumptions = catalog.ready(facts, unsupported)
             if questions:
                 questions = [clarify(question, language=language, generate=self._generate_intake if self.model else None,
@@ -202,6 +204,7 @@ class Workflow:
                 "assumptions": assumptions,
                 "dod": catalog.compile_dod(spec),
             }
+            record_defaults(requirements, answers)
         else:
             if frozen["catalog_version"] != catalog.CATALOG_VERSION:
                 raise AgentError("CATALOG_VERSION_CHANGED", "Catalog đã đổi. Hãy tạo run mới cho yêu cầu này.")

@@ -58,7 +58,8 @@ class WebsiteTests(unittest.TestCase):
         for vi in [False, True]:
             region = question('website_region', vi)
             self.assertEqual(['Singapore', 'Tokyo', 'Frankfurt'], [o['value'] for o in region['options']])
-            self.assertIn('ap-southeast-1', region['options'][0]['description'])
+            self.assertIn('ap-southeast-1', region['options'][0]['label'])
+            self.assertTrue(region['options'][0]['description'])
             size = question('website_size', vi)
             for option, memory in zip(size['options'], [1, 2, 4]):
                 self.assertIn(f'{memory} GiB', option['description'])

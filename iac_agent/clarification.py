@@ -1,5 +1,6 @@
 """Contextual question wording; the workflow retains ownership of answer contracts."""
 
+from .choices import options
 from .providers import AgentError
 from .tracing import observe
 
@@ -44,8 +45,8 @@ def clarify(question, *, generate=None, request, answers, evidence=None, languag
     if language == 'en' and question['id'] in ENGLISH:
         prompt, reason = ENGLISH[question['id']]
         question = {**question, 'prompt': prompt, 'reason': reason}
-        if question['id'] in ('ec2_access', 'public_ip_conflict'):
-            question['options'] = [{**item, 'label': 'Isolated, no inbound access or NAT'} for item in question['options']]
+    if not question['id'].startswith('website_') and evidence is not None:
+        question = {**question, 'options': options(question['id'], language == 'vi', evidence.get('facts', {}))}
     if generate is None:
         return {**question, 'presentation_source': 'fixture'}
     try:

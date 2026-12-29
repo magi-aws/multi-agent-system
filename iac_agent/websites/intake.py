@@ -4,12 +4,13 @@ import re
 import unicodedata
 
 from ..catalog import REGIONS
+from ..choices import options
 from ..providers import AgentError
 
 
 VERSION = "aws-web-server-v1"
 FIELDS = {"application", "region", "size", "delivery", "image", "port", "server_first"}
-TOPICS = {"website_application", "website_region", "website_size", "website_delivery", "website_image", "website_port", "website_scope"}
+TOPICS = {'website_access', "website_application", "website_region", "website_size", "website_delivery", "website_image", "website_port", "website_scope"}
 PROMPT = """Extract website-hosting requirements from the request and ordered answers.
 Return only JSON: {"facts": {}, "additional_requirements": []}.
 Facts may contain application (description of the actual website/runtime, string), region (AWS region ID),
@@ -24,7 +25,7 @@ Only if the user explicitly says they cannot identify the stack, application may
 Missing information is NOT that choice. For 'gio toi muon co 1 cai server de chay cai website cua toi',
 return empty facts and ask about the application; do not set application to 'not identified yet'.
 size small=t3.micro (low-cost starting point), balanced=t3.small, larger=t3.medium. Set size only after an
-explicit user choice; requests for a recommendation may select balanced, with that assumption visible later.
+explicit user choice. Never infer size from a request for a recommendation.
 delivery prepare means explicitly prepare the server first for later installation/upload by the user.
 delivery container means run the user's public Docker image; never invent an image or port.
 A request for a real website server is supported: do not label website hosting, public HTTP, EC2,
@@ -64,13 +65,31 @@ def static_requested(request, answers):
     return bool(site or files)
 
 
+def access_question(request, answers, vi):
+    """The public HTTP template cannot silently replace a private site."""
+    text = normalized(request + ' ' + ' '.join(a['value'] for a in answers if a['question_id'] == 'website_application'))
+    if not re.search(r'\b(private|internal|intranet|no internet|no public|not public|noi bo|rieng tu|khong cong khai|khong public)\b', text):
+        return None
+    if any(a['question_id'] == 'website_access' and normalized(a['value']).strip() in
+           ('allow public http', 'cho phep http cong khai', 'yes', 'co') for a in answers):
+        return None
+    return {'id': 'website_access', 'topic': 'website_access', 'answer_schema': {'type': 'string'},
+            'prompt': 'Bạn có cho phép mọi người truy cập web qua Internet không?' if vi else
+                      'May anyone on the internet visit this site?',
+            'reason': 'Mẫu này chỉ hỗ trợ web công khai. Giữ web riêng tư thì không dùng mẫu này.' if vi else
+                      'This template only supports public sites. Leave it unused to keep the site private.',
+            'options': [{'value': 'Cho phép HTTP công khai' if vi else 'Allow public HTTP',
+                         'label': 'Cho phép truy cập công khai' if vi else 'Allow public access',
+                         'description': 'Chỉ khi muốn mở cổng 80.' if vi else 'Only if you want to open port 80.'}]}
+
+
 def requested(request, answers):
     texts = [request, *(a['value'] for a in answers if a['question_id'] == 'workload')]
     for text in texts:
         value = normalized(text)
         if not re.search(r'\b(server|host|hosting|deploy|run|serve|launch|publish|create|build|tao|muon|chay|trien khai|dua len)\b', value):
             continue
-        for mention in re.finditer(r'\b(web\s?site|webapp|web app|trang web)\b', value):
+        for mention in re.finditer(r'\b(web\s?site|web gioi thieu|webapp|web app|trang web)\b', value):
             before, after = value[:mention.start()], value[mention.end():]
             # A private S3 task may explicitly exclude website hosting. A negated
             # mention cannot switch that task to the public EC2 website profile.
@@ -115,9 +134,9 @@ QUESTIONS = {
         'What does your website do, or which technology does it use?',
         'For example: a company site, shop, WordPress, Node.js or Python. Describe its purpose if you do not know the technology.'),
     'website_region': ('Người dùng website chủ yếu ở đâu, và bạn muốn đặt server ở khu vực AWS nào?',
-        'Region là vị trí đặt server và dữ liệu. Ưu tiên khu vực gần người truy cập để đo độ trễ tốt hơn; giá và dịch vụ hỗ trợ có thể khác nhau. Bạn có thể chọn bên dưới hoặc nhập mã region khác.',
+        'Chọn nơi gần khách hoặc nhập mã khu vực khác.',
         'Where should the website server run?',
-        'A region is where your server and data live. Start near your visitors, then compare measured latency, prices and service availability. Choose below or enter another supported region.'),
+        'Choose a location near visitors or type another region code.'),
     'website_size': ('Bạn muốn bắt đầu với cấu hình nào?',
         'Các lựa chọn dưới đây là thông số máy, chưa phải kết quả đo sức tải ứng dụng. Bạn có thể hỏi tư vấn trước khi chọn.',
         'Which starting server size would you like?',
@@ -126,8 +145,8 @@ QUESTIONS = {
         'Chuẩn bị server: tạo máy và trang kiểm tra Nginx, sau đó bạn cài website qua AWS Session Manager. Nếu đã có Docker image công khai, mình có thể cấu hình chạy image đó.',
         'Prepare the server first, or run your public Docker image?',
         'Prepare creates a server with an Nginx check page for later app installation through AWS Session Manager. Container mode needs your public image and its HTTP port.'),
-    'website_image': ('Docker image công khai của website là gì?', 'Nhập image/tag hoặc digest; không gửi mật khẩu hay token registry.',
-        'What is your public Docker image?', 'Provide its image/tag or digest. Do not send registry credentials.'),
+    'website_image': ('Docker image công khai của website là gì?', 'Hỏi người đóng gói ứng dụng để lấy tên và phiên bản gói. Không gửi mật khẩu hoặc token.',
+        'What is your public Docker image?', 'Ask your developer for the package name and version. Do not send passwords or tokens.'),
     'website_port': ('Ứng dụng trong Docker container lắng nghe cổng HTTP nào?', 'Ví dụ 3000, 8080 hoặc 80. Cổng bên ngoài của server sẽ là HTTP 80.',
         'Which HTTP port does your container listen on?', 'For example 3000, 8080 or 80. The server exposes HTTP on port 80.'),
 }
@@ -136,24 +155,7 @@ QUESTIONS = {
 def question(topic, vi, reason=None):
     wording = QUESTIONS[topic]
     prompt, explanation = wording[:2] if vi else wording[2:]
-    # Preserve the original option values for intake and saved answers.
-    choices = []
-    if topic == 'website_size':
-        for vietnamese, english, size, memory in [('Nhỏ', 'small', 'micro', 1), ('Cân bằng', 'balanced', 'small', 2),
-                                                  ('Lớn hơn', 'larger', 'medium', 4)]:
-            choices.append({'value': f'{vietnamese} / {english} (t3.{size})',
-                            'label': f'{vietnamese if vi else english.capitalize()} (t3.{size})',
-                            'description': f'2 vCPU · {memory} GiB RAM'})
-    elif topic == 'website_delivery':
-        choices = [{'value': 'Chuẩn bị server trước / prepare server',
-                    'label': 'Chuẩn bị server trước' if vi else 'Prepare server'},
-                   {'value': 'Chạy public Docker image / container',
-                    'label': 'Chạy Docker image công khai' if vi else 'Run public Docker image'}]
-    elif topic == 'website_region':
-        descriptions = ['Singapore · ap-southeast-1', 'Nhật Bản · ap-northeast-1' if vi else 'Japan · ap-northeast-1',
-                        'Đức · eu-central-1' if vi else 'Germany · eu-central-1']
-        choices = [{'value': name, 'label': name, 'description': description}
-                   for name, description in zip(('Singapore', 'Tokyo', 'Frankfurt'), descriptions)]
+    choices = options(topic, vi, {})
     return {'id': topic, 'topic': topic, 'prompt': prompt, 'reason': reason or explanation,
             'answer_schema': {'type': 'string'}, 'options': choices}
 
@@ -161,6 +163,17 @@ def question(topic, vi, reason=None):
 def fixture(request, answers):
     """Deterministic offline answers for the fixture; live providers extract natural language."""
     facts = {}
+    original = normalized(request)
+    if 'web gioi thieu' in original or 'company website' in original:
+        facts['application'] = 'Trang giới thiệu công ty' if 'web gioi thieu' in original else 'Company website'
+    for code, label in REGIONS.items():
+        if code in original or label.lower() in original:
+            facts['region'] = code
+    for kind, size in [('t3.micro', 'small'), ('t3.small', 'balanced'), ('t3.medium', 'larger')]:
+        if kind in original:
+            facts['size'] = size
+    if re.search(r'\b(?:public docker image|docker image cong khai)\b', original):
+        facts['delivery'] = 'container'
     for answer in answers:
         key, value = answer['question_id'], answer['value']
         text = normalized(value)
@@ -193,14 +206,19 @@ def resolve(facts, extra, vi):
             'prompt': ('Mình đã ghi nhận các phần cần thêm: ' if vi else 'Additional requirements recorded: ') + '; '.join(extra),
             'reason': ('Bạn muốn chuẩn bị phần server HTTP trước và giữ các phần này để làm tiếp, hay cần hoàn thiện cả thiết kế trước khi sinh code?'
                        if vi else 'Prepare the HTTP server first and defer these items, or continue designing before generating code?'),
-            'answer_schema': {'type': 'string'}, 'options': [{'value': 'Prepare server first', 'label': 'Chuẩn bị server trước' if vi else 'Prepare server first'}]}
+            'answer_schema': {'type': 'string'}, 'options': [{'value': 'Prepare server first', 'label': 'Chuẩn bị server trước' if vi else 'Prepare server first',
+                'description': 'Để các phần còn lại làm sau.' if vi else 'Defer the other requirements.'}]}
     for field, topic in [('application', 'website_application'), ('region', 'website_region'), ('size', 'website_size'), ('delivery', 'website_delivery')]:
         valid = facts.get(field)
         if field == 'region': valid = valid in REGIONS
         if field == 'size': valid = valid in ('small', 'balanced', 'larger')
         if field == 'delivery': valid = valid in ('prepare', 'container')
         if not valid:
-            return None, question(topic, vi)
+            pending = question(topic, vi)
+            if field in facts:
+                for option in pending['options']:
+                    option.pop('recommended', None)
+            return None, pending
     if facts['delivery'] == 'container':
         image = facts.get('image', '')
         if not re.fullmatch(r'[a-z0-9][a-z0-9._/-]*(?::[A-Za-z0-9_.-]+|@sha256:[a-f0-9]{64})?', image):

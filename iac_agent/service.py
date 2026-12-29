@@ -24,6 +24,7 @@ from .contracts import (
     submission,
 )
 from .repository import RunStore
+from .choices import resolve_answer, summary
 from .tracing import observe, current_update, headers as trace_headers, incoming, span
 
 __all__ = [
@@ -112,10 +113,13 @@ class RunService:
             self._process(run_id, job)
 
     def create(self, body, key):
-        if set(body) - {"reply_language"} != {"text"} or body.get("reply_language", "en") not in ("vi", "en"):
+        if (set(body) - {"reply_language", "default_topic"} != {"text"}
+                or body.get('default_topic') not in (None, 'region', 'website_region', 'website_application',
+                                                     'website_size', 'website_delivery', 'rest')
+                or body.get("reply_language", "en") not in ("vi", "en")):
             raise RequestError(400, "INVALID_INPUT", "Cần có text và nếu có reply_language thì giá trị phải là en hoặc vi.")
         accepted, created = self.store.create(
-            normalize_input(body["text"], MAX_REQUEST_LENGTH), key, body.get("reply_language")
+            normalize_input(body["text"], MAX_REQUEST_LENGTH), key, body.get("reply_language"), body.get("default_topic")
         )
         if created:
             self._submit(accepted["run_id"], 1)
@@ -210,8 +214,12 @@ class RunService:
         language = run.get("reply_language") or reply_language(run["text"], run["answers"])
         started = monotonic()
         stages = []
+        requirements = run.get("requirements")
 
         def progress(stage, details=None):
+            nonlocal requirements
+            if details and 'requirements' in details:
+                requirements = details['requirements']
             budget.check()
             if self.telemetry:
                 stages.append(
@@ -232,7 +240,21 @@ class RunService:
                 options.update(checkpoint=execution.get('checkpoint'),
                     checkpoint_callback=lambda value: self.store.save_execution(
                         run_id, job, owner, checkpoint=value, budget=budget.snapshot()))
-            result = self.workflow.run(run['text'], run['answers'], progress, **options)
+            answers = run['answers']
+            topic = run.get('default_topic')
+            use_rest = topic == 'rest' or any(a.get('rest') for a in answers)
+            while True:
+                result = self.workflow.run(run['text'], answers, progress, **options)
+                if result['status'] != 'WAITING_FOR_INPUT' or len(answers) >= MAX_ANSWERS:
+                    break
+                question = result['questions'][0]
+                if not use_rest and topic != question['id']:
+                    break
+                answer = resolve_answer(question, 'default')
+                if not answer or any(a['question_id'] == answer['question_id'] for a in answers):
+                    break
+                answers.append(answer)
+                progress('REQUIREMENTS', {'answers': answers})
             budget.check()
             if result["status"] == "WAITING_FOR_INPUT":
                 result["question_set"] = {
@@ -258,6 +280,13 @@ class RunService:
                 },
             }
         reply = assistant_turn(result, language)
+        if result['status'] == 'SUCCEEDED' and reply:
+            if requirements and 'facts' in requirements:
+                detail = summary(requirements, language == 'vi')
+                if reply['kind'] == 'text':
+                    reply['text'] += '\n\n' + detail
+                else:
+                    reply['choices'] = detail
         if reply is not None:
             result["messages"] = [*conversation(run), reply]
         try:

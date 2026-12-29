@@ -7,8 +7,9 @@ from ..diagram import diagram
 from ..terraform import json_text, sha256
 from ..terraform_cli import terraform_checks
 from ..providers import AgentError
+from ..choices import apply_defaults, record_defaults
 from ..clarification import clarify
-from .intake import PROMPT, VERSION, fixture, ground_unknown_application, parse, resolve
+from .intake import PROMPT, VERSION, access_question, fixture, ground_unknown_application, parse, resolve
 from .terraform import guide, render, verify
 
 
@@ -17,9 +18,12 @@ def run_website(request, answers, update, *, language, generate=None, frozen=Non
     vi = language == 'vi'
     if frozen is None:
         update('REQUIREMENTS')
+        if pending := access_question(request, answers, vi):
+            return {'status': 'WAITING_FOR_INPUT', 'questions': [pending], 'assumptions': []}
         extraction = generate(PROMPT, {'request': request, 'answers': answers}, parse) if generate else parse(fixture(request, answers))
         facts, extra = extraction
         facts = ground_unknown_application(facts, request, answers)
+        apply_defaults(facts, answers)
         spec, pending = resolve(facts, extra, vi)
         if pending:
             pending = clarify(pending, language=language, generate=generate, request=request, answers=answers,
@@ -29,6 +33,7 @@ def run_website(request, answers, update, *, language, generate=None, frozen=Non
                         'assumptions': [{'field': 'network', 'value': 'public HTTP, SSM administration',
                                          'reason': 'Website server profile selected by the user; no inbound SSH.'}],
                         'dod': [{'id': x, 'required': True} for x in ('web.region', 'web.network', 'web.http_only', 'web.instance', 'web.ssm_access')]}
+        record_defaults(requirements, answers)
     else:
         if frozen.get('catalog_version') != VERSION:
             raise AgentError('CATALOG_VERSION_CHANGED', 'Website profile changed; start a new request.')
