@@ -4,6 +4,11 @@ import json
 import os
 from pathlib import Path
 import shutil
+import signal
+import sys
+import threading
+from time import monotonic
+from selectors import DefaultSelector, EVENT_READ
 import subprocess
 from tempfile import TemporaryDirectory
 
@@ -15,6 +20,37 @@ INIT_CHECK = "terraform.init"
 VALIDATE_CHECK = "terraform.validate"
 INIT_ARGS = ("init", "-backend=false", "-input=false", "-lockfile=readonly", "-no-color")
 VALIDATE_ARGS = ("validate", "-json")
+
+
+_slots = threading.BoundedSemaphore(4)
+_validator = threading.Lock()
+
+
+def run_bounded(command, root, env):
+    deadline = monotonic() + budget_timeout(45)
+    bootstrap = Path(__file__).with_name("terraform_child.py")
+    with subprocess.Popen([sys.executable, "-I", str(bootstrap), *command], cwd=root,
+                          env={**env, "GOMAXPROCS": "2", "GOMEMLIMIT": "512MiB"},
+                          start_new_session=True, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL) as child:
+        try:
+            output = bytearray()
+            with DefaultSelector() as selector:
+                selector.register(child.stdout, EVENT_READ)
+                while True:
+                    if monotonic() >= deadline or not selector.select(deadline - monotonic()):
+                        raise subprocess.TimeoutExpired(command, 45)
+                    chunk = os.read(child.stdout.fileno(), 65536)
+                    if not chunk:
+                        break
+                    output.extend(chunk)
+                    if len(output) > 1024 * 1024:
+                        raise ValueError("Terraform output exceeded limit")
+            return subprocess.CompletedProcess(command, child.wait(timeout=deadline - monotonic()), output)
+        finally:
+            try:
+                os.killpg(child.pid, signal.SIGKILL)
+            except ProcessLookupError:
+                pass
 
 
 class TerraformCLI:
@@ -61,10 +97,7 @@ class TerraformCLI:
     @limited('tool')
     def _run_check(self, name, args, root, env):
         try:
-            completed = subprocess.run(
-                [self.executable, *args], cwd=root, env=env,
-                capture_output=True, text=True, timeout=budget_timeout(45), check=False,
-            )
+            completed = run_bounded([self.executable, *args], root, env)
             passed = completed.returncode == 0
             evidence = {"exit_code": completed.returncode}
             if name == VALIDATE_CHECK:
@@ -73,7 +106,7 @@ class TerraformCLI:
                     raise ValueError("Invalid Terraform diagnostics")
                 passed = passed and decoded["valid"]
                 evidence["diagnostics"] = [
-                    {key: diagnostic[key][:300] for key in ("severity", "summary", "address")
+                    {key: diagnostic[key][:300] for key in ("severity", "address")
                      if isinstance(diagnostic.get(key), str)}
                     for diagnostic in decoded.get("diagnostics", [])[:8]
                 ]
@@ -85,9 +118,27 @@ class TerraformCLI:
             }
 
 
-def terraform_checks(candidate: str, cli: TerraformCLI | None, required: bool) -> list[dict]:
+def terraform_checks(candidate: str, cli: TerraformCLI | None, required: bool, progress=None) -> list[dict]:
     if required and cli:
-        return cli.check(candidate)
+        if not _slots.acquire(blocking=False):
+            return [{"id": name, "required": True, "status": "UNKNOWN",
+                     "evidence": {"reason": "Terraform validation queue full"}} for name in (INIT_CHECK, VALIDATE_CHECK)]
+        try:
+            waiting = not _validator.acquire(blocking=False)
+            if waiting:
+                if progress:
+                    progress("WAITING_TERRAFORM")
+                if not _validator.acquire(timeout=budget_timeout(90)):
+                    return [{"id": name, "required": True, "status": "UNKNOWN",
+                             "evidence": {"reason": "Terraform queue timeout"}} for name in (INIT_CHECK, VALIDATE_CHECK)]
+            try:
+                if waiting and progress:
+                    progress("VALIDATING")
+                return cli.check(candidate)
+            finally:
+                _validator.release()
+        finally:
+            _slots.release()
     if required:
         status, reason = "UNKNOWN", "Terraform binary, explicit provider mirror and lockfile required"
     else:

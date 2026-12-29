@@ -56,6 +56,21 @@ class RunStore:
         if isinstance(self.path, Postgres):
             self.path.close()
 
+    def delete(self, run_id):
+        with self._write(run_id) as conn:
+            row = conn.execute("SELECT payload FROM runs WHERE id=?", (run_id,)).fetchone()
+            if row and json.loads(row[0])["status"] not in TERMINAL | {"WAITING_FOR_INPUT"}:
+                raise RequestError(409, "RUN_IN_PROGRESS", "Wait for generation to finish.")
+            for table in ("monthly_cost_estimates", "run_trace_links", "run_execution"):
+                if table == "monthly_cost_estimates" and not isinstance(self.path, Postgres) and not conn.execute(
+                    "SELECT 1 FROM sqlite_master WHERE type='table' AND name=?", (table,)
+                ).fetchone():
+                    continue
+                conn.execute(f"DELETE FROM {table} WHERE run_id=?", (run_id,))
+            reference = "response::jsonb ->> 'run_id'" if isinstance(self.path, Postgres) else "json_extract(response, '$.run_id')"
+            conn.execute(f"DELETE FROM idempotency WHERE {reference}=?", (run_id,))
+            conn.execute("DELETE FROM runs WHERE id=?", (run_id,))
+
     def trace_link(self, run_id, job, value=None):
         """IDs only; separate metadata must not change a run's optimistic version."""
         with self._connect() as conn:

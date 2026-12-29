@@ -141,7 +141,7 @@ class CloudFormationTests(unittest.TestCase):
     def test_package_explains_how_to_run_it(self):
         run = Workflow().run("Create a private S3 bucket in Tokyo.", [], lambda *_: None)
         with zipfile.ZipFile(io.BytesIO(_download(run, "cloudformation.zip").body)) as archive:
-            self.assertEqual({"template.yaml", "cfn-lint.json", "README.md"}, set(archive.namelist()))
+            self.assertEqual({"template.yaml", "cfn-lint.json", "README.md", "manifest.json"}, set(archive.namelist()))
             text = archive.read("README.md").decode()
         self.assertIn("--region ap-northeast-1", text)
         self.assertNotIn("CAPABILITY_IAM", text)

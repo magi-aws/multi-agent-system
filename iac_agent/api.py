@@ -4,6 +4,7 @@ from contextlib import asynccontextmanager
 import hmac
 import io
 import json
+import re
 from pathlib import PurePosixPath
 from typing import Annotated
 import zipfile
@@ -75,12 +76,24 @@ def _download(run: dict, filename: str) -> Response:
     if filename == "terraform.zip" or cloud:
         output = io.BytesIO()
         with zipfile.ZipFile(output, "w", compression=zipfile.ZIP_DEFLATED) as archive:
-            for name, content in files.items():
-                if cloud != (name in cloud_files):
-                    continue
-                archive.writestr(name, content.encode())
+            entries = {name: content for name, content in files.items()
+                       if name != "manifest.json" and cloud == (name in cloud_files)}
             if cloud:
-                archive.writestr("README.md", guide(files["template.yaml"]).encode())
+                entries["README.md"] = guide(files["template.yaml"])
+            manifest = json.loads(files["manifest.json"])
+            artifacts = {}
+            for name, content in entries.items():
+                if not re.fullmatch(r"[A-Za-z0-9_.-]{1,80}", name) or name in {".", ".."}:
+                    raise RequestError(409, "INVALID_ARTIFACT", "Invalid artifact name.")
+                metadata = manifest["artifacts"].get(name, {})
+                if cloud and name == "README.md":
+                    metadata = {}
+                digest = sha256(content)
+                if metadata.get("sha256", digest) != digest:
+                    raise RequestError(409, "SOURCE_MISMATCH", "Artifact does not match its manifest.")
+                artifacts[name] = {**metadata, "sha256": digest}
+                archive.writestr(name, content.encode())
+            archive.writestr("manifest.json", json.dumps({**manifest, "artifacts": artifacts}))
         payload, media_type = output.getvalue(), "application/zip"
     elif filename in files:
         payload = files[filename].encode()
@@ -119,6 +132,12 @@ def create_app(
 
     @app.middleware("http")
     async def request_policy(request: Request, call_next):
+        # Reject oversized bodies even on endpoints that do not parse JSON.
+        length = request.headers.get('content-length', '0')
+        if not length.isdecimal() or len(length) > 10 or int(length) > 10 * 1024 * 1024:
+            return JSONResponse({'error': {'code': 'BODY_TOO_LARGE'}}, status_code=413)
+        if 'transfer-encoding' in request.headers:
+            return JSONResponse({'error': {'code': 'LENGTH_REQUIRED'}}, status_code=411)
         request_origin = request.headers.get("Origin")
         allowed_origin = origin if request_origin == origin else None
         same_origin = allow_same_origin and request_origin == f"{request.url.scheme}://{request.url.netloc}"
@@ -169,6 +188,12 @@ def create_app(
         if error.status_code in {404, 405}:
             return _error(404, "ROUTE_NOT_FOUND", "Không tìm thấy endpoint.")
         return await http_exception_handler(request, error)
+
+    if token:
+        @app.delete("/internal/runs/{run_id}")
+        def delete_run(run_id: RunID):
+            service.store.delete(run_id)
+            return {"deleted": True}
 
     @app.get("/healthz")
     def health():

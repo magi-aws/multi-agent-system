@@ -25,7 +25,7 @@ PROMPT = ('Return only the magi.aws-blueprint.v1 JSON object. '
 UNAVAILABLE = "not available for this package"
 
 
-def package(plan, workflow=None):
+def package(plan, workflow=None, progress=None):
     document = plan.compile()
     source = render_hcl(document)
     try:
@@ -46,7 +46,7 @@ def package(plan, workflow=None):
     checks.extend(dict(id=f"blueprint.warning.{i}", required=False, status="WARNING",
                        evidence=dict(terraform_address=address, reason=reason))
                   for i, (address, reason) in enumerate(warnings(parsed)))
-    checks.extend(terraform_checks(source, workflow.terraform if workflow else None, profile == "terraform"))
+    checks.extend(terraform_checks(source, workflow.terraform if workflow else None, profile == "terraform", progress))
     failed = [c for c in checks if c["required"] and c["status"] != "PASS"]
     if failed:
         refuse(*(c["id"] for c in failed), *(d["address"] for c in failed
@@ -101,10 +101,10 @@ def package(plan, workflow=None):
                 requirements=requirements, assistant_message=message)
 
 
-def build(blueprint, answers=(), language="en", workflow=None):
+def build(blueprint, answers=(), language="en", workflow=None, progress=None):
     plan = Plan(blueprint, answers, language)
     try:
-        return package(plan, workflow)
+        return package(plan, workflow, progress)
     except Question as q:
         return dict(status="WAITING_FOR_INPUT", questions=[q.question], assumptions=plan.assumptions)
 
@@ -126,7 +126,7 @@ def run(workflow, request, answers, update, frozen, language):
             return b
 
         blueprint = workflow._generate_intake(PROMPT, context, accept)
-    result = build(blueprint, answers, language, workflow)
+    result = build(blueprint, answers, language, workflow, update)
     if result["status"] == "WAITING_FOR_INPUT":
         require(len(answers) < MAX_ANSWERS, "blueprint.answer_limit")
         update("REQUIREMENTS", {"requirements": dict(profile="blueprint", blueprint=blueprint,

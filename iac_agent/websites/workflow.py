@@ -44,7 +44,7 @@ def run_website(request, answers, update, *, language, generate=None, frozen=Non
     source = render(spec)
     update('VALIDATING')
     document, checks = verify(source, spec)
-    checks.extend(terraform_checks(source, validator, validation == 'terraform'))
+    checks.extend(terraform_checks(source, validator, validation == 'terraform', update))
     checks.extend({'id': tool, 'required': False, 'status': 'SKIPPED',
                    'evidence': {'reason': 'Scanner is not integrated in this profile yet.'}}
                   for tool in ('tflint', 'checkov'))
