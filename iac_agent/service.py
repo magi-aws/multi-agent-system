@@ -247,6 +247,8 @@ class RunService:
                 result = self.workflow.run(run['text'], answers, progress, **options)
                 if result['status'] != 'WAITING_FOR_INPUT' or len(answers) >= MAX_ANSWERS:
                     break
+                if requirements and requirements.get("profile") == "blueprint":
+                    options["frozen"] = requirements
                 question = result['questions'][0]
                 if not use_rest and topic != question['id']:
                     break

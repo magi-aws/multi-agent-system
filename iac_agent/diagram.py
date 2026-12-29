@@ -17,14 +17,14 @@ GROUP_STYLES = {
 }
 
 
-def diagram(doc: dict, candidate_hash: str) -> tuple[dict, str]:
+def diagram(doc: dict, candidate_hash: str, *, blueprint=False) -> tuple[dict, str]:
     resources = doc["resource"]
     region = doc["provider"]["aws"]["region"]
     subnets = resources.get("aws_subnet", {})
     instances = resources.get("aws_instance", {})
     has_bucket = "aws_s3_bucket" in resources
     has_vpc = "aws_vpc" in resources
-    traffic = public_ingress(resources)
+    traffic = [] if blueprint else public_ingress(resources)
     has_gateway = bool(resources.get('aws_internet_gateway'))
     subnet_width, subnet_height = 198, 116
     subnet_top, subnet_gap = 46, 20
@@ -84,7 +84,7 @@ def diagram(doc: dict, candidate_hash: str) -> tuple[dict, str]:
     def relation(source, target, kind, field, source_ref, points, anchors):
         edge = ET.SubElement(cells, "mxCell", {
             "id": f"{kind}:{source}:{target}", "edge": "1", "source": source, "target": target,
-            "parent": "aws_vpc.app",
+            "parent": "region" if blueprint else "aws_vpc.app",
             "style": "magiDetail=1;edgeStyle=orthogonalEdgeStyle;rounded=0;dashed=1;endArrow=classic;"
                      "html=0;strokeColor=#3D4E63;dashPattern=3 3;" + anchors,
         })
@@ -97,12 +97,60 @@ def diagram(doc: dict, candidate_hash: str) -> tuple[dict, str]:
             "evidence": {"terraform_address": source_ref, "field": field},
         })
 
+    if blueprint:
+        nodes = [(kind, name, body) for kind, group_data in resources.items()
+                 if not kind.startswith("aws_s3_bucket_") for name, body in group_data.items()]
+        # Put dependencies in successive columns so links do not cross unrelated services.
+        links = {f"{kind}.{name}": [(field, item[2:].rsplit(".", 1)[0])
+                 for field, value in body.items() if field != "depends_on"
+                 for item in (value if isinstance(value, list) else [value])
+                 if isinstance(item, str) and item.startswith("${aws_")]
+                 for kind, name, body in nodes}
+        columns = {}
+        remaining = list(links)
+        while remaining:
+            ready = [n for n in remaining if all(target in columns for _, target in links[n])]
+            if not ready:
+                raise ValueError("Invalid blueprint references")
+            ready.sort(key=lambda n: not any(n == target for refs in links.values() for _, target in refs))
+            for index, address in enumerate(ready):
+                columns[address] = (1 + max((columns[t][0] for _, t in links[address]), default=-1), index)
+                remaining.remove(address)
+        region_width = max(2, 1 + max((x for x, _ in columns.values()), default=0)) * 180
+        region_height = (1 + max((y for _, y in columns.values()), default=0)) * 130
     cloud_x = 200 if traffic else 20
     group("cloud", f"AWS Cloud · {region}", "1", (cloud_x, 20, region_width + 40, region_height + 52), "cloud")
     # A single-region export keeps the region scope without drawing a second outer border.
     vertex("region", "", "cloud", (20, 32, region_width, region_height),
            "shape=rectangle;fillColor=none;strokeColor=none;container=1;collapsible=0;pointerEvents=0;")
-    if has_vpc:
+    if blueprint:
+        icons = {"instance": ("ec2", "#ED7100"), "s3_bucket": ("s3", "#7AA116"),
+                 "dynamodb_table": ("dynamodb", "#3B48CC"), "vpc": ("vpc", "#8C4FFF")}
+        network_icons = {"security_group": ("group_security_group", "#C94633"),
+                         "route_table": ("router", "#8C4FFF"), "internet_gateway": ("internet_gateway", "#8C4FFF")}
+        icons.update(network_icons)
+        for kind, name, body in nodes:
+            short = kind.removeprefix("aws_")
+            icon, color = icons.get(short, ("identity_and_access_management", "#C94633")
+                                    if short.startswith("iam_") else ("vpc", "#8C4FFF"))
+            address = f"{kind}.{name}"
+            label = {"instance": "EC2", "s3_bucket": "S3", "vpc": "VPC", "eip": "Elastic IP",
+                     "dynamodb_table": "DynamoDB", "nat_gateway": "NAT Gateway",
+                     "route_table_association": "Route Association",
+                     "iam_role_policy_attachment": "IAM Attachment"}.get(
+                         short, short.replace("_", " ").title().replace("Iam ", "IAM "))
+            if len(resources[kind]) > 1:
+                label += " " + str(list(resources[kind]).index(name) + 1)
+            if "count" in body:
+                label += f" × {body['count']}"
+            x, y = columns[address]
+            resource(address, label, "region", region_width - 114 - x * 180,
+                     24 + y * 130, icon, color, service_icon=short not in network_icons)
+            node(address, {"instance": "ec2", "s3_bucket": "s3"}.get(short, short), "region")
+            graph["nodes"][-1]["blueprint"] = True
+            for field, target in links[address]:
+                relation(address, target, "references", field, address, [], "exitX=1;exitY=0.5;entryX=0;entryY=0.5;")
+    elif has_vpc:
         vpc = "aws_vpc.app"
         group(vpc, "VPC", "region", (16, 16, vpc_width, vpc_height), "vpc")
         node(vpc, "vpc", "region")
@@ -191,7 +239,7 @@ def diagram(doc: dict, candidate_hash: str) -> tuple[dict, str]:
                '1', (30, region_height + 88, region_width + 210, 24),
                'text;html=0;align=left;fontSize=11;fontColor=#126A9C;strokeColor=none;fillColor=none;')
 
-    if has_bucket:
+    if has_bucket and not blueprint:
         x = region_width - 94 if has_vpc else (region_width - ICON_SIZE) // 2
         resource("aws_s3_bucket.app", "Private S3", "region", x, 76 if has_vpc else 34, "s3", "#7AA116", service_icon=True)
         node("aws_s3_bucket.app", "s3", "region")

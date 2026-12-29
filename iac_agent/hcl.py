@@ -42,6 +42,11 @@ def _body(fields, depth):
             attributes.clear()
 
     for key, value in fields.items():
+        if key in {"attribute", "ttl", "point_in_time_recovery", "server_side_encryption"} and isinstance(value, list):
+            flush_attributes()
+            for item in value:
+                lines.extend([indent + key + " {", *_body(item, depth + 1), indent + "}"])
+            continue
         if isinstance(value, dict):
             flush_attributes()
             opener = f"{key} {{" if key in NESTED_BLOCKS else f"{key} = {{"

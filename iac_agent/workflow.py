@@ -94,8 +94,8 @@ class Workflow:
     def __init__(self, model=None, guardrail=None, terraform=None, *, validation="catalog", engine="python", cost_estimator=None, knowledge=None, llm_call_mode="full", ec2_access_policy=None, intake_mode=None, intake_model=None):
         from .intake import MODES
         self.intake_mode = intake_mode or os.getenv('IAC_INTAKE_MODE', 'legacy')
-        if self.intake_mode not in MODES:
-            raise ValueError('IAC_INTAKE_MODE must be legacy, concise, evidence, hybrid or atomic.')
+        if self.intake_mode not in (*MODES, "blueprint"):
+            raise ValueError('IAC_INTAKE_MODE must be legacy, concise, evidence, hybrid, atomic or blueprint.')
         if llm_call_mode not in {"full", "catalog_fast"}:
             raise ValueError("IAC_LLM_CALL_MODE must be full or catalog_fast.")
         ec2_access_policy = (os.getenv("IAC_EC2_ACCESS_POLICY", "require_explicit")
@@ -169,6 +169,9 @@ class Workflow:
         from .websites.workflow import run_website
         from .scope import check_scope
         check_scope(request)
+        if self.intake_mode == "blueprint":
+            from .blueprint import run
+            return run(self, request, answers, update, frozen, language)
         if hosting_choice_pending(request):
             raise AgentError('UNSUPPORTED_REQUIREMENT',
                 'Choose the website architecture before generation: static files or a running server. '

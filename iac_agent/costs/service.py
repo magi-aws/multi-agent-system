@@ -53,6 +53,8 @@ class MonthlyCostService:
         run = self.store.get(run_id)
         if run["status"] != "SUCCEEDED" or "main.tf" not in run.get("files", {}):
             raise RequestError(409, "COST_NOT_READY", "Monthly cost estimates require a completed Terraform run.")
+        if (run.get("requirements") or {}).get("profile") == "blueprint" and "monthly-cost.json" not in run["files"]:
+            raise RequestError(409, "COST_UNAVAILABLE", "Monthly cost is not available for this package.")
         source = run["files"]["main.tf"]
         return run, source, hashlib.sha256(source.encode()).hexdigest()
 

@@ -61,6 +61,7 @@ NUMBERS = {word: value for value, words in enumerate((
     "a an one mot", "two hai", "three ba", "four bon", "five nam", "six sau", "seven bay",
     "eight tam", "nine chin", "ten muoi"), 1) for word in words.split()}
 QUANTITY = r"\b(\d+|" + "|".join(NUMBERS) + r")\s+(?:(?:private|public|isolated|new|con|may|cai|bang|may ao)\s+){0,2}"
+COMPOUND = r"(?!\s+(?:rules?|associations?|attachments?|polic(?:y|ies)|profiles?|gateways?|groups?)\b)"
 NO = re.compile(r"\b(?:no|not|without|don'?t|never|remove|drop|skip|khong|bo|xoa|chua can|cam|tat|disabled?|turn off)\b")
 CUSTOM_NAME = r"\b(?:dat ten la|ten la|named|called|with the name)\s+([a-z0-9][a-z0-9.-]*[-.0-9][a-z0-9.-]*[a-z0-9])"
 RESTART = re.compile(r"[.;\n]|\b(?:but|nhung|them|add|also|create|tao|kem theo|with|co)\b")
@@ -74,16 +75,20 @@ def _wanted(text, pattern):
         # "khong co NAT" and "without NAT" keep their negation next to the verb.
         close = re.search(r"(?:khong(?: can| co| dung| mo)?|chua can|no|not|without|bo|xoa|remove|drop)\s+(?:\w+\s+){0,2}$", before)
         clause = before[max([m.end() for m in RESTART.finditer(before)], default=0):]
-        after = re.match(r"\s+(?:is |are )?(?:disabled|not needed|removed)\b", text[match.end():])
+        after = re.match(r"\s+(?:assignment )?(?:is |are )?(?:disabled|not needed|removed)\b", text[match.end():])
         wanted = not (close or NO.search(clause) or after)
     return wanted
 
 
 def quantity(text, noun):
     """Largest number stated for a resource; ordinals such as 'the second' are not counts."""
-    found = [int(m[1]) if m[1].isdigit() else NUMBERS[m[1]]
-             for m in re.finditer(QUANTITY + r"(?:" + noun + r")\b", plain(text))]
-    return max(found, default=0)
+    # A later line is a change request, so its number replaces the earlier one.
+    for line in reversed(plain(text).splitlines()):
+        found = [int(m[1]) if m[1].isdigit() else NUMBERS[m[1]]
+                 for m in re.finditer(QUANTITY + r"(?:" + noun + r")\b" + COMPOUND, line)]
+        if found:
+            return max(found)
+    return 0
 
 
 def uncovered(request, answers, facts):
@@ -113,6 +118,51 @@ def uncovered(request, answers, facts):
     return missing
 
 
+BUILT_BY = {
+    "internet gateway": ("ec2.internet_gateway",), "NAT gateway": ("ec2.nat_gateway",), "Elastic IP": ("ec2.eip",),
+    "route": ("ec2.route",), "DynamoDB": ("dynamodb.table",), "security group": ("ec2.security_group",),
+}
+COUNTED = {
+    "ec2.vpc": r"vpcs?", "ec2.subnet": r"subnets?", "ec2.route_table": r"route tables?",
+    "ec2.security_group": r"security groups?", "ec2.instance": r"ec2|ec2 instances?|instances?",
+    "s3.bucket": r"s3|s3 buckets?|buckets?", "ec2.nat_gateway": r"nat gateways?", "ec2.eip": r"elastic ips?",
+    "iam.role": r"iam roles?|roles?|role iam", "dynamodb.table": r"dynamodb tables?|bang dynamodb",
+    "ec2.route_table_association": r"route table associations?", "ec2.security_group_rule": r"security group rules?",
+    "iam.instance_profile": r"(?:iam )?instance profiles?", "iam.policy": r"iam polic(?:y|ies)|policy iam",
+    "iam.role_policy": r"inline (?:iam )?role polic(?:y|ies)",
+    "iam.role_policy_attachment": r"(?:iam )?role policy attachments?|policy vao",
+}
+
+
+def omitted(request, answers, blueprint):
+    """Parts the person asked for that a model left out of its blueprint."""
+    text = plain("\n".join([request, *(a["value"] for a in answers)]))
+    rows = blueprint["resources"]
+    types = {row["type"] for row in rows}
+    names = {key for row in rows for key, value in row["properties"].items() if value not in (None, False)}
+    present = {label for label, kinds in BUILT_BY.items() if types.intersection(kinds)}
+    if {"ingress", "egress"} & names or "ec2.security_group_rule" in types:
+        present |= {"open port", "security group rule"}
+    if "ec2.route_table" in types and "ec2.internet_gateway" in types:
+        present.add("route")
+    if any(kind.startswith("iam.") for kind in types):
+        present.add("IAM")
+    present |= {label for label, keys in {
+        "SSH key pair": ("key_name",), "Availability Zone": ("availability_zone",), "tags": ("tags",),
+        "public IP": ("associate_public_ip_address", "map_public_ip_on_launch"),
+        "KMS": ("server_side_encryption_configuration", "server_side_encryption")}.items() if names.intersection(keys)}
+    if "ec2.eip" in types:
+        present.add("public IP")
+    if any("enable_dns_hostnames" in row["properties"] for row in rows):
+        present.add("DNS hostnames")
+    missing = [label for label, pattern in PARTS if label not in present and _wanted(text, pattern)]
+    for kind, noun in COUNTED.items():
+        have = sum(row["properties"].get("count", 1) for row in rows if row["type"] == kind)
+        if quantity(text, noun) > have and _wanted(text, noun):
+            missing.append(kind)
+    return missing
+
+
 VIETNAMESE = {
     "open port": "mở port", "route": "tuyến đường (route)", "security group rule": "quy tắc security group",
     "multiple VPCs": "nhiều VPC", "multiple route tables": "nhiều route table",
@@ -127,11 +177,37 @@ KNOWN = {label.casefold(): label for label in [
 KNOWN.update({word: label for label, word in SAME.items()})
 
 
+SERVICES = {"rds": "RDS", "elbv2": "load balancer", "ecs": "ECS", "lambda": "Lambda", "sqs": "SQS", "sns": "SNS",
+            "kms": "KMS", "logs": "CloudWatch Logs", "cloudwatch": "CloudWatch", "efs": "EFS"}
+CONFLICTS = {
+    "blueprint.empty": ("a package where every part is still undecided", "gói mà mọi thành phần đều chưa được quyết định"),
+    "ec2.route.destination_cidr_block": ("two routes to the same destination in one route table",
+                                         "hai route cùng đích trong một route table"),
+    "ec2.route_table_association.subnet_id": ("one subnet attached to two route tables", "một subnet gắn hai route table"),
+    "ec2.internet_gateway.vpc_id": ("two internet gateways in one VPC", "hai internet gateway trong một VPC"),
+    "ec2.nat_gateway.allocation_id": ("two NAT gateways sharing one Elastic IP", "hai NAT gateway dùng chung một Elastic IP"),
+    "ec2.security_group_rule.duplicate": ("identical security group rules", "các quy tắc security group trùng nhau"),
+    "ec2.security_group_rule.inline": ("rules written both inside and outside one security group",
+                                       "quy tắc viết cả bên trong lẫn bên ngoài một security group"),
+    "ec2.subnet.cidr_block": ("subnet ranges that overlap or fall outside the VPC", "dải IP subnet trùng nhau hoặc nằm ngoài VPC"),
+    "ec2.subnet.availability_zone": ("an Availability Zone outside the chosen region", "Availability Zone không thuộc khu vực đã chọn"),
+}
+
+
 def explain(message, language):
     """Say which parts are missing. Only known labels are shown; model text stays in diagnostics."""
     prefix = "Ngoài catalog: "
     if not str(message).startswith(prefix):
         return None
+    if message.startswith(prefix + "blueprint; "):
+        fields = message[len(prefix + "blueprint; "):].split("; ")
+        if all(re.fullmatch(r"[A-Za-z_][A-Za-z0-9_.-]{0,159}", field) for field in fields):
+            names = ", ".join(dict.fromkeys(
+                CONFLICTS[field][language == "vi"] if field in CONFLICTS else
+                SERVICES.get(field.split(".")[0], field) for field in fields))
+            if language == "vi":
+                return f"Danh mục AWS hiện tại chưa hỗ trợ: {names}. Mình chưa tạo gì, để không giao thiếu phần bạn cần."
+            return f"The current AWS catalog does not support: {names}. Nothing was generated, so no part goes missing unnoticed."
     parts = list(dict.fromkeys(KNOWN[item.casefold()] for item in message[len(prefix):].split("; ")
                                if item.casefold() in KNOWN))
     if len(parts) > 1 and "Kết nối mạng ngoài mẫu cô lập" in parts:
