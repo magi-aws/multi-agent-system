@@ -134,10 +134,10 @@ def summary(requirements, vi):
             return ('bật' if value else 'tắt') if vi else ('on' if value else 'off')
         if isinstance(value, list):
             return ', '.join(value)
-        return {'public HTTP, SSM administration': 'HTTP công khai, quản trị qua SSM' if vi else value,
-                'variable': 'nhập sau' if vi else 'provide later',
-                'prepare': 'cài sau' if vi else 'install later',
-                'isolated': 'cô lập' if vi else 'isolated',
+        return {'public HTTP, SSM administration': 'ai cũng truy cập được (HTTP)' if vi else value,
+                'variable': 'bạn nhập sau' if vi else 'provide later',
+                'prepare': 'chuẩn bị máy trước, cài sau' if vi else 'install later',
+                'isolated': 'không nối Internet' if vi else 'isolated',
                 '$prefix': 'tên tự động' if vi else 'automatic name'}.get(value, str(value))
 
     def describe(items):

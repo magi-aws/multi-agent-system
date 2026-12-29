@@ -124,6 +124,7 @@ class PublicPricingTests(unittest.TestCase):
             "price": ".0132",
             "rateCode": "EC2",
         }
+        duplicate = {}
         metadata = {
             "manifest": {"currencyCode": "USD", "hawkFilePublicationDate": DATE}
         }
@@ -150,7 +151,8 @@ class PublicPricingTests(unittest.TestCase):
                 }, DATE
             return {
                 **metadata,
-                "regions": {"Asia Pacific (Singapore)": {"instance": instance}},
+                "regions": {"Asia Pacific (Singapore)": {
+                    "instance": instance, "hash": {**instance, **duplicate}}},
             }, DATE
 
         compute = {
@@ -171,6 +173,10 @@ class PublicPricingTests(unittest.TestCase):
         result = PublicPricing(fetch).estimate(plan([compute, disk]))
         self.assertEqual(Decimal("11.556"), Decimal(result["monthly_subtotal"]))
         self.assertTrue(all(row["status"] == "PRICED" for row in result["lines"]))
+        # The same row under a second key is one price; a different rate is not.
+        duplicate["price"] = ".0999"
+        result = PublicPricing(fetch).estimate(plan([compute, disk]))
+        self.assertEqual(["UNPRICED", "PRICED"], [row["status"] for row in result["lines"]])
 
     def test_bad_region_is_rejected_before_any_network_call(self):
         fetch = Mock()

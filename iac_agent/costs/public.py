@@ -176,6 +176,8 @@ class PublicPricing:
                         and row.get("Operating System") == system
                         and row.get("Pre Installed S/W") == "NA"
                     ]
+                    # AWS lists one rate under both a readable key and a hash key.
+                    matches = list({(row["rateCode"], row["price"]): row for row in matches}.values())
                     if len(matches) != 1 or line["unit"] != "Hrs":
                         raise PricingError(
                             "No unique public AWS instance price matches this resource."
