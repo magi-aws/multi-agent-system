@@ -49,6 +49,10 @@ def _error_message(error, language):
         "VALIDATOR_UNAVAILABLE": ("Terraform CLI or its local provider files are unavailable.",
                                   "Chưa có Terraform CLI hoặc các tệp provider cần thiết."),
     }
+    if error.get("code") == "UNSUPPORTED_REQUIREMENT":
+        from .coverage import explain
+        if named := explain(error.get("message", ""), language):
+            return named
     en, vi = messages.get(error.get("code"), ("I could not complete this request.", "Mình chưa thể hoàn tất yêu cầu này."))
     return vi if language == "vi" else en
 

@@ -162,6 +162,38 @@ def valid_bucket(name: str) -> bool:
     )
 
 
+def complete_subnets(facts: dict, count: int) -> dict:
+    """Honour "two subnets" when the user gave fewer address ranges than subnets."""
+    given = facts.get("subnet_cidrs") or []
+    if not (facts.get("vpc") or facts.get("ec2")) or count <= max(1, len(given)):
+        return facts
+    if count > 4:
+        raise AgentError("UNSUPPORTED_REQUIREMENT", "Catalog hỗ trợ từ một đến bốn subnet.")
+    try:
+        used = [_network(value) for value in given]
+        network = _network(facts.get("vpc_cidr") or (
+            str(used[0].supernet(new_prefix=16)) if used else "10.42.0.0/16"))
+        size = used[0].prefixlen if used else min(network.prefixlen + 4, 28)
+        for candidate in network.subnets(new_prefix=size):
+            if len(used) == count:
+                break
+            if not any(candidate.overlaps(other) for other in used):
+                used.append(candidate)
+    except ValueError:
+        return facts  # ready() asks about an invalid range
+    return dict(facts, subnet_cidrs=[str(value) for value in used])
+
+
+def _vpc_range(text: str, cidrs: list[str]) -> str | None:
+    """Find the VPC's own range; the remaining ranges belong to subnets."""
+    match = re.search(r"\bvpc\s*(?:cidr\s*)?(\d[\d.]+/\d+)", text) or re.search(
+        r"(\d[\d.]+/\d+)\s+vpc\b", text) or re.search(
+        r"(?<!in the )(?<!in )(?<!of the )(?<!trong )\bvpc\b"
+        r"(?:(?!\bvpc\b|\bsubnets?\b|\bthứ\b|\bthu\b|\bđầu\b|\bdau tien\b|\bfirst\b|\bsecond\b|\d[\d.]+/\d)[^;\n]){0,120}?"
+        r"(\d[\d.]+/\d+)", text)
+    return match[1] if match and match[1] in cidrs else None
+
+
 def ready(facts: dict, unsupported: list[str]) -> tuple[dict, list[dict], list[dict]]:
     """Resolve safe defaults and stable questions without delegating the gate to an LLM."""
     ec2, s3 = facts.get("ec2", False), facts.get("s3", False)
@@ -315,6 +347,11 @@ def fixture_intake(request: str, answers: list[dict]) -> dict:
     for word in ("vpc", "ec2", "s3"):
         if re.search(rf"\b{word}\b", text):
             facts[word] = word not in excluded
+    if "s3" not in facts and re.search(
+            r"\bbuckets?\b|\bplace to (?:keep|store) (?:my )?files\b|\b(?:chỗ|cho|nơi|noi) (?:lưu|luu)(?: trữ| tru)? (?:file|tệp|tep)\b", text):
+        facts["s3"] = True
+    if "vpc" not in facts and re.search(r"\b(?:subnets?|route tables?)\b", text):
+        facts["vpc"] = True  # these cannot exist without a network
     # The offline fixture must refuse requirements its templates cannot implement.
     # Keep a negated feature mention from turning a supported request into a refusal.
     lifecycle_text = re.sub(
@@ -335,19 +372,22 @@ def fixture_intake(request: str, answers: list[dict]) -> dict:
     if re.search(r"\b(?:existing vpc|vpc (?:có sẵn|hiện có|hiện tại))\b", text):
         unsupported.append("Dùng VPC có sẵn")
     if facts.get("vpc") or facts.get("ec2"):
-        vpc_match = re.search(r"\bvpc\s*(?:cidr\s*)?(\d[\d.]+/\d+)", text)
-        cidrs = re.findall(r"\d[\d.]+/\d+", text)
-        if vpc_match:
-            facts.update(vpc_cidr=vpc_match[1])
-            cidrs.remove(vpc_match[1])
+        # 0.0.0.0/0 is "anyone", never an address range to build.
+        cidrs = [value for value in dict.fromkeys(re.findall(r"\d[\d.]+/\d+", text)) if value != "0.0.0.0/0"]
+        if own := _vpc_range(text, cidrs):
+            facts.update(vpc_cidr=own)
+            cidrs.remove(own)
         if cidrs:
             facts["subnet_cidrs"] = cidrs
-    instance = re.search(r"\b[a-z][a-z0-9]+[.](?:micro|small|medium|large|xlarge)\b", text)
+    instance = re.search(r"\b[a-z][a-z0-9]+[.](?:nano|micro|small|medium|\d*x?large|metal)\b", text)
     if instance:
         facts["instance_type"] = instance[0]
     ami = re.search(r"\bami-[0-9a-f]+\b", text)
     if ami:
         facts["ami"] = ami[0]
+    if facts.get("s3") and (name := re.search(
+            r"\b(?:tên là|ten la|named|called|with the name)\s+([a-z0-9][a-z0-9.-]*[-.0-9][a-z0-9.-]*[a-z0-9])", text)):
+        facts["bucket_name"] = name[1]
     if "tên bucket từ biến" in text or "bucket name from a variable" in text:
         facts["bucket_name"] = BUCKET_VARIABLE
     if "versioning" in text or re.search(r"(?:lấy lại|khôi phục).*(?:ghi đè|xóa nhầm)", text):

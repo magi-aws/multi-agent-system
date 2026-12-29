@@ -18,6 +18,7 @@ from .diagram import diagram
 from .providers import AgentError, configured_providers
 from .review import inspect_hcl, report_checks
 from .cloudformation import artifacts
+from .coverage import SAME, quantity, uncovered
 from .terraform import (
     FILE_NAME, PROVIDER_VERSION, bindings_for, design_for, json_text, render, sha256, validate_bindings, validate_design,
 )
@@ -191,6 +192,10 @@ class Workflow:
         if frozen is None:
             update("REQUIREMENTS")
             facts, unsupported = self._intake(request, answers)
+            named = {value.casefold() for value in unsupported}
+            unsupported = unsupported + [part for part in uncovered(request, answers, facts)
+                                         if part.casefold() not in named and SAME.get(part) not in named]
+            facts = catalog.complete_subnets(facts, quantity(request, "subnets?"))
             apply_defaults(facts, answers)
             spec, questions, assumptions = catalog.ready(facts, unsupported)
             if questions:
