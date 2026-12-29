@@ -256,7 +256,21 @@ def ready(facts: dict, unsupported: list[str]) -> tuple[dict, list[dict], list[d
         "ami": ami if ec2 else None, "bucket_name": bucket if s3 else None,
         "versioning": facts.get("versioning", False) if s3 else False,
     }
+    if ec2 and facts.get("tcp_port"):
+        port = facts["tcp_port"]
+        if type(port) is not int or not 1 <= port <= 65535:
+            raise ValueError
+        spec["tcp_port"] = port
+        spec["tcp_source"] = str(ipaddress.IPv4Network(facts["tcp_source"]))
     return spec, [], assumptions
+
+
+def ingress(spec):
+    if not spec.get("tcp_port"):
+        return []
+    return [dict(description="TCP", protocol="tcp", from_port=spec["tcp_port"], to_port=spec["tcp_port"],
+                 cidr_blocks=[spec["tcp_source"]], ipv6_cidr_blocks=[], prefix_list_ids=[], security_groups=[],
+                 **{"self": False})]
 
 
 def compile_dod(spec: dict) -> list[dict]:
@@ -276,7 +290,9 @@ def compile_dod(spec: dict) -> list[dict]:
         add("ec2.subnet_cidr", spec["subnet_cidrs"][spec["ec2_subnet_index"]], "ec2_subnet", "Subnet của EC2.")
         add("ec2.instance_type", spec["instance_type"], "instance_type", "Loại EC2.")
         add("ec2.ami", spec["ami"], "ami", "AMI hoặc biến AMI.")
-        add("ec2.isolated", True, "catalog_policy", "Tắt IPv4 công khai, IMDSv2, EBS mã hóa và không có rule ingress/egress.")
+        if spec.get("tcp_port"):
+            add("ec2.ingress", ingress(spec), "tcp_port", "Chỉ cho phép quy tắc TCP đã chọn.")
+        add("ec2.isolated", True, "catalog_policy", "Tắt IPv4 công khai, IMDSv2, EBS mã hóa và chặn lưu lượng đi.")
     if spec["s3"]:
         add("s3.private", True, "catalog_policy", "Đúng bucket được chặn public access và dùng SSE-S3.")
         add("s3.name", spec["bucket_name"], "bucket_name", "Tên bucket hoặc cách chọn tên.")

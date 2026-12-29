@@ -181,6 +181,12 @@ def create_app(
     def get_run(run_id: RunID):
         return snapshot(service.store.get(run_id))
 
+    @app.post("/api/v1/runs/{run_id}/edits")
+    async def edit_run(run_id: RunID, request: Request):
+        from .edits import edit
+        body, _ = await read_submission(request, maximum=1_000_000)  # includes the user's earlier messages
+        return await run_in_threadpool(edit, service, run_id, body)
+
     @app.post("/api/v1/runs/{run_id}/answers", status_code=202)
     async def answer_run(run_id: RunID, request: Request):
         body, key = await read_submission(request)

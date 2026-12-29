@@ -264,6 +264,17 @@ class RunStore:
             self._save(conn, run)
             return True
 
+    def apply_edit(self, run_id, version, requirements, result, note):
+        with self._write() as conn:
+            run = self._read(conn, run_id)
+            if run["run_version"] != version:
+                raise RequestError(409, "STALE_CONVERSATION", "Reload the current version.")
+            run["previous_requirements"] = run["requirements"]
+            run.update(messages=[*conversation(run), note], requirements=requirements,
+                       assumptions=requirements["assumptions"], run_version=version + 1, **result)
+            self._save(conn, run)
+            return submission(run)
+
     def saved_chat(self, run_id: str, body: dict, key: str | None):
         digest = hashlib.sha256(_encode(body).encode()).hexdigest()
         with closing(self._connect()) as conn:

@@ -4,7 +4,7 @@ import hashlib
 import json
 import re
 
-from .catalog import BUCKET_PREFIX, BUCKET_VARIABLE, INSTANCE_TYPES, REGIONS, valid_bucket
+from .catalog import BUCKET_PREFIX, BUCKET_VARIABLE, INSTANCE_TYPES, REGIONS, ingress, valid_bucket
 from .hcl import render_hcl
 from .providers import AgentError
 
@@ -112,7 +112,7 @@ def render(bindings: dict, spec: dict) -> str:
                                                       "route_table_id": ref("aws_route_table.isolated.id")})
     if spec["ec2"]:
         put("aws_security_group", "app", {"vpc_id": ref("aws_vpc.app.id"), "description": "Isolated EC2",
-                                          "ingress": [], "egress": []})
+                                          "ingress": ingress(spec), "egress": []})
         ami = bindings["ami"] if bindings["ami"] != "variable" else variable("ami_id", "x86_64 AMI in the chosen region.")
         index = bindings["ec2_subnet_index"] + 1
         put("aws_instance", "app", {
