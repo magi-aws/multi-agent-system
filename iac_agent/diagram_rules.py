@@ -129,7 +129,8 @@ def layout(xml):
         stencil, color, dash = FRAMES[title]
         need(has(c, {"strokeColor": color, "strokeWidth": "1.25", "fillColor": "none", "dashed": str(int(bool(dash)))} | TEXT), 8, c)
         need(c["style"].get("grIcon", "") == ("mxgraph.aws4." + stencil if stencil else ""), 3, c)
-        need(c["parent"] in {"AWS Cloud": ["1"], "Region": ["cloud"], "Security group": ["details"]}.get(title, frames), 5, c)
+        need(c["parent"] in {"AWS Cloud": ["1"], "Region": ["cloud"], "Security group": ["details"]}.get(title, frames)
+             or hidden(c) and title.endswith(" subnet"), 5, c)
         need(title != "Security group" or hidden(c), 10, c)
         outer = frames.get(c["parent"])
         if outer:
@@ -141,6 +142,8 @@ def layout(xml):
             inner = [f for f in frames.values() if f["value"].endswith(" subnet") and overlap(f["abs"], c["abs"])]
             need(bool(inner) and all(c["abs"][0] < f["abs"][0] and f["abs"][0]+f["abs"][2] < c["abs"][0]+c["abs"][2] for f in inner), 5, c)
             for f in inner:
+                if hidden(f):
+                    continue
                 vpc = frames[f["parent"]]["abs"]
                 need(c["abs"][1] < vpc[1] and c["abs"][1] + c["abs"][3] > vpc[1] + vpc[3], 5, c)
     subnets = [f["abs"] for f in frames.values() if f["value"].endswith(" subnet")]

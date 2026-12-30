@@ -3,8 +3,10 @@ from ipaddress import IPv4Network
 from itertools import combinations
 import json
 import unittest
+import xml.etree.ElementTree as ET
 
 from iac_agent.blueprint import build
+from iac_agent.diagram import diagram
 from iac_agent.diagram_rules import facts, layout
 from iac_agent.hcl import load_hcl
 from iac_agent.network_request import network, requested
@@ -206,3 +208,22 @@ class NetworkTests(unittest.TestCase):
         for phrase in ('không inbound hoặc NAT', 'without inbound or NAT', 'khong can NAT', 'no NAT gateway'):
             with self.subTest(phrase=phrase):
                 self.assertFalse(requested('VPC EC2 private, ' + phrase + ', S3 private'))
+
+    def test_empty_subnets_stay_out_of_the_picture(self):
+        files = build(network('public ALB in Singapore, two EC2 across 2 AZs with RDS PostgreSQL', [], False))['files']
+        doc = load_hcl(files['main.tf'])
+        count = len(doc['resource']['aws_subnet'])
+
+        def shown(xml):
+            self.assertEqual([], layout(xml))
+            cells = [c for c in ET.fromstring(xml).iter('mxCell') if c.get('parent') != 'details']
+            return {c.get('id') for c in cells if c.get('id').startswith('aws_subnet.')}, {c.get('parent') for c in cells}
+
+        subnets, parents = shown(files['architecture.drawio'])
+        self.assertLess(len(subnets), count)
+        self.assertLessEqual(subnets, parents)
+        # A design that is only a network still shows all of it.
+        doc['resource'] = {k: v for k, v in doc['resource'].items()
+                           if k in ('aws_vpc', 'aws_subnet', 'aws_internet_gateway', 'aws_route', 'aws_route_table', 'aws_route_table_association')}
+        subnets, _ = shown(diagram(doc, 'candidate', blueprint=True)[1])
+        self.assertEqual(count, len(subnets))

@@ -259,6 +259,14 @@ def _layout(doc, candidate_hash, blueprint, defaults):
     internet = any(src == "internet" for src, *_ in traffic)
     lines, gap = {}, EDGE
     if blueprint:
+        for v, areas in zones.items():
+            if any(members[s] for s in networks[v]):
+                # Zones and rows of subnets that hold nothing stay in the code and out of the picture.
+                for ss in areas.values():
+                    ss.sort(key=lambda s: not is_public(s))
+                used = {k for ss in areas.values() for k, s in enumerate(ss) if members[s]}
+                zones[v] = {z: [s for k, s in enumerate(ss) if k in used] for z, ss in areas.items()
+                            if any(members[s] for s in ss)}
         sw = SLOT * min(slots, 3)
         full = 148 * ((slots+2)//3) + 16
         vw = gutter - 2 - EDGE + max([1] + [min(3, len(z)) for z in zones.values()]) * (sw + 24 + EDGE)
@@ -318,7 +326,9 @@ def _layout(doc, candidate_hash, blueprint, defaults):
                 sy = top+34
                 for k, s in enumerate(subnets):
                     height = lines[v][k]
-                    frame(s, v, "Public subnet" if is_public(s) else "Private subnet", sx, sy, sw, height)
+                    # An empty subnet beside a used one only shows in Details.
+                    frame(s, v if members[s] or not any(members[n] for n in networks[v]) else "details",
+                          "Public subnet" if is_public(s) else "Private subnet", sx, sy, sw, height)
                     note(s, bodies[s].get("cidr_block"), sx+124, sy+2, 106)
                     for pos, a in enumerate(members[s]):
                         cx, cy = sx+SLOT//2+(pos%3)*SLOT, sy+CENTER+(pos//3)*148
