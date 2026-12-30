@@ -138,6 +138,8 @@ class RunService:
                     question = result['questions'][0]
                     default = resolve_answer(question, 'default') if topic in ('rest', question['id']) else None
                     if not default or any(a['question_id'] == question['id'] for a in answers):
+                        if len(result['questions']) > 1:
+                            question = {**question, 'fields': result['questions']}
                         return dict(question=question, answers=answers)
                     if len(answers) >= MAX_ANSWERS:
                         raise RequestError(409, 'ANSWER_LIMIT', 'Too many answers.')

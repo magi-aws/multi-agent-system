@@ -10,7 +10,7 @@ from ..terraform_cli import terraform_checks
 from ..providers import AgentError
 from ..choices import apply_defaults, record_defaults
 from ..clarification import clarify
-from .intake import PROMPT, VERSION, access_question, fixture, ground_unknown_application, parse, resolve
+from .intake import PROMPT, VERSION, access_question, fixture, ground_unknown_application, missing_questions, parse, resolve
 from .terraform import guide, render, verify
 
 
@@ -27,6 +27,10 @@ def run_website(request, answers, update, *, language, prepare_only=False, gener
         apply_defaults(facts, answers)
         spec, pending = resolve(facts, extra, vi)
         if pending:
+            if prepare_only and pending['id'] != 'website_scope':
+                questions = missing_questions(facts, vi)
+                if len(questions) > 1:
+                    return {'status': 'WAITING_FOR_INPUT', 'questions': questions, 'assumptions': []}
             pending = clarify(pending, language=language, generate=generate, request=request, answers=answers,
                               evidence={'facts': facts, 'additional_requirements': extra})
             return {'status': 'WAITING_FOR_INPUT', 'questions': [pending], 'assumptions': []}

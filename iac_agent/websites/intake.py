@@ -223,6 +223,21 @@ def resolve(facts, extra, vi):
                        if vi else 'Prepare the HTTP server first and defer these items, or continue designing before generating code?'),
             'answer_schema': {'type': 'string'}, 'options': [{'value': 'Prepare server first', 'label': 'Chuẩn bị server trước' if vi else 'Prepare server first',
                 'description': 'Để các phần còn lại làm sau.' if vi else 'Defer the other requirements.'}]}
+    if missing := missing_questions(facts, vi):
+        return None, missing[0]
+    if facts['delivery'] == 'container':
+        image = facts.get('image', '')
+        if not re.fullmatch(r'[a-z0-9][a-z0-9._/-]*(?::[A-Za-z0-9_.-]+|@sha256:[a-f0-9]{64})?', image):
+            return None, question('website_image', vi)
+        if not 1 <= facts.get('port', 0) <= 65535:
+            return None, question('website_port', vi)
+    return {**facts, 'instance_type': INSTANCE_TYPES[facts['size']],
+            'deferred_requirements': extra, 'language': 'vi' if vi else 'en'}, None
+
+
+
+def missing_questions(facts, vi):
+    questions = []
     for field, topic in [('application', 'website_application'), ('region', 'website_region'), ('size', 'website_size'), ('delivery', 'website_delivery')]:
         valid = facts.get(field)
         if field == 'region': valid = valid in REGIONS
@@ -233,12 +248,5 @@ def resolve(facts, extra, vi):
             if field in facts:
                 for option in pending['options']:
                     option.pop('recommended', None)
-            return None, pending
-    if facts['delivery'] == 'container':
-        image = facts.get('image', '')
-        if not re.fullmatch(r'[a-z0-9][a-z0-9._/-]*(?::[A-Za-z0-9_.-]+|@sha256:[a-f0-9]{64})?', image):
-            return None, question('website_image', vi)
-        if not 1 <= facts.get('port', 0) <= 65535:
-            return None, question('website_port', vi)
-    return {**facts, 'instance_type': INSTANCE_TYPES[facts['size']],
-            'deferred_requirements': extra, 'language': 'vi' if vi else 'en'}, None
+            questions.append(pending)
+    return questions
