@@ -8,6 +8,7 @@ from hcl2.utils import SerializationOptions
 
 
 NESTED_BLOCKS = {
+    "default_action", "health_check", "network_configuration", "load_balancer",
     "required_providers", "metadata_options", "root_block_device", "rule",
     "apply_server_side_encryption_by_default", "versioning_configuration",
 }
@@ -15,7 +16,13 @@ REFERENCE = re.compile(r"\$\{([a-zA-Z0-9_.]+)\}")
 PARSE_OPTIONS = SerializationOptions(with_comments=False, strip_string_quotes=True)
 
 
+class Template(str):
+    """Terraform interpolation constructed by the compiler only."""
+
+
 def _expression(value):
+    if isinstance(value, Template):
+        return json.dumps(value)
     if isinstance(value, dict):
         if not value:
             return "{}"

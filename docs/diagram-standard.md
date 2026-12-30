@@ -25,7 +25,7 @@ AWS takes precedence over video guidance. Existing v1 files remain immutable.
 21. [MAGI] Aim for ≤12 icons per question. Split large systems by concern.
 22. [MAGI] Use text or stroke patterns alongside color. Target 4.5:1 text contrast in either theme.
 23. [MAGI] Accessible title only. No caption or legend. Preserve draw.io editability.
-24. [Video] Aim for AWS Cloud width/height 1.618. [MAGI] Add padding only and prioritize readability.
+24. [MAGI] Frames hug their content and keep a free lane between zones and between subnet rows for the arrows. Readability wins over the 1.618 ratio suggested by [Video]. Subnets share one width; subnets in one row share one height, and an empty row only needs its title.
 25. [Video] Paint large frames first. Share standard elements in a draw.io library.
 26. [MAGI] Default to names and protocol. Reserve space for accepted configuration, addresses, ports, steps and security rules. Show them on selection or via Details without moving geometry. Export the current state and retain the separate draw.io layer.
 

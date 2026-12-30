@@ -12,6 +12,10 @@ from .traffic import public_ingress
 
 ARCHITECTURE_STANDARD = "magi-aws.drawio.v2"
 FONT = "fontFamily=Arial;fontSize=12;fontColor=#232F3E;labelBackgroundColor=#ffffff;html=0;"
+# One icon with its label and up to two detail lines. Frames hug their content.
+SLOT, TALL, EMPTY, EDGE = 236, 164, 48, 24
+LANE = 40  # Free space between zones and between subnet rows, where the arrows run.
+CENTER = 70  # From the top of a subnet to the middle of its first icon row.
 ARROW = ("edgeStyle=orthogonalEdgeStyle;rounded=0;strokeWidth=1.25;strokeColor=#3D4E63;"
          "startArrow=none;endArrow=open;endFill=0;dashed=0;")
 
@@ -102,6 +106,9 @@ def _layout(doc, candidate_hash, blueprint, defaults):
         kind = kinds.get(a, "internet")
         service, stencil, color = ICONS[kind]
         large = kind in ("cloudfront_distribution", "instance", "s3_bucket", "dynamodb_table")
+        if kind == "lb" and bodies[a]["load_balancer_type"] == "network":
+            service, stencil, color = ICONS["network_lb"]
+        large |= kind in ("ecs_service", "db_instance", "sqs_queue")
         size = 60 if large else 36
         body = bodies.get(a, {})
         raw = name(a) if body else ""
@@ -118,15 +125,15 @@ def _layout(doc, candidate_hash, blueprint, defaults):
             details.append(body["instance_type"])
         disk = body.get("root_block_device", {}).get("volume_size")
         if disk:
-            details.append(f"Amazon EBS {disk} GiB")
+            details.append(f"EBS {disk} GiB")
         if body.get("ami") == "${data.aws_ssm_parameter.al2023.value}":
             details.append("Amazon Linux 2023")
         if "count" in body:
             details.append(f"× {body['count']}")
         if details or raw:
-            lines = textwrap.wrap(" · ".join(details), 40) + textwrap.wrap(raw, 36)
+            lines = (textwrap.wrap(" · ".join(details), 34) + (textwrap.wrap(raw, 34) if raw != label else []))[:2]
             for i, line in enumerate(lines):
-                note(f"{a}:{i}", line, cx-145, cy+size//2+23+i*18, 290)
+                note(f"{a}:{i}", line, cx-116, cy+size//2+23+i*18, 232)
 
     def edge(key, source, target, label="", detail=False):
         x, y, w, h = boxes[source]
@@ -146,12 +153,12 @@ def _layout(doc, candidate_hash, blueprint, defaults):
 
     if items("cloudfront_distribution") and not blueprint:
         cdn, bucket = items("cloudfront_distribution")[0], items("s3_bucket")[0]
-        frame("cloud", "1", "AWS Cloud", 180, 20, 650, 300)
-        frame("region", "cloud", "Region", 480, 60, 330, 240, ": " + REGIONS.get(region, region))
+        frame("cloud", "1", "AWS Cloud", 130, 20, 520, 236)
+        frame("region", "cloud", "Region", 390, 54, 244, 186, ": " + REGIONS.get(region, region))
         kinds["visitor"] = "visitor"
-        for key, parent, x, kind in (("visitor", "1", 70, "visitor"), (cdn, "cloud", 330, "cloudfront"),
-                                     (bucket, "region", 645, "s3")):
-            icon(key, parent, x, 165)
+        for key, parent, x, kind in (("visitor", "1", 55, "visitor"), (cdn, "cloud", 260, "cloudfront"),
+                                     (bucket, "region", 512, "s3")):
+            icon(key, parent, x, 136)
             graph["nodes"].append(dict(id=key, type=kind, parent=parent))
         for src, dst, field in (("visitor", cdn, "default_cache_behavior"), (cdn, bucket, "origin")):
             edge("to:" + dst, src, dst)
@@ -160,9 +167,21 @@ def _layout(doc, candidate_hash, blueprint, defaults):
         ET.indent(root)
         return graph, ET.tostring(root, encoding="unicode", xml_declaration=True) + "\n"
 
+    routes = {}
+    for a in items("route_table_association"):
+        for r in items("route"):
+            route = bodies[r]
+            if route.get("destination_cidr_block") == "0.0.0.0/0" and bodies[a]["route_table_id"] == route["route_table_id"]:
+                routes[reference(bodies[a]["subnet_id"])] = (reference(route.get("gateway_id") or route.get("nat_gateway_id")), r)
     parents = {}
     for a, body in bodies.items():
         parent = reference(body.get("subnet_id")) or reference(body.get("vpc_id"))
+        if kinds[a] == "lb":
+            parent = reference(body["subnets"][0])
+        if kinds[a] == "ecs_service":
+            parent = reference(body["network_configuration"]["subnets"][0])
+        if kinds[a] == "db_instance":
+            parent = reference(bodies[reference(body["db_subnet_group_name"])]["subnet_ids"][0])
         parents[a] = parent if parent in bodies else "region"
         if not blueprint and kinds[a] in ("route", "route_table_association"):
             continue
@@ -183,46 +202,200 @@ def _layout(doc, candidate_hash, blueprint, defaults):
     vpcs = items("vpc")
     networks = {v: [s for s in items("subnet") if parents[s] == v] for v in vpcs}
     members = {s: [a for a in bodies if parents[a] == s and kinds[a] in ICONS] for s in items("subnet")}
+    for ss in members.values():
+        ss.sort(key=lambda a: kinds[a] != "lb")
     outside = [a for a in bodies if kinds[a] in ICONS and parents[a] == "region"]
     columns = min(3, len(outside))
     slots = max([1] + list(map(len, members.values())))
-    sw = 380 * slots
-    vw = max([0] + [240 + max(1, len(ss)) * (sw + 60) for ss in networks.values()])
-    rh = max(180, 40 + len(vpcs)*460 + ((len(outside)+2)//3)*190)
-    ch = rh + 60
-    cw = max(vw + 160, columns*320 + 80, round(ch*1.618))
-    left = 190 if paths else 20
+    sw = SLOT * slots
+    zones = {}
+    for v, subnets in networks.items():
+        zones[v] = {}
+        for i, s in enumerate(subnets):
+            z = bodies[s].get("availability_zone") or f"AWS choice {i+1}"
+            if z.startswith("${data."):
+                z = str(int(z.split("[")[1].split("]")[0])+1)
+            zones[v].setdefault(z, []).append(s)
+    def is_public(s):
+        return kinds.get(routes.get(s, (None,))[0]) == "internet_gateway" or any(p["instance"] in members[s] for p in paths)
+
+    gateway = any(kinds[a] == "internet_gateway" for a in bodies)
+    gutter = 156 if gateway else 112  # Room for the gateway label and hidden route tables.
+    vw = max([0] + [gutter + 4 - LANE + max(1, len(ss)) * (sw + 24 + LANE) for ss in networks.values()])
+    tops, below = {}, 84  # VPC positions, and where the next row starts, from the top of the region.
+    lines = {}
+    if blueprint:
+        sw = SLOT * min(slots, 3)
+        full = 148 * ((slots+2)//3) + 16
+        vw = gutter + 4 - LANE + max([1] + [min(3, len(z)) for z in zones.values()]) * (sw + 24 + LANE)
+        for v, areas in list(zones.items()):
+            for ss in areas.values():
+                ss.sort(key=lambda s: not is_public(s))
+            # A row of subnets that holds nothing yet only needs its title.
+            rows = [[ss[k] for ss in areas.values() if k < len(ss)] for k in range(max([0] + [len(ss) for ss in areas.values()]))]
+            ordered = sorted(areas.items(), key=lambda z: not is_public(z[1][0]))
+            # A number only tells unnamed zones apart, so count them in drawing order.
+            zones[v] = {str(i+1) if zone.isdigit() else zone: ss for i, (zone, ss) in enumerate(ordered)}
+            lines[v] = [full if any(members[s] for s in row) else EMPTY for row in rows]
+        global_items = [a for a in outside if kinds[a].startswith("iam_")]
+        hidden = [a for a in outside if kinds[a] in ("eip", "cloudwatch_log_group")]
+        outside = [a for a in outside if a not in global_items + hidden]
+        columns = min(3, len(outside))
+    bands = {}
+    for v in vpcs:
+        tops[v] = below
+        bands[v] = (sum(lines[v]) + LANE*(len(lines[v])-1) + 50) if blueprint else TALL + 46
+        repeat = max(1, (len(zones[v])+2)//3) if blueprint else 1
+        below += (bands[v] + 50) * repeat + 38
+    if vpcs:
+        below -= 38
+        if gateway and blueprint:
+            below = max(below, tops[vpcs[-1]] + 150)
+    extra = (len(outside)+2)//3
+    icons_at = below + 20 if vpcs else 38
+    rh = max(150, icons_at + 148*extra) if extra or not vpcs else below
+    lead = 72 if gateway else EDGE
+    ch = rh + 34 + EDGE
+    cw = max(vw + lead + 3*EDGE if vpcs else 0, columns*SLOT + 40, 420)
+    traffic = []
+    if blueprint:
+        for a in items("lb_listener"):
+            lb = reference(bodies[a]["load_balancer_arn"])
+            if not bodies[lb]["internal"]:
+                door, route = routes.get(parents[lb], (None, None))
+                if kinds.get(door) == "internet_gateway":
+                    traffic += [("internet", door, route, "gateway_id"), (door, lb, a, "port")]
+                else:
+                    traffic.append(("internet", lb, a, "port"))
+            for t in items("lb_target_group_attachment"):
+                traffic.append((lb, reference(bodies[t]["target_id"].replace("[count.index]", "")), t, "target_id"))
+            for s in items("ecs_service"):
+                if "load_balancer" in bodies[s]:
+                    traffic.append((lb, s, s, "load_balancer"))
+        for app in items("instance") + items("ecs_service"):
+            network = bodies[app].get("network_configuration", {})
+            groups = network.get("security_groups", bodies[app].get("vpc_security_group_ids", []))
+            for db in items("db_instance"):
+                for r in items("security_group_rule"):
+                    rule = bodies[r]
+                    if (rule["type"] == "ingress" and rule.get("source_security_group_id") in groups
+                            and rule["security_group_id"] in bodies[db]["vpc_security_group_ids"]):
+                        traffic.append((app, db, r, "source_security_group_id"))
+            nat, route = routes.get(parents[app], (None, None))
+            if kinds.get(nat) == "nat_gateway":
+                traffic.append((app, nat, route, "nat_gateway_id"))
+        for nat in items("nat_gateway"):
+            igw, route = routes.get(parents[nat], (None, None))
+            if kinds.get(igw) == "internet_gateway" and "allocation_id" in bodies[nat]:
+                traffic.append((nat, igw, route, "gateway_id"))
+    traffic = list({hop[:2]: hop for hop in reversed(traffic)}.values())[::-1]
+    internet = any(src == "internet" for src, *_ in traffic)
+    left = 120 if paths or internet else 20
+    if blueprint:
+        cw = max(cw, min(4, len(global_items))*150 + 40)
+        across = (cw-40)//150
+        ch += ((len(global_items)+across-1)//across)*76
     frame("cloud", "1", "AWS Cloud", left, 20, cw, ch)
     place = REGIONS.get(region, region)
-    frame("region", "cloud", "Region", left+20, 60, cw-40, rh, f": {place}" if place else "")
+    frame("region", "cloud", "Region", left+EDGE, 54, cw-2*EDGE, rh, f": {place}" if place else "")
     if region != place:
-        note("region", region, left+240, 62)
+        note("region", region, left+230, 56, 130)
     for i, v in enumerate(vpcs):
-        x, y = left+(cw-vw)//2, 140+i*460
-        frame(v, "region", "VPC", x, y, vw, 340)
-        note(v, bodies[v].get("cidr_block"), x+62, y+2, 116)
+        if blueprint:
+            x, y = left+EDGE+lead, 54+tops[v]
+            band, repeat = bands[v]+50, max(1, (len(zones[v])+2)//3)
+            frame(v, "region", "VPC", x, y, vw, band*repeat-50+4)
+            note(v, bodies[v].get("cidr_block"), x+58, y+2, 90)
+            for j, (zone, subnets) in enumerate(zones[v].items()):
+                sx = x+gutter+(j%3)*(sw+24+LANE)
+                top = y+(j//3)*band
+                frame("zone:"+subnets[0], "region", "Availability Zone", sx-12, top-26, sw+24, bands[v]+40, ": "+zone)
+                sy = top+34
+                for k, s in enumerate(subnets):
+                    height = lines[v][k]
+                    frame(s, v, "Public subnet" if is_public(s) else "Private subnet", sx, sy, sw, height)
+                    note(s, bodies[s].get("cidr_block"), sx+124, sy+2, 106)
+                    for pos, a in enumerate(members[s]):
+                        cx, cy = sx+SLOT//2+(pos%3)*SLOT, sy+CENTER+(pos//3)*148
+                        groups = bodies[a].get("network_configuration", bodies[a])
+                        for idx, gid in enumerate(groups.get("security_groups", groups.get("vpc_security_group_ids", []))):
+                            frame(reference(gid)+":"+a, "details", "Security group", cx-112+idx*4, cy-50+idx*4,
+                                  224-idx*8, 138-idx*8)
+                        icon(a, s, cx, cy)
+                    sy += height+LANE
+            for a in items("internet_gateway"):
+                if parents[a] == v:
+                    icon(a, v, x, y+34+CENTER)
+            continue
+        x, y = left+EDGE+lead, 54+tops[v]
+        frame(v, "region", "VPC", x, y, vw, bands[v])
+        note(v, bodies[v].get("cidr_block"), x+58, y+2, 90)
         for j, s in enumerate(networks[v]):
-            sx = x+200+j*(sw+60)
-            frame("zone:"+s, "region", "Availability Zone", sx-20, y-40, sw+40, 410)
-            note("zone:"+s, bodies[s].get("availability_zone") or "chosen by AWS", sx+sw//2-90, y-21)
+            sx = x+gutter+j*(sw+24+LANE)
+            frame("zone:"+s, "region", "Availability Zone", sx-12, y-44, sw+24, bands[v]+58)
+            note("zone:"+s, bodies[s].get("availability_zone") or "chosen by AWS", sx+sw//2-90, y-24)
             public = bodies[s].get("map_public_ip_on_launch") or any(p["instance"] in members[s] for p in paths)
-            frame(s, v, "Public subnet" if public else "Private subnet", sx, y+40, sw, 280)
-            note(s, bodies[s].get("cidr_block"), sx+155, y+42)
+            frame(s, v, "Public subnet" if public else "Private subnet", sx, y+34, sw, TALL)
+            note(s, bodies[s].get("cidr_block"), sx+124, y+36, 106)
             for n, a in enumerate(members[s]):
-                cx, cy = sx+190+n*380, y+165
+                cx, cy = sx+SLOT//2+n*SLOT, y+34+CENTER
                 groups = [reference(g) for g in bodies[a].get("vpc_security_group_ids", []) if reference(g) in bodies]
                 for k, g in enumerate(groups):
                     key = g if g not in boxes else g+":"+a
-                    frame(key, "details", "Security group", cx-165+k*10, y+70+k*20, 330-k*20, 235-k*25)
-                    ports = [str(r.get("from_port")) for r in bodies[g].get("ingress", [])]
-                    note(key, ", ".join(ports), cx-75, y+90+k*20, 150)
+                    ports = ", ".join(str(r.get("from_port")) for r in bodies[g].get("ingress", []))
+                    frame(key, "details", "Security group", cx-112+k*4, y+54+k*4, 224-k*8, 138-k*8, ": "+ports if ports else "")
                 icon(a, s, cx, cy)
         for j, a in enumerate(a for a in items("internet_gateway") if parents[a] == v):
-            icon(a, v, x, y+165+j*80)
+            icon(a, v, x, y+34+CENTER+j*80)
         for j, a in enumerate(a for a in items("route_table") if parents[a] == v):
-            icon(a, "details", x+95, y+260-j*80)
+            icon(a, "details", x+gutter-58, y+34+126-j*76)
     for i, a in enumerate(outside):
-        icon(a, "region", left+cw//2+(2*(i%3)-columns+1)*160, 140+len(vpcs)*460+(i//3)*190)
+        icon(a, "region", left+cw//2+(2*(i%3)-columns+1)*(SLOT//2), 54+icons_at+44+(i//3)*148)
+    if blueprint:
+        for i, a in enumerate(global_items):
+            icon(a, "details", left+95+(i%across)*150, 54+rh+30+(i//across)*76)
+        for i, a in enumerate(hidden):
+            icon(a, "details", left+EDGE+lead+84, (54+tops[vpcs[0]]+34+CENTER if vpcs else 100)+70+i*62)
+        for a in items("ecs_service"):
+            task = reference(bodies[a]["task_definition"])
+            for q in items("sqs_queue"):
+                if "${"+q+".url}" in bodies[task]["container_definitions"]:
+                    traffic.append((a, q, task, "container_definitions"))
+    if internet and not paths:
+        graph["nodes"].append(dict(id="internet", type="internet", parent="1"))
+        first = next(target for source, target, *_ in traffic if source == "internet")
+        icon("internet", "1", 55, boxes[first][1]+18)
+    for i, (source, target, address, field) in enumerate(traffic):
+        graph["edges"].append({"kind": "traffic", "from": source, "to": target,
+                               "evidence": dict(terraform_address=address, field=field)})
+        protocol = bodies[address].get("protocol", "").upper()
+        edge(f"app:{i}", source, target, protocol)
+        cell = cells[-1]
+        geometry = cell.find("mxGeometry")
+        geometry.clear()
+        geometry.attrib.update({"as": "geometry", "relative": "1"})
+        points = ET.SubElement(geometry, "Array", {"as": "points"})
+        x, y, w, h = boxes[source]
+        tx, ty, tw, th = boxes[target]
+        level = y+h//2 == ty+th//2
+        sx, ex = x+w//2, tx+tw//2
+        if level and abs(ex-sx) <= SLOT+LANE+40 or source == "internet" or target.startswith("aws_internet_gateway") and level and abs(ex-sx) < 500:
+            right = ex > sx
+            cell.set("style", ARROW + FONT + f"exitX={int(right)};exitY=0.5;entryX={int(not right)};entryY=0.5;")
+            continue
+        # Leave and arrive at different heights so opposite arrows never share a line.
+        aligned = abs(ex-sx) < 60
+        right = aligned or ex > sx
+        into = right and level  # Between rows, arrive from the right: subnet titles are on the left.
+        start = x+w+30 if right else x-30
+        end = tx-44 if into else tx+tw+44
+        if aligned:
+            start = end = max(start, end)
+        cell.set("style", ARROW + FONT + f"exitX={int(right)};exitY=0.25;entryX={int(not into)};entryY=0.75;")
+        leave, arrive = y+h//4, ty+th*3//4
+        lane = min(y+h//2, ty+th//2)-40 if abs(y-ty) < 80 else max(y+h//2, ty+th//2) - CENTER - LANE//2
+        for px, py in [(start, leave), (start, lane), (end, lane), (end, arrive)]:
+            ET.SubElement(points, "mxPoint", x=str(px), y=str(py))
 
     for a in items("route_table_association"):
         s, t = (reference(bodies[a].get(f)) for f in ("subnet_id", "route_table_id"))
@@ -230,11 +403,11 @@ def _layout(doc, candidate_hash, blueprint, defaults):
             graph["edges"].append({"kind": "route_association", "from": s, "to": t,
                 "evidence": dict(terraform_address=a, field="subnet_id, route_table_id")})
             edge(a, s, t, detail=True)
-            cells[-1].set("style", ARROW + FONT + "magiDetail=1;exitX=0;exitY=0.785714;entryX=1;entryY=0.5;")
+            cells[-1].set("style", ARROW + FONT + "magiDetail=1;exitX=0;exitY=0.768293;entryX=1;entryY=0.5;")
     if paths:
         graph["nodes"].append(dict(id="internet", type="internet", parent="1"))
         graph["traffic_assumptions"] = ["Configuration inference only; no runtime probe."]
-        icon("internet", "1", 60, boxes[paths[0]["gateway"]][1]+18)
+        icon("internet", "1", 55, boxes[paths[0]["gateway"]][1]+18)
         # Several paths can share a hop. Draw it once with every protocol and port it carries.
         hops = {}
         for path in paths:

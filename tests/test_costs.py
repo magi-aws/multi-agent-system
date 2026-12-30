@@ -81,9 +81,11 @@ class CostPlanTests(unittest.TestCase):
             'aws_instance': {'many': {'instance_type': 't3.micro', 'count': 2}}, 'aws_nat_gateway': {'nat': {}},
         }}
         value = plan_cost(document, DEFAULT_USAGE, 'hash')
-        self.assertEqual([], value['lines'])
+        nat, = value["lines"]
+        self.assertEqual(("aws_nat_gateway.nat", 730, "UNPRICED", None),
+                         (nat["address"], nat["amount"], nat["status"], nat["monthly_cost"]))
         self.assertIn('multiplicity', ' '.join(value['exclusions']))
-        self.assertIn('aws_nat_gateway', ' '.join(value['exclusions']))
+        self.assertIn('NAT traffic', ' '.join(value['exclusions']))
         self.assertIsNone(value['monthly_subtotal'])
 
     def test_invalid_usage_is_rejected(self):

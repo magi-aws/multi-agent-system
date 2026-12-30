@@ -105,7 +105,34 @@ def plan_cost(document: dict, usage: dict, source_sha256: str) -> dict:
                                   ("s3_get_requests", "S3-API-Tier2", "S3 GET and other tier-2 requests")):
             add(address, label, "AmazonS3", usage[key], "Requests",
                 {"productFamily": "API Request", "group": group})
-    included = {"aws_instance", "aws_s3_bucket", "aws_s3_bucket_public_access_block",
+    hours = usage["monthly_hours"]
+    for name, lb in resources.get("aws_lb", {}).items():
+        family = lb["load_balancer_type"].title()
+        add("aws_lb." + name, family + " Load Balancer", "AWSELB", hours, "Hrs",
+            {"productFamily": "Load Balancer-" + family})
+    for name in resources.get("aws_nat_gateway", {}):
+        add("aws_nat_gateway." + name, "NAT gateway", "AmazonEC2", hours, "Hrs", {"productFamily": "NAT Gateway"})
+    for name, db in resources.get("aws_db_instance", {}).items():
+        engine = {"postgres": "PostgreSQL", "mysql": "MySQL", "mariadb": "MariaDB"}.get(db.get("engine"))
+        if engine:
+            add("aws_db_instance." + name, "RDS " + engine, "AmazonRDS", hours, "Hrs",
+                {"productFamily": "Database Instance", "instanceType": db["instance_class"],
+                 "databaseEngine": engine, "deploymentOption": "Single-AZ"})
+    for name, service in resources.get("aws_ecs_service", {}).items():
+        if service.get("launch_type") != "FARGATE":
+            continue
+        task = resources["aws_ecs_task_definition"][service["task_definition"].split(".")[1]]
+        for key, label, unit in [("cpu", "vCPU", "hours"), ("memory", "memory", "GB-Hours")]:
+            amount = hours * service["desired_count"] * int(task[key]) / 1024
+            add("aws_ecs_service." + name, "Fargate " + label, "AmazonECS", amount, unit,
+                {"productFamily": "Compute"})
+    if resources.keys() & {"aws_lb", "aws_nat_gateway", "aws_db_instance", "aws_ecs_service"}:
+        omissions.append("Hourly operation only. Load balancer capacity, NAT traffic, RDS storage and logs are excluded.")
+        for line in lines:
+            if line["address"].startswith(("aws_lb.", "aws_nat_gateway.", "aws_db_instance.", "aws_ecs_service.")):
+                line.update(status="UNPRICED", monthly_cost=None)
+    included = {"aws_lb", "aws_nat_gateway", "aws_db_instance", "aws_ecs_service",
+                "aws_instance", "aws_s3_bucket", "aws_s3_bucket_public_access_block",
                 "aws_s3_bucket_server_side_encryption_configuration", "aws_s3_bucket_versioning",
                 "aws_vpc", "aws_subnet", "aws_security_group", "aws_route_table", "aws_route_table_association"}
     if "aws_cloudfront_distribution" in resources:

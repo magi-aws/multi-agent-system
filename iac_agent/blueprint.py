@@ -71,7 +71,8 @@ def package(plan, workflow=None, progress=None):
             f"- `{a['field']}` = `{json.dumps(a['value'], ensure_ascii=False)}` — {a['reason']}" for a in plan.assumptions))
     cost = plan_cost(parsed, DEFAULT_USAGE, digest)
     unavailable = []
-    if any(x.startswith("aws_") for x in cost["exclusions"]):
+    always_on = {"aws_lb", "aws_db_instance", "aws_ecs_service", "aws_nat_gateway"} & parsed["resource"].keys()
+    if not always_on and any(x.startswith("aws_") for x in cost["exclusions"]):
         unavailable.append("monthly-cost")
     else:
         if workflow and workflow.cost_estimator:
@@ -92,6 +93,12 @@ def package(plan, workflow=None, progress=None):
     if plan.deferred:
         message += ("\nChưa tạo, chờ bạn quyết định: " if plan.vi else
                     "\nNot created, waiting for your decision: ") + ", ".join(map(plan.call, plan.deferred)) + "."
+    if any(db["publicly_accessible"] for db in parsed["resource"].get("aws_db_instance", {}).values()):
+        message += " Cảnh báo RDS công khai." if plan.vi else " Warning! RDS is publicly accessible."
+    if parsed["resource"].get("aws_ecs_task_definition"):
+        message += " Phải thay image mẫu." if plan.vi else " Replace the placeholder image."
+    if any(a["field"].endswith(".protocol") and "certificate" in a["reason"] for a in plan.assumptions):
+        message += " Thiếu chứng chỉ nên dùng HTTP." if plan.vi else " No certificate supplied. Using HTTP."
     if graph["access"]["danger"]:
         message += (" Cảnh báo! Cổng mở cho mọi người: " if plan.vi else " Warning! Ports open to everyone: ") + ", ".join(graph["access"]["danger"])
     return dict(status="SUCCEEDED", report=report, files=files, assumptions=plan.assumptions,
@@ -102,8 +109,8 @@ def build(blueprint, answers=(), language="en", workflow=None, progress=None):
     plan = Plan(blueprint, answers, language)
     try:
         return package(plan, workflow, progress)
-    except Question as q:
-        return dict(status="WAITING_FOR_INPUT", questions=[q.question], assumptions=plan.assumptions)
+    except Question:
+        return dict(status="WAITING_FOR_INPUT", questions=plan.pending, assumptions=plan.assumptions)
 
 
 def run(workflow, request, answers, update, frozen, language, *, prepare_only=False):
@@ -127,8 +134,8 @@ def run(workflow, request, answers, update, frozen, language, *, prepare_only=Fa
         plan = Plan(blueprint, answers, language)
         try:
             document = plan.compile()
-        except Question as q:
-            return dict(status="WAITING_FOR_INPUT", questions=[q.question])
+        except Question:
+            return dict(status="WAITING_FOR_INPUT", questions=plan.pending)
         return dict(status="READY", requirements=dict(profile="blueprint", blueprint=blueprint),
                     spec=dict(region=document["provider"]["aws"]["region"], resources=list(document["resource"])),
                     cloudformation=bool(plan.cloud_document()))

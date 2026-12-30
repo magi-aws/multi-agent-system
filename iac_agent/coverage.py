@@ -27,6 +27,10 @@ PARTS = [
     ("KMS", r"kms"),
     ("load balancer", r"load balancers?|alb|nlb|elb"),
     ("target group", r"target groups?"),
+    ("listener", r"listeners?"),
+    ("Aurora", r"aurora"),
+    ("CloudWatch alarm", r"(?:cloudwatch )?alarms?"),
+    ("CloudWatch Logs", r"log groups?|cloudwatch logs"),
     ("Auto Scaling", r"auto ?-?scaling|asg"),
     ("RDS", r"rds|aurora|db subnet groups?"),
     ("DynamoDB", r"dynamodb"),
@@ -119,6 +123,10 @@ def uncovered(request, answers, facts):
 
 
 BUILT_BY = {
+    "listener": ("elbv2.listener",), "CloudWatch alarm": ("cloudwatch.alarm",), "CloudWatch Logs": ("logs.group",),
+    "load balancer": ("elbv2.load_balancer",), "target group": ("elbv2.target_group",),
+    "RDS": ("rds.instance", "rds.subnet_group"), "ECS": ("ecs.cluster", "ecs.task_definition", "ecs.service"),
+    "CloudWatch": ("logs.group", "cloudwatch.alarm"), "SQS": ("sqs.queue",),
     "internet gateway": ("ec2.internet_gateway",), "NAT gateway": ("ec2.nat_gateway",), "Elastic IP": ("ec2.eip",),
     "route": ("ec2.route",), "DynamoDB": ("dynamodb.table",), "security group": ("ec2.security_group",),
 }

@@ -4,7 +4,7 @@ from .conversation import conversation
 
 TERMINAL = {"SUCCEEDED", "FAILED"}
 MAX_REQUEST_LENGTH = 8000
-MAX_ANSWERS = 20
+MAX_ANSWERS = 128
 
 
 class RequestError(Exception):

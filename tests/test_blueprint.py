@@ -9,7 +9,7 @@ from unittest.mock import Mock, patch
 import xml.etree.ElementTree as ET
 
 from iac_agent.blueprint import build
-from iac_agent.blueprint_contract import PROPERTIES, VERSION, validate_blueprint
+from iac_agent.blueprint_contract import PROPERTIES, SERVICES, VERSION, validate_blueprint
 from iac_agent.blueprint_review import compare
 from iac_agent.choices import resolve_answer
 from iac_agent.costs.service import MonthlyCostService
@@ -45,7 +45,7 @@ def resources(result):
 
 
 def answer(result, value=None):
-    q, = result["questions"]
+    q = result["questions"][0]
     return resolve_answer(q, value or "default")
 
 
@@ -55,11 +55,12 @@ RULE = dict(from_port=22, to_port=22, protocol="tcp", cidr_blocks=["0.0.0.0/0"])
 class BlueprintTests(unittest.TestCase):
     def assertQuestion(self, result):
         self.assertEqual("WAITING_FOR_INPUT", result["status"])
-        q, = result["questions"]
-        self.assertTrue(q["id"] and q["path"] and q["prompt"])
-        self.assertIn(len(q["options"]), range(2, 5))
-        self.assertEqual(1, sum(o.get("recommended", False) for o in q["options"]))
-        self.assertTrue(all(o["label"] and o["description"] for o in q["options"]))
+        self.assertIn(len(result["questions"]), range(1, 4))
+        for q in result["questions"]:
+            self.assertTrue(q["id"] and q["path"] and q["prompt"])
+            self.assertIn(len(q["options"]), range(2, 5))
+            self.assertEqual(1, sum(o.get("recommended", False) for o in q["options"]))
+            self.assertTrue(all(o["label"] and o["description"] for o in q["options"]))
 
     def test_every_resource_and_explicit_reference(self):
         label = blueprint(
@@ -83,7 +84,7 @@ class BlueprintTests(unittest.TestCase):
                 server_side_encryption=[{"enabled": True}], point_in_time_recovery=[{"enabled": True}],
                 ttl=[{"enabled": True}], tags={"Environment": "dev"}))
         original = deepcopy(label)
-        self.assertEqual(set(PROPERTIES), {r["type"] for r in label["resources"]})
+        self.assertEqual(set(PROPERTIES) - set(SERVICES), {r["type"] for r in label["resources"]})
         answers = []
         for prefix in ("policy", "inline"):
             result = build(label, answers)
@@ -105,11 +106,15 @@ class BlueprintTests(unittest.TestCase):
         self.assertEqual(["pk", "sk"], [a["name"] for a in data["aws_dynamodb_table"]["orders"]["attribute"]])
         graph = json.loads(files["graph.json"])
         self.assertEqual(len(label["resources"]), len(graph["nodes"]))
-        self.assertEqual(sum(len(r["depends_on"]) for r in label["resources"]), len(graph["edges"]))
+        self.assertEqual(sum(len(r["depends_on"]) for r in label["resources"]),
+                         sum(e["kind"] == "references" for e in graph["edges"]))
+        self.assertEqual([("aws_nat_gateway.nat", "aws_internet_gateway.igw")],
+                         [(e["from"], e["to"]) for e in graph["edges"] if e["kind"] == "traffic"])
         ET.fromstring(files["architecture.drawio"])
         self.assertNotIn("template.yaml", files)
-        self.assertNotIn("monthly-cost.json", files)
-        self.assertEqual(2, files["README.md"].count("not available for this package"))
+        self.assertEqual("UNPRICED", next(l for l in json.loads(files["monthly-cost.json"])["lines"]
+                                                if l["address"] == "aws_nat_gateway.nat")["status"])
+        self.assertEqual(1, files["README.md"].count("not available for this package"))
         for name, meta in json.loads(files["manifest.json"])["artifacts"].items():
             self.assertEqual(meta["sha256"], sha256(files[name]))
 

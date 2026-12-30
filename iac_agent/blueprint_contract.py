@@ -9,7 +9,23 @@ from .terraform import PUBLIC_ACCESS_FLAGS
 
 VERSION = "magi.aws-blueprint.v1"
 RULE = dict(protocol=str, from_port=int, to_port=int, cidr_blocks=[str])
+SERVICES = {
+    "elbv2.load_balancer": ("aws_lb", dict(name=str, internal=bool, load_balancer_type=str, enable_deletion_protection=bool)),
+    "elbv2.target_group": ("aws_lb_target_group", dict(name=str, port=int, protocol=str, health_check=[dict(path=str)])),
+    "elbv2.listener": ("aws_lb_listener", dict(port=int, protocol=str, certificate_arn=str)),
+    "rds.subnet_group": ("aws_db_subnet_group", dict(name=str)),
+    "rds.instance": ("aws_db_instance", dict(name=str, instance_type=str, engine=str, engine_version=str,
+        allocated_storage=int, storage_type=str, publicly_accessible=bool, storage_encrypted=bool,
+        deletion_protection=bool, availability_zone=str, port=int)),
+    "ecs.cluster": ("aws_ecs_cluster", dict(name=str)),
+    "ecs.task_definition": ("aws_ecs_task_definition", dict(family=str)),
+    "ecs.service": ("aws_ecs_service", dict(name=str, launch_type=str, desired_count=int)),
+    "logs.group": ("aws_cloudwatch_log_group", dict(name=str, retention_in_days=int)),
+    "sqs.queue": ("aws_sqs_queue", dict(name=str, fifo_queue=bool, sqs_managed_sse_enabled=bool)),
+    "cloudwatch.alarm": ("aws_cloudwatch_metric_alarm", dict(alarm_name=str)),
+}
 PROPERTIES = {
+    **{key: schema for key, (_, schema) in SERVICES.items()},
     "ec2.vpc": dict(cidr_block=str, enable_dns_hostnames=bool, enable_dns_support=bool),
     "ec2.subnet": dict(cidr_block=str, availability_zone=str, map_public_ip_on_launch=bool),
     "ec2.internet_gateway": {}, "ec2.route_table": {}, "ec2.route_table_association": {},
@@ -93,6 +109,10 @@ def check(value, schema, path, key):
         if key == "tags":
             require(len(value) <= 50 and all(re.fullmatch(r'[A-Za-z_][A-Za-z0-9_-]{0,126}', k)
                     and isinstance(v, str) and len(v) <= 256 for k, v in value.items()), path)
+        elif key == "protocol" and path.startswith("elbv2."):
+            require(value in ("HTTP", "HTTPS", "TCP", "TLS", "UDP"), path)
+        elif key == "port":
+            require(value > 0, path)
         elif key in ENUMS and path != "blueprint.resource.type":
             require(value in ENUMS[key], path)
         elif key in ("cidr_blocks", "cidr_block", "destination_cidr_block"):
@@ -105,6 +125,8 @@ def check(value, schema, path, key):
             require(0 <= value <= 65535, path)
         elif key == "count":
             require(1 <= value <= 32, path)
+        elif path == "rds.instance.instance_type":
+            require(re.fullmatch(r"db\.[a-z0-9]+\.[a-z0-9]+", value), path)
         elif key == "instance_type":
             require(re.fullmatch(r"[a-z0-9-]+\.[a-z0-9-]+", value), path)
         elif key == "image_id":
@@ -122,6 +144,14 @@ def grounded(b, texts):
         paths.add(item["path"])
     for i, row in enumerate(b["resources"]):
         base = f"/resources/{i}"
+        if row["type"] == "rds.instance" and row["properties"].get("publicly_accessible"):
+            from .coverage import plain
+            evidence = [plain(e["quote"]) for e in b["evidence"] if e["path"] == base + "/properties/publicly_accessible"]
+            database = r"(?:rds|postgres(?:ql)?|mysql|mariadb|database|db|co so du lieu)"
+            public = r"(?:public(?:ly accessible)?|cong khai)"
+            if not any(re.search(rf"\b(?:{database} (?:is |la )?{public}|{public} {database}|publicly_accessible *= *true)\b", quote)
+                       and not re.search(r"\b(?:no|not|never|private|khong|rieng|false)\b", quote) for quote in evidence):
+                raise AgentError("MODEL_OUTPUT_INVALID", "Public RDS requires an explicit request.")
         for path in [base + "/type", *(f"{base}/properties/{key}" for key in row["properties"]),
                      *(f"{base}/depends_on/{n}" for n in range(len(row["depends_on"])))]:
             if not any(p == path or p.startswith(path + "/") for p in paths):
@@ -188,9 +218,20 @@ def validate_blueprint(b):
         require(all(isinstance(d, str) and d in ids and d != r["id"] for d in deps)
                 and len(set(deps)) == len(deps), t + ".depends_on")
         fields(p, PROPERTIES[t], t, True)
+        if t in ("ecs.cluster", "ecs.service", "ecs.task_definition"):
+            require(re.fullmatch(r"[A-Za-z0-9_-]{1,255}", p.get("name", p.get("family", "default"))), t + ".name")
+        if t == "cloudwatch.alarm":
+            require(len(p.get("alarm_name", "")) <= 255, t + ".alarm_name")
         if "name" in p:
             value = p["name"]
-            if t == "s3.bucket":
+            if t in ("elbv2.load_balancer", "elbv2.target_group"):
+                require(re.fullmatch(r"[a-zA-Z0-9-]{1,32}", value) and not value.startswith(("-", "internal-"))
+                        and not value.endswith("-"), t + ".name")
+            elif t == "logs.group":
+                require(re.fullmatch(r"[A-Za-z0-9_./#-]{1,512}", value) and not value.startswith("aws/"), t + ".name")
+            elif t == "rds.subnet_group":
+                require(value != "default" and re.fullmatch(r"[a-z][a-z0-9_.-]{0,254}", value), t + ".name")
+            elif t == "s3.bucket":
                 require(valid_bucket(value), t + ".name")
             elif t.startswith("iam."):
                 require(re.fullmatch(r"[a-zA-Z0-9+=,.@_-]+", value) and len(value) <= (64 if t == "iam.role" else 128), t + ".name")

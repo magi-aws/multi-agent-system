@@ -13,6 +13,13 @@ FRAMES = {
     "Security group": ("", "#DD344C", ""),
 }
 ICONS = {
+    "network_lb": ("Network Load Balancer", "network_load_balancer", "#8C4FFF"),
+    "lb": ("Load balancer", "application_load_balancer", "#8C4FFF"),
+    "ecs_service": ("Amazon ECS", "ecs", "#ED7100"),
+    "db_instance": ("Amazon RDS", "rds", "#3B48CC"),
+    "sqs_queue": ("Amazon SQS", "sqs", "#E7157B"),
+    "cloudwatch_log_group": ("CloudWatch Logs", "cloudwatch_logs", "#E7157B"),
+    "cloudwatch_metric_alarm": ("CloudWatch alarm", "alarm", "#E7157B"),
     "cloudfront_distribution": ("Amazon CloudFront", "cloudfront", "#8C4FFF"),
     "visitor": ("Visitor", "user", "#232F3E"),
     "instance": ("Amazon EC2", "ec2", "#ED7100"),
@@ -132,14 +139,14 @@ def layout(xml):
             need(x - ox >= 5 and y - oy >= 5 and ox + ow - x - w >= 5 and oy + oh - y - h >= 5, 9, c)
         if title == "Availability Zone":
             inner = [f for f in frames.values() if f["value"].endswith(" subnet") and overlap(f["abs"], c["abs"])]
-            need(len(inner) == 1, 5, c)
+            need(bool(inner) and all(c["abs"][0] < f["abs"][0] and f["abs"][0]+f["abs"][2] < c["abs"][0]+c["abs"][2] for f in inner), 5, c)
             for f in inner:
                 vpc = frames[f["parent"]]["abs"]
                 need(c["abs"][1] < vpc[1] and c["abs"][1] + c["abs"][3] > vpc[1] + vpc[3], 5, c)
-    subnets = [f["abs"][2:] for f in frames.values() if f["value"].endswith(" subnet")]
-    need(len(set(subnets)) < 2, 5, cells["cloud"])
+    subnets = [f["abs"] for f in frames.values() if f["value"].endswith(" subnet")]
+    need(len({s[2] for s in subnets}) < 2 and len({(s[1], s[3]) for s in subnets}) == len({s[1] for s in subnets}), 5, cells["cloud"])
 
-    large = {"ec2", "s3", "dynamodb"}
+    large = {"ec2", "s3", "dynamodb", "ecs", "sqs", "rds"}
     looks = {(stencil, color) for _, stencil, color in ICONS.values()}
     for c in icons.values():
         style = c["style"]
@@ -151,7 +158,9 @@ def layout(xml):
         need(0 < len(c["value"]) <= 26 and "\n" not in c["value"], 14, c)
         need(has(c, {"verticalLabelPosition": "bottom", "verticalAlign": "top", "align": "center"}), 14, c)
         parent = frames.get(c["parent"], {}).get("value", c["parent"])
-        if stencil in ("s3", "dynamodb") or stencil in ("role", "policy"):
+        if stencil in ("role", "policy") and hidden(c):
+            need(not overlap(c["abs"], frames["region"]["abs"]) and overlap(c["abs"], frames["cloud"]["abs"]), 6, c)
+        elif stencil in ("s3", "dynamodb", "role", "policy"):
             need(parent.startswith("Region"), 6, c)
         if stencil == "internet":
             need(parent == "1" and c["abs"][0] + c["abs"][2] < frames["cloud"]["abs"][0], 6, c)

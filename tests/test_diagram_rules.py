@@ -40,7 +40,7 @@ class DiagramRules(unittest.TestCase):
         for rule, identifier, change in [
             (3, SERVER, dict(style={'mxgraph.aws4.ec2': 'mxgraph.aws4.rds'})),
             (5, SUBNET, dict(parent='region')),
-            (5, 'zone:' + SUBNET, dict(box={'height': 300})),
+            (5, 'zone:' + SUBNET, dict(box={'height': 200})),
             (6, 'aws_s3_bucket.files', dict(parent=NET)),
             (6, 'internet', dict(box={'x': 400})),
             (7, GATEWAY, dict(box={'x': 40})),

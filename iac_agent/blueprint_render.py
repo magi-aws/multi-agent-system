@@ -5,7 +5,7 @@ from ipaddress import IPv4Network
 import json
 import re
 
-from .blueprint_contract import require, validate_blueprint
+from .blueprint_contract import SERVICES, require, validate_blueprint
 from .choices import options
 from .terraform import PUBLIC_ACCESS_FLAGS, TERRAFORM_SETTINGS, ref, sha256
 
@@ -43,12 +43,15 @@ class Question(Exception):
 
 
 def kind(t):
+    if t in SERVICES:
+        return SERVICES[t][0]
     return "aws_" + (t[4:] if t.startswith("ec2.") else t.replace(".", "_"))
 
 
 class Plan:
     def __init__(self, blueprint, answers=(), language="en"):
         self.b = validate_blueprint(blueprint)
+        self.pending = []
         self.vi = language == "vi"
         self.answers = {a["question_id"]: a["value"] for a in answers}
         self.assumptions = []
@@ -69,6 +72,8 @@ class Plan:
         return value
 
     def ask(self, path, prompt, choices):
+        if len(self.pending) >= 3:
+            raise Question(self.pending[0])
         key = "bp_" + sha256(path)[:16]
         require(2 <= len(choices) <= 4, "blueprint." + path)
         if key in self.answers:
@@ -77,8 +82,9 @@ class Plan:
             if key in self.defaults:
                 self.assume(path, answer, "Recommended option")
             return answer
-        raise Question(dict(id=key, topic=key, answer_schema={"type": "string"}, path=path, prompt=prompt, options=choices,
+        self.pending.append(dict(id=key, topic=key, answer_schema={"type": "string"}, path=path, prompt=prompt, options=choices,
                             reason="Chọn để tiếp tục." if self.vi else "Choose one to continue."))
+        raise Question(self.pending[0])
 
     def choose(self, path, en, vi, choices):
         cards = [dict(value=v, label=label, description=desc, **({"recommended": True} if i == 0 else {}))
@@ -93,12 +99,35 @@ class Plan:
         own = row["properties"].get("name") or row["properties"].get("tags", {}).get("Name")
         return word + (f" {peers.index(name) + 1}" if len(peers) > 1 else "") + (f" ({own})" if own else "")
 
+    def access_choices(self):
+        # Offer one choice when the list exceeds a three-question batch.
+        # A shared decision to defer unspecified rules must never grant access.
+        for kinds, label in [(("ec2.security_group_rule",), "Security group"),
+                             (("iam.role_policy", "iam.role_policy_attachment", POLICY), "IAM")]:
+            names = [n for t in kinds for n in self.groups[t]
+                     if not {"from_port", "to_port"} & self.rows[n]["properties"].keys()
+                     and all(self.rows[d]["type"] in ({GROUP} if t == "ec2.security_group_rule" else {ROLE, POLICY})
+                             for d in self.rows[n]["depends_on"])]
+            if len(names) <= 3 or not any(r["type"] not in kinds for r in self.rows.values()):
+                continue
+            choice = self.choose(label.replace(" ", "_") + ".access",
+                f"{label} · How should we handle {len(names)} unspecified permissions?",
+                f"{label} · Xử lý {len(names)} quyền chưa rõ thế nào?",
+                [("later", "Chọn sau" if self.vi else "Decide later", "Không cấp quyền" if self.vi else "Grant nothing"),
+                 ("each", "Từng mục" if self.vi else "Individually", "Chọn từng quyền" if self.vi else "Review each grant")])
+            if choice == "later":
+                for n in names:
+                    self.deferred.append(n)
+                    self.assume(n, "deferred", "No permission granted / Không cấp quyền")
+
     def connect(self):
         # Append missing support resources to the work queue once, then resolve their own inputs.
         queue = list(self.rows)
         for name in queue:
             row = self.rows[name]
             t = row["type"]
+            if t in SERVICES or name in self.deferred:
+                continue
             remaining = set(row["depends_on"])
             endpoints = list(ENDPOINTS.get(t, []))
             if t == "ec2.route":
@@ -114,6 +143,8 @@ class Plan:
             for target, field in endpoints:
                 candidates = self.groups[target]
                 chosen = [x for x in candidates if x in remaining]
+                if t == "ec2.route_table_association" and target == SUBNET and not chosen:
+                    candidates = self.unrouted(name) or candidates
                 remaining.difference_update(chosen)
                 if field == "instance" and chosen:
                     require("count" not in self.rows[chosen[0]]["properties"], "ec2.eip.instance.count")
@@ -128,13 +159,29 @@ class Plan:
                         candidates.append(new)
                         queue.append(new)
                         self.assume(new, target, "Required by " + name)
-                    chosen = [self.pick(name, field, candidates)]
+                    try:
+                        chosen = [self.pick(name, field, candidates)]
+                    except Question:
+                        # Independent selections can be submitted together. Never compile a partial link.
+                        if len(self.pending) == 3 or t == NAT or field == "subnet_id" and t == "ec2.route_table_association":
+                            raise
+                        continue
                     self.assume(name + "." + field, chosen[0], "Use the matching resource in request order."
                                 if len(candidates) == len(self.groups[t]) or len(candidates) == 1
                                 else "Use the selected resource.")
                 require(len(chosen) == 1 or field == "vpc_security_group_ids", t + "." + field)
                 self.links[name][field] = chosen
             require(not remaining, t + ".depends_on")
+        if self.pending:
+            raise Question(self.pending[0])
+
+    def unrouted(self, name):
+        """AWS accepts one route table per subnet, so offer only subnets no other association has."""
+        taken = set()
+        for other in self.groups["ec2.route_table_association"]:
+            if other != name:
+                taken.update(self.links[other].get("subnet_id", self.rows[other]["depends_on"]))
+        return [x for x in self.groups[SUBNET] if x not in taken]
 
     def internet(self):
         """AWS rejects a public NAT gateway or attached Elastic IP until the VPC has an internet gateway."""
@@ -170,7 +217,7 @@ class Plan:
         unique("aws_route_table_association", "ec2.route_table_association.subnet_id", "subnet_id")
         unique("aws_internet_gateway", "ec2.internet_gateway.vpc_id", "vpc_id")
         unique("aws_security_group_rule", "ec2.security_group_rule.duplicate",
-               "security_group_id", "type", "protocol", "from_port", "to_port", "cidr_blocks", "self")
+               "security_group_id", "type", "protocol", "from_port", "to_port", "cidr_blocks", "self", "source_security_group_id")
         nats = [b["allocation_id"] for b in resources.get("aws_nat_gateway", {}).values() if "allocation_id" in b]
         require(len(nats) == len(set(nats)), "ec2.nat_gateway.allocation_id")
         # Inline rules and rule resources on one group overwrite each other on every apply.
@@ -183,6 +230,18 @@ class Plan:
         peers = self.groups[self.rows[name]["type"]]
         if len(candidates) == 1:
             return candidates[0]
+        if self.rows[name]["type"] == "ec2.route_table_association" and field == "subnet_id":
+            return candidates[0]
+        if self.rows[name]["type"] == NAT and field == "subnet_id" and len(peers) > 1:
+            # Offer a single placement decision for a set of per-zone gateways.
+            zones = {}
+            for s in candidates:
+                zones.setdefault(self.rows[s]["properties"].get("availability_zone"), s)
+            if None not in zones and len(zones) == len(peers):
+                if self.choose("nat.placement", "Place one NAT gateway per zone?", "Đặt một NAT gateway mỗi vùng sẵn sàng?",
+                               [("spread", "Mỗi vùng một NAT" if self.vi else "One per zone", ", ".join(zones)),
+                                ("each", "Tự chọn" if self.vi else "Individually", "Subnet")]) == "spread":
+                    return list(zones.values())[peers.index(name)]
         if len(peers) == len(candidates):
             return candidates[peers.index(name)]
         while len(candidates) > 4:
@@ -240,24 +299,17 @@ class Plan:
             require(not set(deps).intersection(self.groups[SUBNET]), "ec2.instance.subnet")
             by_cidr = {self.rows[n]["properties"].get("cidr_block"): n for n in self.groups[SUBNET]}
             require(all(o["value"] in by_cidr for o in q["options"]), "ec2.instance.subnet")
-            answer = self.ask(path, q["question"], q["options"])
-            deps.append(by_cidr[answer])
-        self.connect()
-        self.internet()
-        self.networks()
-        for name in self.groups["ec2.route_table_association"]:
-            table = self.links[name]["route_table_id"][0]
-            subnet = self.links[name]["subnet_id"][0]
-            require(self.links[table]["vpc_id"] == self.links[subnet]["vpc_id"], "ec2.route_table_association.vpc_id")
-        for name in self.groups["ec2.instance"]:
-            subnet = self.links[name]["subnet_id"][0]
-            props = self.rows[subnet]["properties"]
-            az = self.rows[name]["properties"].get("availability_zone")
-            if az and "availability_zone" not in props:
-                props["availability_zone"] = self.assume(subnet + ".availability_zone", az, "Match the instance zone.")
-            require(not az or props["availability_zone"] == az, "ec2.instance.availability_zone")
-            for group in self.links[name]["vpc_security_group_ids"]:
-                require(self.links[group]["vpc_id"] == self.links[subnet]["vpc_id"], "ec2.instance.vpc_id")
+            try:
+                answer = self.ask(path, q["question"], q["options"])
+                deps.append(by_cidr[answer])
+            except Question:
+                if len(self.pending) == 3:
+                    raise
+        from .blueprint_services import Applications
+        apps = Applications(self)
+        if not self.pending:
+            self.access_choices()
+        apps.prepare()
         zones = [r["properties"]["availability_zone"] for r in self.rows.values()
                  if "availability_zone" in r["properties"]]
         region = self.b["region"]
@@ -272,10 +324,38 @@ class Plan:
             region = self.assume("region", zones[0][:-1], "Match the Availability Zone.")
         require(all(z[:-1] == region for z in zones), "ec2.subnet.availability_zone")
         self.document["provider"] = {"aws": {"region": region}}
+        if self.pending:
+            raise Question(self.pending[0])
+        self.connect()
+        self.internet()
+        apps.network()
+        self.networks()
+        for name in self.groups["ec2.route_table_association"]:
+            table = self.links[name]["route_table_id"][0]
+            subnet = self.links[name]["subnet_id"][0]
+            require(self.links[table]["vpc_id"] == self.links[subnet]["vpc_id"], "ec2.route_table_association.vpc_id")
+        for name in self.groups["ec2.instance"]:
+            subnet = self.links[name]["subnet_id"][0]
+            props = self.rows[subnet]["properties"]
+            az = self.rows[name]["properties"].get("availability_zone")
+            if az and "availability_zone" not in props:
+                props["availability_zone"] = self.assume(subnet + ".availability_zone", az, "Match the instance zone.")
+            require(not az or props["availability_zone"] == az, "ec2.instance.availability_zone")
+            for group in self.links[name]["vpc_security_group_ids"]:
+                require(self.links[group]["vpc_id"] == self.links[subnet]["vpc_id"], "ec2.instance.vpc_id")
+        apps.zones()
         for name, row in self.rows.items():
-            self.resource(name, row["type"], row["properties"])
+            if row["type"] not in SERVICES and name not in self.deferred:
+                try:
+                    self.resource(name, row["type"], row["properties"])
+                except Question:
+                    if len(self.pending) == 3 or row["type"] == "ec2.security_group_rule":
+                        break
+        if self.pending:
+            raise Question(self.pending[0])
+        apps.render()
         for name in self.groups["iam.role_policy_attachment"]:
-            if any(x in self.deferred for x in self.links[name].get("policy_arn", [])):
+            if name not in self.deferred and any(x in self.deferred for x in self.links[name].get("policy_arn", [])):
                 del self.document["resource"]["aws_iam_role_policy_attachment"][name]
                 self.deferred.append(name)
                 self.assume(name, "deferred", "No attachment created because the policy was deferred.")
@@ -340,7 +420,7 @@ class Plan:
         elif t == "ec2.route":
             default("destination_cidr_block", "0.0.0.0/0", "Route non-local IPv4 traffic to the selected gateway.")
         elif t == GROUP:
-            if "egress" not in p and not any(self.links[x]["security_group_id"] == [name] and
+            if "egress" not in p and not any(x not in self.deferred and self.links[x]["security_group_id"] == [name] and
                                              self.rows[x]["properties"].get("type", "egress") == "egress"
                                              for x in self.groups["ec2.security_group_rule"]):
                 self.assume(name + ".egress", [], "No outbound rule was requested, so outbound traffic stays blocked.")
