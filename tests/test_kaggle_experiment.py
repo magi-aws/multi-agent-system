@@ -11,6 +11,7 @@ import unittest
 from unittest.mock import patch
 import zipfile
 
+from iac_agent import cloudformation
 from iac_agent.evaluation.runner import evaluate
 from iac_agent.workflow import Workflow
 
@@ -193,10 +194,18 @@ class KagglePilotTests(unittest.TestCase):
             self.assertEqual(1000, len(cases))
             self.assertEqual(1000, len(manifest['selected_ids']))
             result = Path(directory) / "results"
+            linted = {}
+
+            def lint_once(document):  # A thousand requests share few templates; cfn-lint takes a second for each.
+                template = cloudformation.render(document)
+                if template not in linted:
+                    linted[template] = cloudformation.artifacts(document, template)
+                return linted[template]
             for index in range(2):
                 folder = result / f"shard-{index:02}"
                 folder.mkdir(parents=True)
-                report = evaluate(cases[index::2], Workflow())
+                with patch("iac_agent.workflow.artifacts", lint_once):
+                    report = evaluate(cases[index::2], Workflow())
                 self.assertEqual(500, report['behavior_passed'])
                 (folder / "full.json").write_text(json.dumps(report))
                 (folder / "environment.json").write_text(json.dumps({'experiment_id': 'test'}))

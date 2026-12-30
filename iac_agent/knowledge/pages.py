@@ -40,6 +40,9 @@ PAGES = {
     'sagemaker': ('Amazon SageMaker AI', 'sagemaker/latest/dg/whatis.html', 'build, train, and deploy ML models'),
     'bedrock': ('Amazon Bedrock', 'bedrock/latest/userguide/what-is-bedrock.html', 'access to high-performing foundation models'),
     'cloudformation': ('AWS CloudFormation', 'AWSCloudFormation/latest/UserGuide/Welcome.html', 'template that describes all the AWS resources that you want'),
+    'two zones': ('AWS Well-Architected', 'wellarchitected/latest/reliability-pillar/rel_fault_isolation_multiaz_region_system.html',
+                  'is to avoid single points of failure'),
+    'rds standby': ('Amazon RDS Multi-AZ', 'AmazonRDS/latest/UserGuide/Concepts.MultiAZ.Failover.html', 'times are typically 60–120 seconds'),
     'region': ('AWS Region', 'AWSEC2/latest/UserGuide/using-regions-availability-zones.html', 'Regions are separate geographic areas'),
 }
 KEEP, RETRY, WAIT = 24 * 3600, 300, 5

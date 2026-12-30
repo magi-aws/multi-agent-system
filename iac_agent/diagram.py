@@ -366,7 +366,7 @@ def _layout(doc, candidate_hash, blueprint, defaults):
                 traffic.append((nat, igw, route, "gateway_id"))
     traffic = list({hop[:2]: hop for hop in reversed(traffic)}.values())[::-1]
     internet = any(src == "internet" for src, *_ in traffic)
-    lines, gap, column = {}, EDGE, {}
+    lines, gap, column, under = {}, EDGE, {}, set()
     if blueprint:
         for v, areas in zones.items():
             if any(members[s] for s in networks[v]):
@@ -376,8 +376,15 @@ def _layout(doc, candidate_hash, blueprint, defaults):
                 used = {k for ss in areas.values() for k, s in enumerate(ss) if members[s]}
                 zones[v] = {z: [s for k, s in enumerate(ss) if k in used] for z, ss in areas.items()
                             if any(members[s] for s in ss)}
+        # A database and its standby go below the servers sharing their subnet: the copy line then has a row of its own.
+        under = {a for ss in members.values() for a in ss if kinds.get(copies.get(a)) == "db_instance" or
+                 kinds.get(a) == "db_instance" and a in copies.values()}
+        if not any(set(ss) & under and set(ss) - under for ss in members.values()):
+            under = set()
+        slots = max([1] + [max(len(set(ss) - under), len(set(ss) & under)) for ss in members.values()])
         sw = SLOT * min(slots, 3)
         full = 148 * ((slots+2)//3) + 16
+        shift = 3 * ((slots+2)//3)
         vw = gutter - 2 - EDGE + max([1] + [min(3, len(z)) for z in zones.values()]) * (sw + 24 + EDGE)
         for v, areas in list(zones.items()):
             for ss in areas.values():
@@ -391,7 +398,8 @@ def _layout(doc, candidate_hash, blueprint, defaults):
             if any(depth.get(parents.get(a), 0) != depth.get(parents.get(b), 0) for a, b, *_ in traffic
                    if parents.get(a) in depth and parents.get(b) in depth):
                 gap = LANE
-            lines[v] = [full if any(members[s] for s in row) else EMPTY for row in rows]
+            lines[v] = [(2*full-16 if any(set(members[s]) & under for s in row) else full) if any(members[s] for s in row)
+                        else EMPTY for row in rows]
         # The same resource keeps its column in every zone, so lines in neighbouring zones look alike.
         for v, areas in zones.items():
             for k in range(max([0] + [len(ss) for ss in areas.values()])):
@@ -403,6 +411,10 @@ def _layout(doc, candidate_hash, blueprint, defaults):
                     if len(set(map(same, ss))) == len(ss) and all(same(a) in known for a in ss):
                         for a in ss:
                             column[a] = known.index(same(a))
+                for ss in row if any(set(ss) & under for ss in row) else ():
+                    for group, start in ((set(ss) - under, 0), (set(ss) & under, shift)):
+                        for i, a in enumerate(a for a in ss if a in group):
+                            column[a] = start + i
         global_items = sorted((a for a in outside if kinds[a].startswith("iam_")), key=lambda a: kinds[a] != "iam_role")
         written = {g for g in items("cloudwatch_log_group") for t in items("ecs_task_definition")
                    if "${"+g+"." in bodies[t]["container_definitions"]}
@@ -523,7 +535,8 @@ def _layout(doc, candidate_hash, blueprint, defaults):
     for i, (source, target, address, field) in enumerate(traffic):
         graph["edges"].append({"kind": "traffic", "from": source, "to": target,
                                "evidence": dict(terraform_address=address, field=field)})
-        protocol = "" if source in copies else bodies[address].get("protocol", "").upper()  # Written once.
+        # Written once, on the way in. Lines to a database carry no word: it would sit on a frame or a bend.
+        protocol = "" if source in copies or target.startswith("aws_db_instance.") else bodies[address].get("protocol", "").upper()
         edge(f"app:{i}", source, target, protocol)
         cell = cells[-1]
         geometry = cell.find("mxGeometry")
@@ -568,7 +581,7 @@ def _layout(doc, candidate_hash, blueprint, defaults):
             continue
         elif ty > y:
             # Straight down. The icon's label floats on the line.
-            lane = target_middle - (52 if parents.get(target) == "region" else CENTER+LANE//2+7)
+            lane = target_middle - (52 if parents.get(target) == "region" or target in under and slots <= 3 else CENTER+LANE//2+7)
             cell.set("style", ARROW + FONT + "exitX=0.5;exitY=1;entryX=0.5;entryY=0;")
             for px in (sx, ex) if abs(ex-sx) > 2 else ():
                 ET.SubElement(points, "mxPoint", x=str(px), y=str(lane))
