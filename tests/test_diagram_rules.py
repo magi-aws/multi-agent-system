@@ -53,7 +53,7 @@ class DiagramRules(unittest.TestCase):
             (13, NET, dict(value='Mạng riêng')),
             (14, SERVER, dict(style={'verticalLabelPosition=bottom': 'verticalLabelPosition=top'})),
             (14, 'traffic:0:1', dict(style={'entryY=0.5': 'entryY=1'})),
-            (15, 'info:' + SERVER + ':0', dict(box={'y': 330})),
+            (15, 'info:' + SERVER + ':0', dict(box={'y': 270})),
             (16, 'traffic:0:0', dict(style={'startArrow=none': 'startArrow=classic'})),
             (19, 'traffic:0:0', dict(value='HTTP 80')),
             (23, 'info:region', dict(parent='1')),

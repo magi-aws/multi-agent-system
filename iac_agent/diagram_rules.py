@@ -158,9 +158,9 @@ def layout(xml):
         need(0 < len(c["value"]) <= 26 and "\n" not in c["value"], 14, c)
         need(has(c, {"verticalLabelPosition": "bottom", "verticalAlign": "top", "align": "center"}), 14, c)
         parent = frames.get(c["parent"], {}).get("value", c["parent"])
-        if stencil in ("role", "policy") and hidden(c):
+        if stencil in ("role", "policy"):
             need(not overlap(c["abs"], frames["region"]["abs"]) and overlap(c["abs"], frames["cloud"]["abs"]), 6, c)
-        elif stencil in ("s3", "dynamodb", "role", "policy"):
+        elif stencil in ("s3", "dynamodb"):
             need(parent.startswith("Region"), 6, c)
         if stencil == "internet":
             need(parent == "1" and c["abs"][0] + c["abs"][2] < frames["cloud"]["abs"][0], 6, c)
@@ -170,7 +170,7 @@ def layout(xml):
     edges = [c for c in cells.values() if c.get("edge")]
     for c in edges:
         need(has(c, LINE), 16, c)
-        need(c["style"].get("entryY") != "1" and c["style"].get("exitY") != "1", 14, c)
+        need(c["style"].get("entryY") != "1", 14, c)
         need(set(c["value"].split(" / ")) <= {"", "HTTP", "HTTPS", "TCP", "UDP"}, 19, c)
         lines = segments(c, cells)
         for other in icons.values():
@@ -190,7 +190,7 @@ def layout(xml):
     for a, b in itertools.combinations(icons.values(), 2):
         need(not overlap(a["abs"], b["abs"]), 15, b)
 
-    rank = lambda c: 0 if c["id"] in frames else 1 if c.get("edge") else 2
+    rank = lambda c: 1 if c["id"] in frames else 3 if not c.get("edge") else 0 if c["style"].get("exitY") == "1" else 2
     drawn = sorted((c for c in cells.values() if "abs" in c or c.get("edge")), key=lambda c: c["order"])
     ranks = [rank(c) for c in drawn]
     areas = [c["abs"][2] * c["abs"][3] for c in drawn if c["id"] in frames]

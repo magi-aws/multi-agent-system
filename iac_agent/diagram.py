@@ -13,8 +13,8 @@ from .traffic import public_ingress
 ARCHITECTURE_STANDARD = "magi-aws.drawio.v2"
 FONT = "fontFamily=Arial;fontSize=12;fontColor=#232F3E;labelBackgroundColor=#ffffff;html=0;"
 # One icon with its label and up to two detail lines. Frames hug their content.
-SLOT, TALL, EMPTY, EDGE = 236, 164, 48, 24
-LANE = 40  # Free space between zones and between subnet rows, where the arrows run.
+SLOT, TALL, EMPTY, EDGE = 252, 164, 48, 12
+LANE = 40  # Between subnet rows, only when an arrow has to run there.
 CENTER = 70  # From the top of a subnet to the middle of its first icon row.
 ARROW = ("edgeStyle=orthogonalEdgeStyle;rounded=0;strokeWidth=1.25;strokeColor=#3D4E63;"
          "startArrow=none;endArrow=open;endFill=0;dashed=0;")
@@ -220,43 +220,10 @@ def _layout(doc, candidate_hash, blueprint, defaults):
         return kinds.get(routes.get(s, (None,))[0]) == "internet_gateway" or any(p["instance"] in members[s] for p in paths)
 
     gateway = any(kinds[a] == "internet_gateway" for a in bodies)
-    gutter = 156 if gateway else 112  # Room for the gateway label and hidden route tables.
-    vw = max([0] + [gutter + 4 - LANE + max(1, len(ss)) * (sw + 24 + LANE) for ss in networks.values()])
-    tops, below = {}, 84  # VPC positions, and where the next row starts, from the top of the region.
-    lines = {}
-    if blueprint:
-        sw = SLOT * min(slots, 3)
-        full = 148 * ((slots+2)//3) + 16
-        vw = gutter + 4 - LANE + max([1] + [min(3, len(z)) for z in zones.values()]) * (sw + 24 + LANE)
-        for v, areas in list(zones.items()):
-            for ss in areas.values():
-                ss.sort(key=lambda s: not is_public(s))
-            # A row of subnets that holds nothing yet only needs its title.
-            rows = [[ss[k] for ss in areas.values() if k < len(ss)] for k in range(max([0] + [len(ss) for ss in areas.values()]))]
-            ordered = sorted(areas.items(), key=lambda z: not is_public(z[1][0]))
-            # A number only tells unnamed zones apart, so count them in drawing order.
-            zones[v] = {str(i+1) if zone.isdigit() else zone: ss for i, (zone, ss) in enumerate(ordered)}
-            lines[v] = [full if any(members[s] for s in row) else EMPTY for row in rows]
-        global_items = [a for a in outside if kinds[a].startswith("iam_")]
-        hidden = [a for a in outside if kinds[a] in ("eip", "cloudwatch_log_group")]
-        outside = [a for a in outside if a not in global_items + hidden]
-        columns = min(3, len(outside))
-    bands = {}
-    for v in vpcs:
-        tops[v] = below
-        bands[v] = (sum(lines[v]) + LANE*(len(lines[v])-1) + 50) if blueprint else TALL + 46
-        repeat = max(1, (len(zones[v])+2)//3) if blueprint else 1
-        below += (bands[v] + 50) * repeat + 38
-    if vpcs:
-        below -= 38
-        if gateway and blueprint:
-            below = max(below, tops[vpcs[-1]] + 150)
-    extra = (len(outside)+2)//3
-    icons_at = below + 20 if vpcs else 38
-    rh = max(150, icons_at + 148*extra) if extra or not vpcs else below
-    lead = 72 if gateway else EDGE
-    ch = rh + 34 + EDGE
-    cw = max(vw + lead + 3*EDGE if vpcs else 0, columns*SLOT + 40, 420)
+    gutter = 132 if gateway else 100  # Room for the gateway label and hidden route tables.
+    vw = max([0] + [gutter - 2 - EDGE + max(1, len(ss)) * (sw + 24 + EDGE) for ss in networks.values()])
+    head = 26 if blueprint else 44  # Zone titles sit above the VPC.
+    tops, below = {}, 32 + head  # VPC positions, and where the next row starts, from the top of the region.
     traffic = []
     if blueprint:
         for a in items("lb_listener"):
@@ -290,6 +257,44 @@ def _layout(doc, candidate_hash, blueprint, defaults):
                 traffic.append((nat, igw, route, "gateway_id"))
     traffic = list({hop[:2]: hop for hop in reversed(traffic)}.values())[::-1]
     internet = any(src == "internet" for src, *_ in traffic)
+    lines, gap = {}, EDGE
+    if blueprint:
+        sw = SLOT * min(slots, 3)
+        full = 148 * ((slots+2)//3) + 16
+        vw = gutter - 2 - EDGE + max([1] + [min(3, len(z)) for z in zones.values()]) * (sw + 24 + EDGE)
+        for v, areas in list(zones.items()):
+            for ss in areas.values():
+                ss.sort(key=lambda s: not is_public(s))
+            # A row of subnets that holds nothing yet only needs its title.
+            rows = [[ss[k] for ss in areas.values() if k < len(ss)] for k in range(max([0] + [len(ss) for ss in areas.values()]))]
+            ordered = sorted(areas.items(), key=lambda z: not is_public(z[1][0]))
+            # A number only tells unnamed zones apart, so count them in drawing order.
+            zones[v] = {str(i+1) if zone.isdigit() else zone: ss for i, (zone, ss) in enumerate(ordered)}
+            depth = {s: k for ss in areas.values() for k, s in enumerate(ss)}
+            if any(depth.get(parents.get(a), 0) != depth.get(parents.get(b), 0) for a, b, *_ in traffic
+                   if parents.get(a) in depth and parents.get(b) in depth):
+                gap = LANE
+            lines[v] = [full if any(members[s] for s in row) else EMPTY for row in rows]
+        global_items = sorted((a for a in outside if kinds[a].startswith("iam_")), key=lambda a: kinds[a] != "iam_role")
+        hidden = [a for a in outside if kinds[a] in ("eip", "cloudwatch_log_group")]
+        outside = [a for a in outside if a not in global_items + hidden]
+        columns = min(3, len(outside))
+    bands = {}
+    for v in vpcs:
+        tops[v] = below
+        bands[v] = (sum(lines[v]) + gap*(len(lines[v])-1) + 50) if blueprint else TALL + 46
+        repeat = max(1, (len(zones[v])+2)//3) if blueprint else 1
+        below += (bands[v] + 50) * repeat - 32 + EDGE + head
+    if vpcs:
+        below -= head
+        if gateway and blueprint:
+            below = max(below, tops[vpcs[-1]] + 150)
+    extra = (len(outside)+2)//3
+    icons_at = below + 12 if vpcs else 38
+    rh = max(150, icons_at + 148*extra) if extra or not vpcs else below
+    lead = 62 if gateway else EDGE
+    ch = rh + 34 + EDGE
+    cw = max(vw + lead + 3*EDGE if vpcs else 0, columns*SLOT + 40, 420)
     left = 120 if paths or internet else 20
     if blueprint:
         cw = max(cw, min(4, len(global_items))*150 + 40)
@@ -307,7 +312,7 @@ def _layout(doc, candidate_hash, blueprint, defaults):
             frame(v, "region", "VPC", x, y, vw, band*repeat-50+4)
             note(v, bodies[v].get("cidr_block"), x+58, y+2, 90)
             for j, (zone, subnets) in enumerate(zones[v].items()):
-                sx = x+gutter+(j%3)*(sw+24+LANE)
+                sx = x+gutter+(j%3)*(sw+24+EDGE)
                 top = y+(j//3)*band
                 frame("zone:"+subnets[0], "region", "Availability Zone", sx-12, top-26, sw+24, bands[v]+40, ": "+zone)
                 sy = top+34
@@ -322,7 +327,7 @@ def _layout(doc, candidate_hash, blueprint, defaults):
                             frame(reference(gid)+":"+a, "details", "Security group", cx-112+idx*4, cy-50+idx*4,
                                   224-idx*8, 138-idx*8)
                         icon(a, s, cx, cy)
-                    sy += height+LANE
+                    sy += height+gap
             for a in items("internet_gateway"):
                 if parents[a] == v:
                     icon(a, v, x, y+34+CENTER)
@@ -331,7 +336,7 @@ def _layout(doc, candidate_hash, blueprint, defaults):
         frame(v, "region", "VPC", x, y, vw, bands[v])
         note(v, bodies[v].get("cidr_block"), x+58, y+2, 90)
         for j, s in enumerate(networks[v]):
-            sx = x+gutter+j*(sw+24+LANE)
+            sx = x+gutter+j*(sw+24+EDGE)
             frame("zone:"+s, "region", "Availability Zone", sx-12, y-44, sw+24, bands[v]+58)
             note("zone:"+s, bodies[s].get("availability_zone") or "chosen by AWS", sx+sw//2-90, y-24)
             public = bodies[s].get("map_public_ip_on_launch") or any(p["instance"] in members[s] for p in paths)
@@ -353,7 +358,7 @@ def _layout(doc, candidate_hash, blueprint, defaults):
         icon(a, "region", left+cw//2+(2*(i%3)-columns+1)*(SLOT//2), 54+icons_at+44+(i//3)*148)
     if blueprint:
         for i, a in enumerate(global_items):
-            icon(a, "details", left+95+(i%across)*150, 54+rh+30+(i//across)*76)
+            icon(a, "cloud" if kinds[a] == "iam_role" else "details", left+95+(i%across)*150, 54+rh+30+(i//across)*76)
         for i, a in enumerate(hidden):
             icon(a, "details", left+EDGE+lead+84, (54+tops[vpcs[0]]+34+CENTER if vpcs else 100)+70+i*62)
         for a in items("ecs_service"):
@@ -379,21 +384,38 @@ def _layout(doc, candidate_hash, blueprint, defaults):
         tx, ty, tw, th = boxes[target]
         level = y+h//2 == ty+th//2
         sx, ex = x+w//2, tx+tw//2
-        if level and abs(ex-sx) <= SLOT+LANE+40 or source == "internet" or target.startswith("aws_internet_gateway") and level and abs(ex-sx) < 500:
+        # Several sources on one row join a shared line instead of each drawing its own.
+        shared = kinds.get(target) == "internet_gateway" and sum(
+            hop[1] == target and hop[0] != "internet" and boxes[hop[0]][1] == y for hop in traffic) > 1
+        if not shared and level and abs(ex-sx) <= SLOT+EDGE+80 or source == "internet" or not shared and target.startswith("aws_internet_gateway") and level and abs(ex-sx) < 500:
             right = ex > sx
             cell.set("style", ARROW + FONT + f"exitX={int(right)};exitY=0.5;entryX={int(not right)};entryY=0.5;")
             continue
-        # Leave and arrive at different heights so opposite arrows never share a line.
-        aligned = abs(ex-sx) < 60
-        right = aligned or ex > sx
-        into = right and level  # Between rows, arrive from the right: subnet titles are on the left.
-        start = x+w+30 if right else x-30
-        end = tx-44 if into else tx+tw+44
-        if aligned:
-            start = end = max(start, end)
-        cell.set("style", ARROW + FONT + f"exitX={int(right)};exitY=0.25;entryX={int(not into)};entryY=0.75;")
-        leave, arrive = y+h//4, ty+th*3//4
-        lane = min(y+h//2, ty+th//2)-40 if abs(y-ty) < 80 else max(y+h//2, ty+th//2) - CENTER - LANE//2
+        # Arrows from one icon share a trunk and branch in the lane. Upward ones keep to their own
+        # column and lane, so requests and replies to a gateway never run on top of each other.
+        middle, target_middle = y+h//2, ty+th//2
+        if abs(middle-target_middle) < 80:
+            right = ex > sx
+            into, out_at, in_at = right, 0.25, 0.25
+            start, end = (x+w+30, tx-44) if right else (x-30, tx+tw+44)
+            lane = min(middle, target_middle)-40
+            if shared:
+                cell.set("style", ARROW + FONT + "exitX=0.5;exitY=0;entryX=1;entryY=0.25;")
+                for px, py in [(sx, lane), (end, lane), (end, ty+round(th*in_at))]:
+                    ET.SubElement(points, "mxPoint", x=str(px), y=str(py))
+                continue
+        elif ty > y:
+            # Straight down. The icon's label floats on the line.
+            lane = target_middle - (52 if parents.get(target) == "region" else CENTER+LANE//2+7)
+            cell.set("style", ARROW + FONT + "exitX=0.5;exitY=1;entryX=0.5;entryY=0;")
+            for px in (sx, ex) if abs(ex-sx) > 2 else ():
+                ET.SubElement(points, "mxPoint", x=str(px), y=str(lane))
+            continue
+        else:
+            right, into, out_at, in_at = True, ex > sx+60, 0.75, 0.75
+            start, end, lane = sx+74, ex+(-74 if into else 74), middle-CENTER-LANE//2+7
+        cell.set("style", ARROW + FONT + f"exitX={int(right)};exitY={out_at};entryX={int(not into)};entryY={in_at};")
+        leave, arrive = y+round(h*out_at), ty+round(th*in_at)
         for px, py in [(start, leave), (start, lane), (end, lane), (end, arrive)]:
             ET.SubElement(points, "mxPoint", x=str(px), y=str(py))
 
@@ -436,7 +458,8 @@ def _layout(doc, candidate_hash, blueprint, defaults):
         if "container=1;" in cell.get("style", ""):
             w, h = boxes[cell.get("id")][2:]
             return 1, -w*h
-        return (0 if cell.get("parent") in (None, "0") else 2 if cell.get("edge") else 3), 0
+        # Downward lines go under the transparent frames so icon labels stay on top of them.
+        return (0 if cell.get("parent") in (None, "0") else (0.5 if "exitY=1;" in cell.get("style") else 2) if cell.get("edge") else 3), 0
 
     cells[:] = sorted(cells, key=order)
     ET.indent(root)
