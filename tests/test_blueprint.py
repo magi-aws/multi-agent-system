@@ -59,7 +59,11 @@ class BlueprintTests(unittest.TestCase):
         for q in result["questions"]:
             self.assertTrue(q["id"] and q["path"] and q["prompt"])
             self.assertIn(len(q["options"]), range(2, 5))
-            self.assertEqual(1, sum(o.get("recommended", False) for o in q["options"]))
+            if q["path"] == "/region":
+                self.assertFalse(any(o.get("recommended") for o in q["options"]))
+                self.assertEqual(1, sum(o.get("fallback", False) for o in q["options"]))
+            else:
+                self.assertEqual(1, sum(o.get("recommended", False) for o in q["options"]))
             self.assertTrue(all(o["label"] and o["description"] for o in q["options"]))
 
     def test_every_resource_and_explicit_reference(self):

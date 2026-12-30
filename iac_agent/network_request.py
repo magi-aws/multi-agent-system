@@ -196,7 +196,10 @@ def network(request, answers, vi, leftovers=None):
     cidr = words.one(r'(?:(?:cidr|dai ip|dai) )?((?:\d+\.){3}\d+/\d+)')
     servers = words.one(rf'(?:({NUMBER}) )?(?:{PRIVATE} )?{SERVER}(?: {PRIVATE})?')
     total = number(servers[1]) if servers and servers[1] else int(bool(servers))
+    uploads = servers and words.one(r'private s3 uploads')
     database = servers and words.one(rf'(?:{PRIVATE} )?(?:{ENGINE}(?:(?: tren| on)? {STORE})*|(?:{STORE} )+(?:for )?{ENGINE}|{STORE}(?: {STORE})*)(?: {PRIVATE})?')
+    standby = database and words.one(r'multi[ -]az')
+    jobs = servers and words.one(r'sqs queue')
     props = {}
     if servers:
         if size := words.one(r't3\.(?:nano|micro|small|medium|large|xlarge|2xlarge)'):
@@ -240,7 +243,7 @@ def network(request, answers, vi, leftovers=None):
                 prompt='Ai được truy cập qua bộ cân bằng tải?' if vi else 'Who can reach the load balancer?',
                 reason='Máy EC2 vẫn ở mạng riêng.' if vi else 'EC2 stays private.',
                 options=[dict(value='public', label='Công khai cho khách' if vi else 'Public for visitors',
-                              description='HTTP, chưa có HTTPS' if vi else 'HTTP without HTTPS', recommended=True),
+                              description='HTTP, chưa có HTTPS' if vi else 'HTTP without HTTPS', recommended=False),
                          dict(value='internal', label='Chỉ nội bộ' if vi else 'Internal only',
                               description='Trong VPC' if vi else 'Within the VPC', recommended=False)])])
         public = choice == 'public'
@@ -314,7 +317,11 @@ def network(request, answers, vi, leftovers=None):
         add(LISTENER, 'http', 'front', 'pool', port=80, protocol='HTTP')
     if database:
         add(SUBNETS, 'storage', *tiers['private'])
-        add(DB, 'database', 'storage', *targets, engine='postgres')
+        add(DB, 'database', 'storage', *targets, engine='postgres', **({'multi_az': True} if standby else {}))
+    if uploads:
+        add('s3.bucket', 'uploads', versioning=dict(versioning_configuration=[dict(status='Enabled')]))
+    if jobs:
+        add('sqs.queue', 'jobs', sqs_managed_sse_enabled=True)
     blueprint = dict(version=VERSION, intent='create', cloud='aws', output_format='terraform',
                      region=next(iter(regions), None), resources=rows, observed_resources=[], constraints={},
                      evidence=[], questions=[], conflicts=[], proposals=[], ready=True)

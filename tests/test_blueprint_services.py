@@ -14,7 +14,7 @@ from iac_agent.terraform import ref
 
 
 def answers(result):
-    return [dict(question_id=q["id"], value=next(o["value"] for o in q["options"] if o.get("recommended")))
+    return [dict(question_id=q["id"], value=next(o["value"] for o in q["options"] if o.get("recommended") or o.get("fallback")))
             for q in result["questions"]]
 
 

@@ -19,14 +19,14 @@ REST = re.compile(r"(?:dung )?mac dinh cho (?:tat ca |cac )?(?:phan|cau) con lai
 
 def options(topic, vi, facts):
     def card(value, label, description, default=False):
-        return dict(value=value, label=label, description=description, **({'recommended': True} if default else {}))
+        return dict(value=value, label=label, description=description, **({'fallback': True} if default else {}))
 
     if topic in ('region', 'website_region'):
         # Language is a proximity hint for Vietnamese. Otherwise use the
         # catalog's Singapore starting point, without inferring user location.
         return [
             card('Singapore', 'Singapore (ap-southeast-1)',
-                 'Gần khách ở Việt Nam và Đông Nam Á.' if vi else 'Starting point near Southeast Asian visitors.', True),
+                 'Gần Đông Nam Á. Ngôn ngữ chỉ là gợi ý yếu.' if vi else 'Near Southeast Asia. Language alone is a weak hint.', True),
             card('Tokyo', 'Tokyo (ap-northeast-1)', 'Gần khách ở Nhật Bản.' if vi else 'For visitors in Japan.'),
             card('Frankfurt', 'Frankfurt (eu-central-1)', 'Gần khách ở châu Âu.' if vi else 'For visitors in Europe.'),
             card('us-east-1', ('Bắc Virginia' if vi else 'Northern Virginia') + ' (us-east-1)',
@@ -40,16 +40,16 @@ def options(topic, vi, facts):
             card('WordPress', 'Blog (WordPress)', 'Khi bạn dùng WordPress.' if vi else 'If you already use WordPress.')]
     if topic == 'website_delivery':
         return [
-            card('Chuẩn bị server trước / prepare server', 'Chuẩn bị server trước' if vi else 'Prepare the server first',
+            card('Chuẩn bị server trước / prepare server', 'Chưa có gói chạy sẵn' if vi else 'No package yet',
                  'Cài web sau, mở HTTP công khai.' if vi else 'Install later on a public HTTP server.', True),
-            card('Chạy public Docker image / container', 'Chạy gói có sẵn (Docker)' if vi else 'Run an existing package (Docker)',
+            card('Chạy public Docker image / container', 'Đã đóng gói để chạy' if vi else 'Already packaged to run',
                  'Khi có gói công khai và biết cổng.' if vi else 'If you know the public image and port.')]
     if topic == 'website_size':
-        labels = (['Nhỏ, web ít khách', 'Vừa, cần thêm bộ nhớ', 'Lớn, ứng dụng nặng'] if vi else
-                  ['Small, light traffic', 'Medium, more memory', 'Large, demanding apps'])
+        labels = (['Dưới khoảng 100 người mỗi ngày', 'Vài trăm đến vài nghìn', 'Nhiều hơn hoặc tăng đột biến'] if vi else
+                  ['Under about 100 people a day', 'Hundreds to a few thousand', 'More or sudden peaks'])
         sizes = [('Nhỏ / small', 't3.micro', 1), ('Cân bằng / balanced', 't3.small', 2),
                  ('Lớn hơn / larger', 't3.medium', 4)]
-        return [card(f'{value} ({kind})', f'{label} ({kind})', f'2 vCPU · {memory} GiB RAM', memory == 1)
+        return [card(f'{value} ({kind})', label, kind, memory == 1)
                 for (value, kind, memory), label in zip(sizes, labels)]
     if topic == 'workload':
         return [
@@ -84,7 +84,7 @@ def resolve_answer(question, text):
     if not rest and not CHOOSE.fullmatch(command):
         return {'question_id': question['id'], 'value': text}
     for option in question.get('options', []):
-        if option.get('recommended'):
+        if option.get('recommended') or option.get('fallback'):
             return {'question_id': question['id'], 'value': option['value'], 'default': True, 'rest': rest}
     return None
 

@@ -139,9 +139,16 @@ class NetworkTests(unittest.TestCase):
             for phrase in phrases:
                 with self.subTest(base=base, phrase=phrase):
                     self.assertTrue(requested(base + ' and ' + phrase))
-                    with self.assertRaises(AgentError) as error:
-                        network(base + ' and ' + phrase, [], True)
-                    self.assertIn(phrase, str(error.exception))
+                    if phrase == 'Multi-AZ' and 'PostgreSQL' in base:
+                        plan = network(base + ' and ' + phrase + ' in Tokyo', [], True)
+                        db = load_hcl(build(plan)['files']['main.tf'])['resource']['aws_db_instance']['database']
+                        self.assertTrue(db['multi_az'])
+                        self.assertFalse(db['publicly_accessible'])
+                        self.assertTrue(db['storage_encrypted'])
+                    else:
+                        with self.assertRaises(AgentError) as error:
+                            network(base + ' and ' + phrase, [], True)
+                        self.assertIn(phrase, str(error.exception))
 
     def test_requested_settings(self):
         b = network('VPC in Tokyo two NAT gateways 2 private EC2 t3.small disk 40 GB', [], False)

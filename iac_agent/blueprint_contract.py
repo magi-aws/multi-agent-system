@@ -15,7 +15,7 @@ SERVICES = {
     "elbv2.listener": ("aws_lb_listener", dict(port=int, protocol=str, certificate_arn=str)),
     "rds.subnet_group": ("aws_db_subnet_group", dict(name=str)),
     "rds.instance": ("aws_db_instance", dict(name=str, instance_type=str, engine=str, engine_version=str,
-        allocated_storage=int, storage_type=str, publicly_accessible=bool, storage_encrypted=bool,
+        allocated_storage=int, multi_az=bool, storage_type=str, publicly_accessible=bool, storage_encrypted=bool,
         deletion_protection=bool, availability_zone=str, port=int)),
     "ecs.cluster": ("aws_ecs_cluster", dict(name=str)),
     "ecs.task_definition": ("aws_ecs_task_definition", dict(family=str)),

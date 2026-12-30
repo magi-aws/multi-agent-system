@@ -40,7 +40,8 @@ class DefaultsTests(unittest.TestCase):
                     if result['status'] == 'SUCCEEDED':
                         break
                     question = result['questions'][0]
-                    self.assertEqual(1, sum(bool(o.get('recommended')) for o in question['options']))
+                    self.assertFalse(any(o.get('recommended') for o in question['options']))
+                    self.assertEqual(1, sum(bool(o.get('fallback')) for o in question['options']))
                     self.assertTrue(all(o.get('description') for o in question['options']))
                     answers.append(resolve_answer(question, 'default'))
                 self.assertEqual('SUCCEEDED', result['status'])
@@ -57,7 +58,7 @@ class DefaultsTests(unittest.TestCase):
         ranges = ['10.0.0.0/24', '10.0.1.0/24']
         cards = options('ec2_subnet', True, {'subnet_cidrs': ranges})
         self.assertEqual(ranges, [o['value'] for o in cards])
-        self.assertEqual([True, False], [bool(o.get('recommended')) for o in cards])
+        self.assertEqual([True, False], [bool(o.get('fallback')) for o in cards])
 
     def test_private_site_cannot_default_to_public_http(self):
         pending = Workflow().run('Create a private website server', [], lambda *_: None)['questions'][0]

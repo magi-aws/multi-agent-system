@@ -106,13 +106,14 @@ class WebsiteTests(unittest.TestCase):
             self.assertIn('ap-southeast-1', region['options'][0]['label'])
             self.assertTrue(region['options'][0]['description'])
             size = question('website_size', vi)
-            for option, memory in zip(size['options'], [1, 2, 4]):
-                self.assertIn(f'{memory} GiB', option['description'])
-                self.assertIn('2 vCPU', option['description'])
+            for option, kind in zip(size['options'], ['t3.micro', 't3.small', 't3.medium']):
+                self.assertEqual(kind, option['description'])
+                self.assertIn(kind, option['value'])
+                self.assertNotRegex(option['label'], r't3\.|GiB|vCPU|RAM')
             self.assertNotIn('2.000', size['reason'])
             self.assertNotIn('2,000', size['reason'])
             self.assertNotIn('Next.js', size['reason'])
-            self.assertEqual('2 vCPU · 4 GiB RAM', size['options'][-1]['description'])
+            self.assertFalse(any(o.get('recommended') for o in size['options']))
 
     def test_exact_reported_prompt_routes_to_website_assistance(self):
         self.assertTrue(requested(REQUEST, []))

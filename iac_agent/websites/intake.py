@@ -140,13 +140,13 @@ QUESTIONS = {
         'Đặt máy gần khách thì trang mở nhanh hơn.',
         'Where should the website server run?',
         'Choose a location near visitors or type another region code.'),
-    'website_size': ('Bạn muốn máy mạnh cỡ nào?',
+    'website_size': ('Mỗi ngày có khoảng bao nhiêu người dùng?',
         'Chưa chắc thì cứ chọn máy nhỏ, sau này đổi lên lúc nào cũng được.',
-        'Which starting server size would you like?',
+        'How many people will use it each day?',
         'The choices below describe server resources, not measured application capacity. You can ask for advice before choosing.'),
-    'website_delivery': ('Website của bạn đã đóng gói sẵn bằng Docker chưa?',
+    'website_delivery': ('Bạn đã viết trang web đến đâu?',
         'Chưa có thì mình chuẩn bị máy kèm một trang thử, bạn cài website vào sau. Có rồi thì mình cho máy chạy luôn gói đó.',
-        'Prepare the server first, or run your public Docker image?',
+        'How far along is your website code?',
         'Prepare creates a server with an Nginx check page for later app installation through AWS Session Manager. Container mode needs your public image and its HTTP port.'),
     'website_image': ('Tên gói Docker của bạn là gì?', 'Ví dụ nginx:stable. Nếu không rõ, bạn hỏi người đóng gói giúp. Đừng gửi mật khẩu hay token nhé.',
         'What is your public Docker image?', 'Ask your developer for the package name and version. Do not send passwords or tokens.'),
@@ -265,5 +265,6 @@ def missing_questions(facts, vi):
             if field in facts:
                 for option in pending['options']:
                     option.pop('recommended', None)
+                    option.pop('fallback', None)
             questions.append(pending)
     return questions

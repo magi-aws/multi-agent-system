@@ -65,7 +65,7 @@ class ClarificationTests(unittest.TestCase):
         self.assertEqual(answers, context['answers'])
         self.assertEqual('eu-central-1', context['evidence']['facts']['region'])
         self.assertEqual(context['pending_question']['options'], pending['options'])
-        self.assertEqual('2 vCPU · 4 GiB RAM', pending['options'][-1]['description'])
+        self.assertEqual('t3.medium', pending['options'][-1]['description'])
         self.assertNotIn('Next.js', str(context))
         self.assertEqual(2, model.generate.call_count)
 
