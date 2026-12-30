@@ -173,6 +173,12 @@ def layout(xml):
         need(c["style"].get("entryY") != "1", 14, c)
         need(set(c["value"].split(" / ")) <= {"", "HTTP", "HTTPS", "TCP", "UDP"}, 19, c)
         lines = segments(c, cells)
+        # An arrow may cross a frame but must not run along its border.
+        for x, y, w, h in () if hidden(c) else lines:
+            for f in frames.values():
+                fx, fy, fw, fh = f["abs"]
+                need(hidden(f) or not (w < 1 < h and min(abs(x-fx), abs(x-fx-fw)) < 3 and y < fy+fh and fy < y+h
+                                       or h < 1 < w and min(abs(y-fy), abs(y-fy-fh)) < 3 and x < fx+fw and fx < x+w), 18, c)
         for other in icons.values():
             if other["id"] in (c["source"], c["target"]) or hidden(other) and not hidden(c):
                 continue

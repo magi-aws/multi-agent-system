@@ -399,9 +399,10 @@ def _layout(doc, candidate_hash, blueprint, defaults):
             into, out_at, in_at = right, 0.25, 0.25
             start, end = (x+w+30, tx-44) if right else (x-30, tx+tw+44)
             lane = min(middle, target_middle)-40
-            if shared:
-                cell.set("style", ARROW + FONT + "exitX=0.5;exitY=0;entryX=1;entryY=0.25;")
-                for px, py in [(sx, lane), (end, lane), (end, ty+round(th*in_at))]:
+            if kinds.get(target) == "internet_gateway":
+                cell.set("style", ARROW + FONT + "exitX=0.5;exitY=0;entryX=0.85;entryY=0.14;entryPerimeter=0;")
+                beside = tx + tw*0.85  # The gateway sits on the VPC border, so come down next to that line.
+                for px, py in [(sx, lane), (beside, lane)]:
                     ET.SubElement(points, "mxPoint", x=str(px), y=str(py))
                 continue
         elif ty > y:
@@ -412,8 +413,27 @@ def _layout(doc, candidate_hash, blueprint, defaults):
                 ET.SubElement(points, "mxPoint", x=str(px), y=str(lane))
             continue
         else:
-            right, into, out_at, in_at = True, ex > sx+60, 0.75, 0.75
-            start, end, lane = sx+74, ex+(-74 if into else 74), middle-CENTER-LANE//2+7
+            # Across, then straight up to just below the target's label: a single bend.
+            def clear(x1, y1, x2, y2):
+                return not any(kinds.get(k) in ICONS and k not in (source, target)
+                               and min(x1, x2) < b[0]+b[2] and b[0] < max(x1, x2)+1
+                               and min(y1, y2) < b[1]+b[3]+20 and b[1] < max(y1, y2)+1 for k, b in boxes.items())
+            low = 1 + 22/th
+            up = f"entryX=0.5;entryY={low:.4f};entryPerimeter=0;"
+            if abs(ex-sx) < 3:
+                cell.set("style", ARROW + FONT + "exitX=0.5;exitY=0;" + up)
+                continue
+            if clear(sx, middle, ex, middle) and clear(ex, middle, ex, ty+th+24):
+                cell.set("style", ARROW + FONT + f"exitX={int(ex > sx)};exitY=0.5;" + up)
+                ET.SubElement(points, "mxPoint", x=str(ex), y=str(middle))
+                continue
+            # Something stands in the way: use the lane between the rows.
+            side = sx+74 if ex > sx else sx-74
+            lane = middle-CENTER-LANE//2+7
+            cell.set("style", ARROW + FONT + f"exitX={int(ex > sx)};exitY=0.75;" + up)
+            for px, py in [(side, y+round(h*0.75)), (side, lane), (ex, lane)]:
+                ET.SubElement(points, "mxPoint", x=str(px), y=str(py))
+            continue
         cell.set("style", ARROW + FONT + f"exitX={int(right)};exitY={out_at};entryX={int(not into)};entryY={in_at};")
         leave, arrive = y+round(h*out_at), ty+round(th*in_at)
         for px, py in [(start, leave), (start, lane), (end, lane), (end, arrive)]:

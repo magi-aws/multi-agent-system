@@ -15,7 +15,7 @@ AWS takes precedence over video guidance. Existing v1 files remain immutable.
 11. [AWS] Preserve icon shape, orientation and colors. [Video] Service icons 60 px, resources 36 px.
 12. [AWS] Arial 12 pt, two lines maximum for service names. Keep words and Amazon/AWS prefixes together.
 13. [AWS] Start with full names. [MAGI] Keep AWS names in English in every language.
-14. [MAGI] One line below each icon. Display the user name in title case with spaces and uppercase abbreviations, preserving intentional capitals. Suggest ≤20 lowercase hyphenated characters. Middle-shorten long labels, retain original names for hover, accessibility, inspector and details. Otherwise use AWS names and number duplicates. Downward arrows run straight down behind the label, which floats on the line; no arrow ends at the bottom edge. Arrows from one icon share a trunk before they branch, and upward arrows keep to their own lane.
+14. [MAGI] One line below each icon. Display the user name in title case with spaces and uppercase abbreviations, preserving intentional capitals. Suggest ≤20 lowercase hyphenated characters. Middle-shorten long labels, retain original names for hover, accessibility, inspector and details. Otherwise use AWS names and number duplicates. Downward arrows run straight down behind the label, which floats on the line; no arrow ends at the bottom edge. Arrows from one icon share a trunk before they branch, sources with one target join a shared line, and every arrow takes the route with the fewest bends that stays clear of other icons. Upward arrows end just below the label.
 15. [Video] Back labels with the canvas color and pad both ends.
 16. [AWS] Solid 1.25 pt open arrows, straight or orthogonal.
 17. [MAGI] Show request direction only.
