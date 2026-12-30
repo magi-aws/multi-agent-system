@@ -194,7 +194,15 @@ class RunStore:
                 (scope, key, digest, _encode(response)),
             )
 
-    def create(self, text, key, reply_language=None, default_topic=None):
+    def certify(self, text, design):
+        # Keep only a digest. Clients cannot supply arbitrary frozen requirements.
+        stamp = uuid.uuid4().hex
+        digest = hashlib.sha256(_encode([text, design]).encode()).hexdigest()
+        with self._write(stamp) as conn:
+            self._remember(conn, "design", stamp, digest, True)
+        return stamp
+
+    def create(self, text, key, reply_language=None, default_topic=None, design=None):
         # The app reconciles generation receipts against the exact task text.
         digest = hashlib.sha256(_encode(text).encode()).hexdigest()
         with self._write("create:" + (key or "")) as conn:
@@ -211,6 +219,14 @@ class RunStore:
                 "answers": [],
                 "messages": [{"role": "user", "text": text}],
             }
+            if design is not None:
+                stamp = design.get('stamp') if isinstance(design, dict) else None
+                payload = {k: v for k, v in design.items() if k != 'stamp'} if stamp else {}
+                fingerprint = hashlib.sha256(_encode([text, payload]).encode()).hexdigest()
+                if not isinstance(stamp, str) or not self._existing(conn, 'design', stamp, fingerprint):
+                    raise RequestError(409, 'INVALID_DESIGN', 'Prepare the design again.')
+                run.update(requirements=payload['requirements'], answers=payload['answers'])
+                conn.execute("DELETE FROM idempotency WHERE scope='design' AND key=?", (stamp,))
             if default_topic:
                 run['default_topic'] = default_topic
             if reply_language:

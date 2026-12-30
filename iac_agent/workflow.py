@@ -163,7 +163,7 @@ class Workflow:
         return catalog.apply_ec2_access_policy(facts, request, answers, self.ec2_access_policy), unsupported
 
     def run(self, request: str, answers: list[dict], update: ProgressCallback, *, frozen=None,
-            checkpoint=None, checkpoint_callback=None, language=None) -> dict:
+            checkpoint=None, checkpoint_callback=None, language=None, prepare_only=False) -> dict:
         language = language or reply_language(request, answers)
         current_update(metadata={"llm_call_mode": self.llm_call_mode,
                                  "ec2_access_policy": self.ec2_access_policy})
@@ -173,7 +173,7 @@ class Workflow:
         check_scope(request)
         if self.intake_mode == "blueprint":
             from .blueprint import run
-            return run(self, request, answers, update, frozen, language)
+            return run(self, request, answers, update, frozen, language, prepare_only=prepare_only)
         if not frozen and self.intake_provider == "fixture":
             from .coverage import plain
             text = plain(request)
@@ -207,7 +207,7 @@ class Workflow:
 
         if (frozen and frozen.get('profile') == 'web_server') or (frozen is None and requested(request, answers)):
             self._input_context(request, answers)
-            return run_website(request, answers, update, language=language, generate=self._generate if self.model else None,
+            return run_website(request, answers, update, language=language, prepare_only=prepare_only, generate=self._generate if self.model else None,
                                frozen=frozen, validator=self.terraform, validation=self.validation,
                                provider=self.provider, cost_estimator=self.cost_estimator)
         if frozen is None:
@@ -236,6 +236,8 @@ class Workflow:
             if frozen["catalog_version"] != catalog.CATALOG_VERSION:
                 raise AgentError("CATALOG_VERSION_CHANGED", "Catalog đã đổi. Hãy tạo run mới cho yêu cầu này.")
             requirements = frozen
+        if prepare_only:
+            return dict(status="READY", requirements=requirements)
         state = GraphState(context=RunContext(requirements, update), stage="plan")
         if checkpoint:
             state.update({key: value for key, value in checkpoint.items()

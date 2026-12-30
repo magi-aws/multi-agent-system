@@ -106,7 +106,7 @@ def build(blueprint, answers=(), language="en", workflow=None, progress=None):
         return dict(status="WAITING_FOR_INPUT", questions=[q.question], assumptions=plan.assumptions)
 
 
-def run(workflow, request, answers, update, frozen, language):
+def run(workflow, request, answers, update, frozen, language, *, prepare_only=False):
     context = workflow._input_context(request, answers)
     update("REQUIREMENTS")
     if frozen:
@@ -123,6 +123,15 @@ def run(workflow, request, answers, update, frozen, language):
             return b
 
         blueprint = workflow._generate_intake(PROMPT, context, accept)
+    if prepare_only:
+        plan = Plan(blueprint, answers, language)
+        try:
+            document = plan.compile()
+        except Question as q:
+            return dict(status="WAITING_FOR_INPUT", questions=[q.question])
+        return dict(status="READY", requirements=dict(profile="blueprint", blueprint=blueprint),
+                    spec=dict(region=document["provider"]["aws"]["region"], resources=list(document["resource"])),
+                    cloudformation=bool(plan.cloud_document()))
     result = build(blueprint, answers, language, workflow, update)
     if result["status"] == "WAITING_FOR_INPUT":
         require(len(answers) < MAX_ANSWERS, "blueprint.answer_limit")

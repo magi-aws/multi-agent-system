@@ -204,6 +204,11 @@ def create_app(
         from .telemetry import operational_status
         return operational_status(service)
 
+    @app.post("/api/v1/designs")
+    async def prepare_design(request: Request):
+        body, _ = await read_submission(request, maximum=1_000_000)
+        return await run_in_threadpool(service.prepare, body)
+
     @app.post("/api/v1/runs", status_code=202)
     async def create_run(request: Request):
         body, key = await read_submission(request)

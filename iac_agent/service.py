@@ -113,14 +113,47 @@ class RunService:
         else:
             self._process(run_id, job)
 
+    def prepare(self, body):
+        """Resolve catalog questions without submitting a job or rendering code."""
+        text = normalize_input(body.get('text'), MAX_REQUEST_LENGTH)
+        language = body.get('reply_language', 'en')
+        answers = body.get('answers', [])
+        topic = body.get('default_topic')
+        if (language not in ('en', 'vi') or not isinstance(answers, list) or len(answers) > MAX_ANSWERS
+                or not all(isinstance(a, dict) and isinstance(a.get('question_id'), str)
+                           and isinstance(a.get('value'), str) and set(a) <= {'question_id', 'value', 'default', 'rest'}
+                           for a in answers)):
+            raise RequestError(400, 'INVALID_INPUT', 'Invalid design inputs.')
+        for answer in answers:
+            normalize_input(answer['value'], 1000)
+        try:
+            with Budget(self.budget_limits).activate():
+                while True:
+                    result = self.workflow.run(text, answers, lambda *_: None, language=language, prepare_only=True)
+                    if result['status'] == 'READY':
+                        design = dict(requirements=result['requirements'], answers=answers)
+                        design['stamp'] = self.store.certify(text, design)
+                        return dict(design=design, spec=result.get('spec') or result['requirements']['spec'],
+                                    cloudformation=result.get('cloudformation', True))
+                    question = result['questions'][0]
+                    default = resolve_answer(question, 'default') if topic in ('rest', question['id']) else None
+                    if not default or any(a['question_id'] == question['id'] for a in answers):
+                        return dict(question=question, answers=answers)
+                    if len(answers) >= MAX_ANSWERS:
+                        raise RequestError(409, 'ANSWER_LIMIT', 'Too many answers.')
+                    answers.append(default)
+        except AgentError as error:
+            return dict(error=assistant_turn(dict(status='FAILED', error=dict(code=error.code, message=str(error))),
+                                             language)['error'])
+
     def create(self, body, key):
-        if (set(body) - {"reply_language", "default_topic"} != {"text"}
+        if (set(body) - {"reply_language", "default_topic", "design"} != {"text"}
                 or body.get('default_topic') not in (None, 'region', 'website_region', 'website_application',
                                                      'website_size', 'website_delivery', 'rest')
                 or body.get("reply_language", "en") not in ("vi", "en")):
             raise RequestError(400, "INVALID_INPUT", "Cần có text và nếu có reply_language thì giá trị phải là en hoặc vi.")
         accepted, created = self.store.create(
-            normalize_input(body["text"], MAX_REQUEST_LENGTH), key, body.get("reply_language"), body.get("default_topic")
+            normalize_input(body["text"], MAX_REQUEST_LENGTH), key, body.get("reply_language"), body.get("default_topic"), body.get("design")
         )
         if created:
             self._submit(accepted["run_id"], 1)

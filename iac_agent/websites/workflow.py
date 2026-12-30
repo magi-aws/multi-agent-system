@@ -14,7 +14,7 @@ from .intake import PROMPT, VERSION, access_question, fixture, ground_unknown_ap
 from .terraform import guide, render, verify
 
 
-def run_website(request, answers, update, *, language, generate=None, frozen=None, validator=None,
+def run_website(request, answers, update, *, language, prepare_only=False, generate=None, frozen=None, validator=None,
                 validation='catalog', provider='fixture', cost_estimator=None):
     vi = language == 'vi'
     if frozen is None:
@@ -39,6 +39,8 @@ def run_website(request, answers, update, *, language, generate=None, frozen=Non
         if frozen.get('catalog_version') != VERSION:
             raise AgentError('CATALOG_VERSION_CHANGED', 'Website profile changed; start a new request.')
         requirements, spec = frozen, frozen['spec']
+    if prepare_only:
+        return dict(status='READY', requirements=requirements)
     update('DESIGN', {'requirements': requirements})
     update('GENERATING')
     source = render(spec)
