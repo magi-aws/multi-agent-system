@@ -25,6 +25,12 @@ class ClarificationTests(unittest.TestCase):
                 self.assertIn(expected, pending['prompt'])
                 self.assertEqual('Máy cô lập, không inbound, không NAT', pending['options'][0]['value'])
 
+    def test_unsupported_workload_explains_next_steps_in_reply_language(self):
+        for lang, reason in [('en', 'For example'), ('vi', 'Mục đích')]:
+            with self.subTest(language=lang):
+                result = Workflow().run('Create an API', [], lambda *_: None, language=lang)
+                self.assertIn(reason, result['questions'][0]['reason'])
+
     def test_reply_language_cannot_change_terraform(self):
         for request, answers in [
             ('Create S3 with versioning in Tokyo', []),
@@ -40,6 +46,8 @@ class ClarificationTests(unittest.TestCase):
                 self.assertEqual(en['files']['main.tf'], vi['files']['main.tf'])
                 self.assertEqual(en['report']['candidate_sha256'], vi['report']['candidate_sha256'])
                 if answers:
+                    for result in (en, vi):
+                        self.assertIn('Tokyo (ap-northeast-1)', result['assistant_message'])
                     self.assertIn('Chưa có gì được tạo trên AWS', vi['assistant_message'])
                     self.assertIn('No AWS resources were created', en['assistant_message'])
 

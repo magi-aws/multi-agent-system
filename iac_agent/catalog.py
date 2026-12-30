@@ -10,6 +10,7 @@ from .providers import AgentError
 CATALOG_VERSION = "aws-isolated-v1"
 REGIONS = {
     "ap-southeast-1": "Singapore",
+    "ap-southeast-2": "Sydney",
     "ap-northeast-1": "Tokyo",
     "us-east-1": "N. Virginia",
     "us-west-2": "Oregon",
@@ -78,8 +79,8 @@ class Question:
 CHECKLIST = {
     "workload": Question("workload", "Bạn muốn tạo mạng riêng, máy EC2 cô lập hay nơi lưu file S3?",
                          "Mục đích này quyết định mẫu hạ tầng cần dùng."),
-    "region": Question("region", "Bạn muốn đặt tài nguyên ở khu vực nào?",
-                       "Có thể chọn khu vực AWS hoặc cho biết nơi dữ liệu bắt buộc phải lưu.",
+    "region": Question("region", "Bạn muốn đặt resource ở Region nào?",
+                       "Có thể chọn AWS Region hoặc cho biết nơi dữ liệu bắt buộc phải lưu.",
                        ("Singapore", "Tokyo", "Frankfurt", "us-east-1")),
     "ec2_access": Question("ec2_access", "Máy EC2 có cần kết nối ra ngoài hoặc có người truy cập vào không?",
                            "Mẫu cô lập phù hợp khi máy không cần kết nối Internet hoặc nhận truy cập.",
@@ -314,7 +315,7 @@ def compile_dod(spec: dict) -> list[dict]:
 
     add("aws.region", spec["region"], "region", "Region của AWS Provider.")
     add("catalog.workloads", [spec[key] for key in ("vpc", "ec2", "s3")],
-        "workload", "Số lượng và loại tài nguyên đúng mẫu.")
+        "workload", "Số lượng và loại resource đúng mẫu.")
     if spec["vpc"]:
         add("vpc.cidr", spec["vpc_cidr"], "vpc_cidr", "Dải IPv4 của VPC.")
         add("subnet.isolated", spec["subnet_cidrs"], "subnet_cidrs", "Subnet thuộc đúng VPC và route table cô lập.")
@@ -324,7 +325,7 @@ def compile_dod(spec: dict) -> list[dict]:
         add("ec2.ami", spec["ami"], "ami", "AMI hoặc biến AMI.")
         if spec.get("tcp_port"):
             add("ec2.ingress", ingress(spec), "tcp_port", "Chỉ cho phép quy tắc TCP đã chọn.")
-        add("ec2.isolated", True, "catalog_policy", "Tắt IPv4 công khai, IMDSv2, EBS mã hóa và chặn lưu lượng đi.")
+        add("ec2.isolated", True, "catalog_policy", "Tắt IPv4 công khai, IMDSv2, EBS mã hóa và chặn traffic đi.")
     if spec["s3"]:
         add("s3.private", True, "catalog_policy", "Đúng bucket được chặn public access và dùng SSE-S3.")
         add("s3.name", spec["bucket_name"], "bucket_name", "Tên bucket hoặc cách chọn tên.")

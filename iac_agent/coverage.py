@@ -200,7 +200,7 @@ CONFLICTS = {
     "ec2.subnet.cidr_block": ("subnet ranges that overlap or fall outside the VPC", "dải IP subnet trùng nhau hoặc nằm ngoài VPC"),
     "network.zone_count": ("inconsistent subnet counts or an unsupported number of zones",
                            "số subnet không khớp hoặc số zone ngoài phạm vi hỗ trợ"),
-    "ec2.subnet.availability_zone": ("an Availability Zone outside the chosen region", "Availability Zone không thuộc khu vực đã chọn"),
+    "ec2.subnet.availability_zone": ("an Availability Zone outside the chosen region", "Availability Zone không thuộc Region đã chọn"),
 }
 
 
@@ -216,8 +216,8 @@ def explain(message, language):
                 CONFLICTS[field][language == "vi"] if field in CONFLICTS else
                 SERVICES.get(field.split(".")[0], field) for field in fields))
             if language == "vi":
-                return f"Danh mục AWS hiện tại chưa hỗ trợ: {names}. Mình chưa tạo gì, để không giao thiếu phần bạn cần."
-            return f"The current AWS catalog does not support: {names}. Nothing was generated, so no part goes missing unnoticed."
+                return f"Danh mục AWS hiện tại chưa hỗ trợ: {names}. Mình chưa tạo code vì thiết kế sẽ thiếu những phần này."
+            return f"The current AWS catalog does not support: {names}. I haven’t generated code because the design would be incomplete."
     parts = list(dict.fromkeys(KNOWN[item.casefold()] for item in message[len(prefix):].split("; ")
                                if item.casefold() in KNOWN))
     if len(parts) > 1 and "Kết nối mạng ngoài mẫu cô lập" in parts:
@@ -227,9 +227,9 @@ def explain(message, language):
     words = VIETNAMESE if language == "vi" else ENGLISH
     names = ", ".join(words.get(part, part) for part in parts)
     if language == "vi":
-        return (f"Danh mục AWS hiện tại chưa hỗ trợ: {names}. Mình chưa tạo gì, để không giao thiếu phần bạn cần.\n\n"
-                "Bạn có thể bỏ các phần này rồi gửi lại, hoặc chọn một mẫu có sẵn: máy chủ chạy website, "
+        return (f"Danh mục AWS hiện tại chưa hỗ trợ: {names}. Mình chưa tạo code vì thiết kế sẽ thiếu những phần này.\n\n"
+                "Bạn có thể bỏ các phần này rồi gửi lại, hoặc chọn một mẫu có sẵn: server chạy website, "
                 "VPC với EC2 cô lập, S3 bucket riêng tư.")
-    return (f"The current AWS catalog does not support: {names}. Nothing was generated, so no part goes missing unnoticed.\n\n"
+    return (f"The current AWS catalog does not support: {names}. I haven’t generated code because the design would be incomplete.\n\n"
             "You can leave these parts out and send the request again, or pick a ready template: a website server, "
             "a private network with an isolated EC2 instance, or private S3 storage.")

@@ -63,7 +63,7 @@ def package(plan, workflow=None, progress=None):
              "graph.json": json_text(graph), "architecture.drawio": xml, "check-report.json": json_text(report)}
     if profile == "terraform":
         files[".terraform.lock.hcl"] = workflow.terraform.lock
-    notes = ["# MAGI AWS", "Terraform · " + region, "Review requirements.json and check-report.json before use.",
+    notes = ["# Terraform", "AWS Region · " + region, "Review requirements.json and check-report.json before use.",
              "Xem yêu cầu và kết quả kiểm tra trước khi sử dụng."]
     if plan.deferred:
         notes.append("Deferred / Chưa tạo, cần bạn quyết định — " + ", ".join(map(plan.call, plan.deferred)))
@@ -89,7 +89,7 @@ def package(plan, workflow=None, progress=None):
     files["manifest.json"] = json_text(dict(candidate_sha256=digest, profile=profile,
         architecture_standard=graph["standard"], artifacts={
             name: dict(sha256=sha256(content), bytes=len(content.encode())) for name, content in files.items()}))
-    place = REGIONS.get(region, region)
+    place = f"{REGIONS[region]} ({region})" if region in REGIONS else region
     services = ", ".join(label for kind, label in (
         ("aws_vpc", "VPC"), ("aws_nat_gateway", "NAT gateway"), ("aws_lb", "Load Balancer"),
         ("aws_instance", "EC2"), ("aws_db_instance", "RDS"), ("aws_s3_bucket", "S3"),
@@ -104,9 +104,9 @@ def package(plan, workflow=None, progress=None):
     if parsed["resource"].get("aws_ecs_task_definition"):
         message += " Phải thay image mẫu." if plan.vi else " Replace the placeholder image."
     if any(a["field"].endswith(".protocol") and "certificate" in a["reason"] for a in plan.assumptions):
-        message += " Thiếu chứng chỉ nên dùng HTTP." if plan.vi else " No certificate supplied. Using HTTP."
+        message += " Thiếu certificate nên dùng HTTP." if plan.vi else " No certificate supplied. Using HTTP."
     if graph["access"]["danger"]:
-        message += (" Cảnh báo! Cổng mở cho mọi người: " if plan.vi else " Warning! Ports open to everyone: ") + ", ".join(graph["access"]["danger"])
+        message += (" Cảnh báo! Port mở cho mọi người: " if plan.vi else " Warning! Ports open to everyone: ") + ", ".join(graph["access"]["danger"])
     return dict(status="SUCCEEDED", report=report, files=files, assumptions=plan.assumptions,
                 requirements=requirements, assistant_message=message)
 

@@ -239,7 +239,7 @@ def guide(spec):
     return f"""# Amazon CloudFront + Amazon S3
 
 After deployment, put {spec['default_page']} and public files in ./site. Upload and refresh cached pages.
-Sau khi triển khai, đặt {spec['default_page']} và các file cho khách xem vào ./site. Tải lên và làm mới bộ nhớ đệm.
+Sau khi deploy, đặt {spec['default_page']} và các file cho khách xem vào ./site. Tải lên và làm mới cache.
 
 ```sh
 {UPLOAD}

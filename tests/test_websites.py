@@ -179,6 +179,10 @@ class WebsiteTests(unittest.TestCase):
         spec, pending = resolve(FACTS, ['PostgreSQL database'], True)
         self.assertIsNone(spec)
         self.assertEqual('website_scope', pending['id'])
+        for value in ('Chuẩn bị máy chủ trước', 'Chuẩn bị server trước'):
+            with self.subTest(value=value):
+                result = fixture(REQUEST, [dict(question_id='website_scope', value=value)])
+                self.assertTrue(result['facts']['server_first'])
         spec, pending = resolve(FACTS | {'server_first': True}, ['PostgreSQL database'], True)
         self.assertIsNone(pending)
         self.assertEqual(['PostgreSQL database'], spec['deferred_requirements'])

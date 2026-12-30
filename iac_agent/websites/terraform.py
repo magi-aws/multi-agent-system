@@ -133,7 +133,7 @@ This package is generated infrastructure, not a deployed or tested website.
 Review the Terraform, IAM role and bootstrap before running init/plan/apply in your AWS account.
 You need AWS permissions for the declared EC2/VPC/IAM resources, iam:PassRole and ssm:GetParameter.
 The AMI is resolved from AWS's public Amazon Linux 2023 kernel-6.1 x86_64 parameter in the chosen region.
-Apply requires AWS credentials; MAGI-AWS has not applied it.
+No resources have been created. Applying this configuration requires AWS credentials.
 
 After your own successful apply, obtain public_ip and instance_id from Terraform outputs.
 Open http://PUBLIC_IP and inspect cloud-init logs if bootstrap fails. The public IP may change.

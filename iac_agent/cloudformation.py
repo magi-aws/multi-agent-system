@@ -7,6 +7,7 @@ import tempfile
 
 import yaml
 
+from .catalog import REGIONS
 from .terraform import json_text
 
 
@@ -23,7 +24,7 @@ def rules(items):
 def render(document):
     resources = document["resource"]
     region = document["provider"]["aws"]["region"]
-    stack = {"AWSTemplateFormatVersion": "2010-09-09", "Description": f"MAGI AWS - use region {region}"}
+    stack = {"AWSTemplateFormatVersion": "2010-09-09", "Description": f"AWS Region {region}"}
     parameters = {}
     output = {}
 
@@ -137,6 +138,7 @@ def guide(template):
     """How to run the stack, for someone doing it the first time."""
     stack = yaml.safe_load(template)
     region = stack["Description"].rsplit(" ", 1)[-1]
+    place = f"{REGIONS[region]} ({region})" if region in REGIONS else region
     iam = any(r["Type"].startswith("AWS::IAM::") for r in stack["Resources"].values())
     asked = [name for name, value in stack.get("Parameters", {}).items() if "Default" not in value]
     values = "".join(f" ParameterKey={name},ParameterValue=..." for name in asked)
@@ -145,15 +147,15 @@ def guide(template):
 
     def steps(vi):
         lines = [
-            f"Mở CloudFormation trên AWS Console và chọn khu vực {region}." if vi else
-            f"Open CloudFormation in the AWS Console and switch to region {region}.",
+            f"Mở CloudFormation trên AWS Console và chọn {place}." if vi else
+            f"Open CloudFormation in the AWS Console and switch to {place}.",
             "Chọn Create stack > Upload a template file, tải lên template.yaml." if vi else
             "Choose Create stack > Upload a template file and upload template.yaml.",
         ]
         if asked:
             lines.append(("Điền: " if vi else "Fill in: ") + ", ".join(asked) + ".")
         if iam:
-            lines.append("Ở bước cuối, tick ô cho phép tạo IAM. Máy chủ cần quyền này để bạn quản trị qua Session Manager." if vi else
+            lines.append("Ở bước cuối, tick ô cho phép tạo IAM. Server cần quyền này để bạn quản trị qua Session Manager." if vi else
                          "On the last step, tick the box that allows IAM resources. The server needs them for Session Manager access.")
         lines.append("Xem lại chi phí ước tính trước khi tạo. AWS bắt đầu tính tiền khi stack chạy." if vi else
                      "Review the estimated cost first. AWS charges start once the stack is running.")
@@ -163,6 +165,6 @@ def guide(template):
 
     return (f"# CloudFormation\n\n## Tiếng Việt\n\n{steps(True)}\n\n## English\n\n{steps(False)}\n\n"
             f"## AWS CLI\n\n```\n{command}\n```\n\n"
-            "cfn-lint.json: static check only, not a deployment test / chỉ là kiểm tra tĩnh, chưa phải triển khai thử.\n"
+            "cfn-lint.json: static check only, not a deployment test / chỉ là kiểm tra tĩnh, chưa phải deploy thử.\n"
             "Do not also apply the Terraform package: it would create everything twice / "
             "Không chạy thêm gói Terraform, nếu không mọi thứ sẽ bị tạo hai lần.\n")

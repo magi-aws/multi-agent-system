@@ -317,7 +317,7 @@ class Plan:
             cards = options("region", self.vi, {})
             if "/region" in self.questions:
                 cards = self.questions["/region"]["options"]
-            value = self.ask("/region", "Chọn vùng AWS" if self.vi else "Choose an AWS region", cards)
+            value = self.ask("/region", "Chọn AWS Region" if self.vi else "Choose an AWS region", cards)
             region = {"Singapore": "ap-southeast-1", "Tokyo": "ap-northeast-1", "Frankfurt": "eu-central-1"}.get(value, value)
             require(re.fullmatch(r'[a-z]{2}(-[a-z]+)+-\d', region), "blueprint.region")
         if not region:

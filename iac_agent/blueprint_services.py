@@ -361,7 +361,7 @@ class Applications:
         if protocol in ("HTTPS", "TLS") and not p.get("certificate_arn"):
             require(protocol == "HTTPS", LISTENER + ".certificate_arn")
             p["protocol"] = self.plan.assume(self.listener + ".protocol", "HTTP",
-                "No certificate, HTTP only / Thiếu chứng chỉ, chỉ dùng HTTP")
+                "No certificate, HTTP only / Thiếu certificate, chỉ dùng HTTP")
         if "certificate_arn" in p:
             region = self.plan.document["provider"]["aws"]["region"]
             require(protocol in ("TLS", "HTTPS") and re.fullmatch(

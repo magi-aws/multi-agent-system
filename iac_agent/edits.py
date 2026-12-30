@@ -23,11 +23,11 @@ PACKAGES = {("static", static.VERSION): static, (None, isolated_edits.VERSION): 
 NAMES = {
     "default_page": "trang mặc định",
     "disk_size": "dung lượng đĩa (GiB)", "http_source": "nguồn HTTP", "application": "tên ứng dụng",
-    "delivery": "cách cài đặt", "image": "gói Docker", "port": "cổng trong Docker",
-    "instance_type": "cỡ máy chủ", "versioning": "giữ bản cũ của tệp", "bucket_name": "tên bucket",
+    "delivery": "cách cài đặt", "image": "gói Docker", "port": "port trong Docker",
+    "instance_type": "cỡ server", "versioning": "giữ bản cũ của tệp", "bucket_name": "tên bucket",
     "vpc_cidr": "dải địa chỉ mạng", "region": "Region", "s3": "Amazon S3", "ec2": "Amazon EC2",
     "append": "subnet", "drop": "subnet", "rule": "quy tắc kết nối đến (TCP)",
-    "tcp_port": "cổng TCP", "tcp_source": "địa chỉ nguồn", "subnet": "dải địa chỉ của subnet",
+    "tcp_port": "port TCP", "tcp_source": "địa chỉ nguồn", "subnet": "dải địa chỉ của subnet",
 }
 
 

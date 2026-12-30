@@ -240,7 +240,7 @@ def network(request, answers, vi, leftovers=None):
         if choice not in ('public', 'internal'):
             return dict(status='WAITING_FOR_INPUT', questions=[dict(
                 id='network_access', topic='network_access', answer_schema={'type': 'string'},
-                prompt='Ai được truy cập qua bộ cân bằng tải?' if vi else 'Who can reach the load balancer?',
+                prompt='Ai được truy cập qua load balancer?' if vi else 'Who can reach the load balancer?',
                 reason='Máy EC2 vẫn ở mạng riêng.' if vi else 'EC2 stays private.',
                 options=[dict(value='public', label='Công khai cho khách' if vi else 'Public for visitors',
                               description='HTTP, chưa có HTTPS' if vi else 'HTTP without HTTPS', recommended=False),

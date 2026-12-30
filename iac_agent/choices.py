@@ -26,7 +26,7 @@ def options(topic, vi, facts):
         # catalog's Singapore starting point, without inferring user location.
         return [
             card('Singapore', 'Singapore (ap-southeast-1)',
-                 'Gần Đông Nam Á. Ngôn ngữ chỉ là gợi ý yếu.' if vi else 'Near Southeast Asia. Language alone is a weak hint.', True),
+                 'Gần khách ở Việt Nam và Đông Nam Á.' if vi else 'For visitors in Southeast Asia.', True),
             card('Tokyo', 'Tokyo (ap-northeast-1)', 'Gần khách ở Nhật Bản.' if vi else 'For visitors in Japan.'),
             card('Frankfurt', 'Frankfurt (eu-central-1)', 'Gần khách ở châu Âu.' if vi else 'For visitors in Europe.'),
             card('us-east-1', ('Bắc Virginia' if vi else 'Northern Virginia') + ' (us-east-1)',
@@ -43,7 +43,7 @@ def options(topic, vi, facts):
             card('Chuẩn bị server trước / prepare server', 'Chưa có gói chạy sẵn' if vi else 'No package yet',
                  'Cài web sau, mở HTTP công khai.' if vi else 'Install later on a public HTTP server.', True),
             card('Chạy public Docker image / container', 'Đã đóng gói để chạy' if vi else 'Already packaged to run',
-                 'Khi có gói công khai và biết cổng.' if vi else 'If you know the public image and port.')]
+                 'Khi có Docker image công khai và biết số port.' if vi else 'If you know the public image and port.')]
     if topic == 'website_size':
         labels = (['Dưới khoảng 100 người mỗi ngày', 'Vài trăm đến vài nghìn', 'Nhiều hơn hoặc tăng đột biến'] if vi else
                   ['Under about 100 people a day', 'Hundreds to a few thousand', 'More or sudden peaks'])
@@ -57,7 +57,7 @@ def options(topic, vi, facts):
                  'Lưu bản sao hoặc tài liệu.' if vi else 'Keep backups or documents.', True),
             card('VPC', 'Amazon VPC',
                  'Tách mạng cho dự án.' if vi else 'Separate your project network.'),
-            card('EC2', 'Máy chủ riêng (EC2)' if vi else 'Private server (EC2)',
+            card('EC2', 'Server riêng (EC2)' if vi else 'Private server (EC2)',
                  'Chạy phần mềm nội bộ.' if vi else 'Run internal software.')]
     if topic in ('ec2_access', 'public_ip_conflict'):
         # Only isolation is supported. Never silently resolve conflicting instructions.
@@ -71,7 +71,7 @@ def options(topic, vi, facts):
                 for cidr in ('10.42.0.0/16', '172.20.0.0/16')]
     if topic == 'ec2_subnet':
         return [card(cidr, f'Subnet {i+1} ({cidr})',
-                     'Đặt máy cùng các tài nguyên trong dải này.' if vi else 'Place the server with resources in this range.',
+                     'Đặt máy cùng các resource trong dải này.' if vi else 'Place the server with resources in this range.',
                      i == 0 and not facts.get('ec2_subnet_cidr'))
                 for i, cidr in enumerate(facts.get('subnet_cidrs', []))]
     return []
@@ -123,10 +123,10 @@ def record_defaults(requirements, answers):
 
 
 def summary(requirements, vi):
-    labels = {'region': 'khu vực', 'application': 'ứng dụng', 'size': 'cỡ máy', 'delivery': 'cài đặt',
+    labels = {'region': 'Region', 'application': 'ứng dụng', 'size': 'cỡ máy', 'delivery': 'cài đặt',
               'network': 'mạng', 'access': 'truy cập', 'bucket_name': 'tên kho', 'instance_type': 'loại máy',
               'versioning': 'lưu phiên bản', 'subnet_cidrs': 'subnet', 'vpc_cidr': 'dải mạng',
-              'ec2_subnet_cidr': 'subnet của máy', 'image': 'gói Docker', 'port': 'cổng'}
+              'ec2_subnet_cidr': 'subnet của máy', 'image': 'gói Docker', 'port': 'port'}
     def display(key, value):
         if key == 'size':
             return requirements['spec']['instance_type']

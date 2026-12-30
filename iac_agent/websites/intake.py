@@ -44,7 +44,7 @@ def normalized(text):
 
 
 def hosting_choice_pending(text):
-    alternatives = r'\b(?:whether|between|giua|chua ro|chua biet)\b[^.?!\n]{0,160}\b(?:static|tinh)\b[^.?!\n]{0,160}\b(?:or|hay|and)\b[^.?!\n]{0,100}\b(?:server|runtime|ung dung)\b'
+    alternatives = r'\b(?:whether|between|giua|chua ro|chua biet)\b[^.?!\n]{0,160}\b(?:static|tinh)\b[^.?!\n]{0,160}\b(?:or|hay|and)\b[^.?!\n]{0,100}\b(?:server|may chu|runtime|ung dung)\b'
     return bool(re.search(alternatives, normalized(text)))
 
 
@@ -81,7 +81,7 @@ def access_question(request, answers, vi):
                       'This template only supports public sites. Leave it unused to keep the site private.',
             'options': [{'value': 'Cho phép HTTP công khai' if vi else 'Allow public HTTP',
                          'label': 'Cho phép truy cập công khai' if vi else 'Allow public access',
-                         'description': 'Mở cổng 80 cho mọi người.' if vi else 'Only if you want to open port 80.'}]}
+                         'description': 'Mở port 80 cho mọi người.' if vi else 'Only if you want to open port 80.'}]}
 
 
 def requested(request, answers):
@@ -90,7 +90,7 @@ def requested(request, answers):
         value = normalized(text)
         if not re.search(r'\b(server|may chu|need|toi can|minh can|giup|help|host|hosting|deploy|run|serve|launch|publish|create|build|make|want|lam|tao|muon|chay|trien khai|dua len)\b', value):
             continue
-        if file_storage_requested(value) and not re.search(r'\b(?:server|host|deploy|chay)\b', value):
+        if file_storage_requested(value) and not re.search(r'\b(?:server|may chu|host|deploy|chay)\b', value):
             continue
         for mention in re.finditer(r'\b(web\s?site|webapp|web app|trang web|web|landing page|blog|webshop|online shop)\b', value):
             before, after = value[:mention.start()], value[mention.end():]
@@ -150,7 +150,7 @@ QUESTIONS = {
         'Prepare creates a server with an Nginx check page for later app installation through AWS Session Manager. Container mode needs your public image and its HTTP port.'),
     'website_image': ('Tên gói Docker của bạn là gì?', 'Ví dụ nginx:stable. Nếu không rõ, bạn hỏi người đóng gói giúp. Đừng gửi mật khẩu hay token nhé.',
         'What is your public Docker image?', 'Ask your developer for the package name and version. Do not send passwords or tokens.'),
-    'website_port': ('Ứng dụng trong gói Docker chạy ở cổng nào?', 'Thường là 3000, 8080 hoặc 80. Khách vẫn vào bằng địa chỉ bình thường, không cần gõ cổng.',
+    'website_port': ('Ứng dụng trong gói Docker chạy ở port nào?', 'Thường là 3000, 8080 hoặc 80. Khách vẫn vào bằng địa chỉ bình thường, không cần nhập số port.',
         'Which HTTP port does your container listen on?', 'For example 3000, 8080 or 80. The server exposes HTTP on port 80.'),
 }
 
@@ -211,7 +211,7 @@ def fixture(request, answers):
         if key == 'website_delivery': facts['delivery'] = 'container' if 'container' in text or 'docker' in text else 'prepare'
         if key == 'website_image': facts['image'] = value
         if key == 'website_port' and value.isdigit(): facts['port'] = int(value)
-        if key == 'website_scope': facts['server_first'] = 'server' in text and ('truoc' in text or 'first' in text)
+        if key == 'website_scope': facts['server_first'] = ('server' in text or 'may chu' in text) and ('truoc' in text or 'first' in text)
     text = normalized(request + '\n' + '\n'.join(a['value'] for a in answers if a['question_id'] == 'website_application'))
     text = re.sub(r'\b(?:no|without|not|khong(?: can| co| dung)?)\s+(?:sign[ -]?in|log[ -]?in|dang nhap|database|rds|https|domain|ten mien|cloudfront|cognito|sagemaker)\b', '', text)
     extra = []
@@ -233,10 +233,11 @@ def fixture(request, answers):
 def resolve(facts, extra, vi):
     if extra and not facts.get('server_first'):
         words = {'sign-in': 'đăng nhập', 'separate admin page': 'trang quản trị riêng',
-                 'custom domain': 'tên miền riêng', 'database': 'cơ sở dữ liệu (database)'} if vi else {}
+                 'custom domain': 'domain riêng', 'SSH access': 'truy cập qua SSH',
+                 'multiple EC2 instances': 'nhiều server EC2'} if vi else {}
         return None, {'id': 'website_scope', 'topic': 'website_scope',
             'prompt': ('Mình nhớ là bạn còn cần: ' if vi else 'Additional requirements recorded: ') + '; '.join(words.get(item, item) for item in extra),
-            'reason': ('Bạn muốn mình làm máy chủ trước rồi thêm các phần này sau, hay bàn xong cả thiết kế rồi mới viết code?'
+            'reason': ('Bạn muốn mình làm server trước rồi thêm các phần này sau, hay bàn xong cả thiết kế rồi mới viết code?'
                        if vi else 'Prepare the HTTP server first and defer these items, or continue designing before generating code?'),
             'answer_schema': {'type': 'string'}, 'options': [{'value': 'Prepare server first', 'label': 'Chuẩn bị server trước' if vi else 'Prepare server first',
                 'description': 'Để các phần còn lại làm sau.' if vi else 'Defer the other requirements.'}]}

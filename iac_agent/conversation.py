@@ -39,7 +39,7 @@ def _error_message(error, language):
         "UNSUPPORTED_REQUIREMENT": ("The current AWS catalog does not cover this request.",
                                     "Danh mục AWS hiện tại chưa hỗ trợ yêu cầu này."),
         "UNSUPPORTED_SCOPE": ("The generator supports one region at a time.",
-                              "Bộ sinh mã chỉ hỗ trợ một khu vực mỗi lần."),
+                              "Bộ sinh mã chỉ hỗ trợ một Region mỗi lần."),
         "MODEL_UNAVAILABLE": ("The model provider is unavailable. Please try again.",
                               "Mô hình AI đang bận. Bạn thử lại sau ít phút nhé."),
         "MODEL_OUTPUT_INVALID": ("The model returned incomplete information. Please rephrase your request.",

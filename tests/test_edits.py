@@ -135,7 +135,7 @@ class EditTests(unittest.TestCase):
             return re.sub(r"[1-9]\d* mục", "N mục", self.store.get(self.id)["messages"][-1]["text"])
 
         self.request("apply", token=self.request(language="vi")["token"], language="vi", confirmed=True)
-        self.assertEqual(note(), "Mình đã lưu thay đổi cho Amazon EC2:\n\n- Cỡ máy chủ: t3.micro → **t3.small**\n\n" + self.end + " Giá có thể đổi theo, bạn ngó lại tab Chi phí tháng nhé.")
+        self.assertEqual(note(), "Mình đã lưu thay đổi cho Amazon EC2:\n\n- Cỡ server: t3.micro → **t3.small**\n\n" + self.end + " Giá có thể đổi theo, bạn ngó lại tab Chi phí tháng nhé.")
         self.body.update(version=3, scope=BUCKET, changes={"s3": True}, language="vi")
         self.request("apply", token=self.request()["token"])
         self.assertEqual(note(), "Mình đã lưu thay đổi cho Amazon S3:\n\n- Thêm Amazon S3\n\n" + self.end + " Giá có thể đổi theo, bạn ngó lại tab Chi phí tháng nhé.")

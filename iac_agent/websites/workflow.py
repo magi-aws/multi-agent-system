@@ -85,11 +85,13 @@ def run_website(request, answers, update, *, language, prepare_only=False, gener
     files['manifest.json'] = json_text({'candidate_sha256': sha256(source), 'profile': validation,
         'architecture_standard': graph['standard'], 'artifacts': {
             name: {'sha256': sha256(text), 'bytes': len(text.encode())} for name, text in files.items()}})
-    message = (f"Xong rồi! Mình đã viết code cho một máy chủ web Amazon EC2 ở {REGIONS[spec['region']]}. Bạn xem sơ đồ bên cạnh nhé. Chưa có gì được tạo trên AWS đâu."
-               if vi else f"The code is ready for an Amazon EC2 web server in {REGIONS[spec['region']]}. No AWS resources were created.")
+    region = spec['region']
+    place = f"{REGIONS[region]} ({region})"
+    message = (f"Xong rồi! Mình đã viết code cho một server web Amazon EC2 ở {place}. Bạn xem sơ đồ bên cạnh nhé. Chưa có gì được tạo trên AWS đâu."
+               if vi else f"The code is ready for an Amazon EC2 web server in {place}. No AWS resources were created.")
     if site:
         message = ('Xong rồi! Trang của bạn sẽ cất file ở Amazon S3, còn Amazon CloudFront lo đưa trang tới người xem. '
-                   'Bạn xem sơ đồ bên cạnh nhé. Chưa có gì được tạo trên AWS đâu. Tên miền riêng thì gắn thêm sau cũng được.' if vi else
+                   'Bạn xem sơ đồ bên cạnh nhé. Chưa có gì được tạo trên AWS đâu. Domain riêng thì gắn thêm sau cũng được.' if vi else
                    'The code for your site is ready: Amazon S3 keeps the files and Amazon CloudFront delivers the pages. '
                    'Nothing was created on AWS. You can add your own domain later.')
     return {'status': 'SUCCEEDED', 'report': report, 'files': files, 'assistant_message': message}
