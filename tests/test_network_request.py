@@ -154,6 +154,17 @@ class NetworkTests(unittest.TestCase):
             self.assertEqual(f'${{aws_nat_gateway.nat_{i}.id}}', r['aws_route'][f'private_default_{i}']['nat_gateway_id'])
             self.assertEqual(f'${{aws_subnet.edge_{i}.id}}', r['aws_nat_gateway'][f'nat_{i}']['subnet_id'])
 
+    def test_database_wordings(self):
+        for name in ('database PostgreSQL', 'PostgreSQL database', 'PostgreSQL trên RDS', 'Amazon RDS for PostgreSQL',
+                     'cơ sở dữ liệu PostgreSQL', 'db postgres', 'database'):
+            with self.subTest(name=name):
+                left = []
+                result = network(f'Website bán giày cần load balancer với 2 EC2 và {name}, 2 zone, ở Singapore', [], True, left)
+                self.assertEqual(1, sum(r['type'] == 'rds.instance' for r in result['resources']))
+                self.assertEqual([], left)
+        with self.assertRaisesRegex(Exception, 'database Oracle'):
+            network('Website cần load balancer với 2 EC2 và database Oracle, 2 zone', [], True, [])
+
     def test_unsupported_wordings(self):
         cases = [
             ('VPC NAT 2 AZ, public subnet for EC2', 'public subnet for EC2'),

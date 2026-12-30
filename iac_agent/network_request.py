@@ -16,6 +16,8 @@ ZONE = r'(?:availability zones?|azs?|zones?|vung san sang)'
 NUMBER = r'(?:\d{1,4}|' + '|'.join(NUMBERS) + ')'
 PRIVATE = r'(?:private|rieng(?: tu)?)'
 SERVER = r'(?:(?:may (?:chu )?)?ec2(?: instances?| servers?)?|servers?|may chu)'
+STORE = r'(?:amazon rds|aws rds|rds|database|db|co so du lieu|csdl)'
+ENGINE = r'(?:postgres(?:ql)?|postgre)'
 DATABASE = r'(?:rds|postgres(?:ql)?|database|co so du lieu|csdl)'
 NAT_NAME = r'nat(?: gateways?)?'
 REGION = r'[a-z]{2}-(?:[a-z]+-)+\d'
@@ -79,6 +81,7 @@ class Words:
         self.take(r'please|build|create|make|use|place|i need|i want|set up|tao|dung|xay dung|'
                   r'giup|minh|toi|muon|can|chay|dat|nhe|cho|co|voi|va|tai|o|trong|tren|sau|'
                   r'nhung|but|and|with|for|in|on|at|across|behind|in front of|a|an|the|aws|region|khu vuc|'
+                  r'ban (?:giay|quan ao|hang|banh|sach|do an|hoa|my pham|dien thoai|ve)(?: online)?|online|shop|'
                   r'ung dung|app|demo|thu nghiem|du an|project', 0)
         return [m.span() for m in re.finditer(
             r'[^#\s,;:.!?+&()]+(?:\s+[^#\s,;:.!?+&()]+)*', self.text)]
@@ -99,7 +102,7 @@ class Words:
                       r'cache|cluster|auto|dong bo|failover|proxy|firewall|tuong lua|software|'
                       r'add|them|enable|bat|run|chua|phan mem|giam sat|luu tru|dia chi|truc tiep|'
                       r'container|jump|iam|certificates?|volume|storage|password|memory|ram|cpu|'
-                      r'redundant|replication|scalable|autoscale|extra|increase|more|them bot')
+                      r'oracle|ban sao|redundant|replication|scalable|autoscale|extra|increase|more|them bot')
         remaining = [self.original[a:b] for a, b in spans]
         # Quote a short clause whole. In a long one, quote the unread words with their neighbours.
         quotes = []
@@ -108,18 +111,21 @@ class Words:
             text = clause.group().strip()
             if len(text.split()) > 6:
                 run = next(m for m in re.finditer(r'[^#,;\n]+', unread) if m.start() <= a < m.end())
-                inner = re.sub(r'^(?:\s|(?:va|voi|cho|co|o|tai|nhung|and|but|with|for|in|a|an|the)\b)+', '', run.group())
+                joiner = r'(?:va|voi|cho|co|o|tai|nhung|can|muon|and|but|with|for|in|needs?|a|an|the)'
+                inner = re.sub(rf'^(?:\s|{joiner}\b)+', '', run.group())
+                tail = re.search(rf'(?:\s|\b{joiner}\b)*$', inner)
                 words = plain(self.original)
                 before = re.search(r'\b(?:rds|database|o|may|ec2)\s$', words[:run.end() - len(inner)])
-                after = re.match(r'\s*(?:database|khach|servers?|ec2)\b', words[run.end():])
+                after = not tail.group().strip() and re.match(r'\s*(?:database|khach|servers?|ec2)\b', words[run.end():])
                 start = before.start() if before else run.end() - len(inner)
-                text = self.original[start:run.end() + (after.end() if after else 0)].strip()
+                end = run.end() + (after.end() if after else -len(tail.group()))
+                text = self.original[start:end].strip()
             quotes.append(text)
-        quotes = list(dict.fromkeys(quotes))
-        if not any(re.search(rf'\d|[./]|\b(?:{labels}|{attributes})\b', plain(p))
-                   or re.search(r'\b[A-Z]{2,}\b|[a-z][A-Z]', p) for p in remaining):
-            return quotes
-        raise Unsupported('», «'.join(quotes), offer, vi)
+        technical = [bool(re.search(rf'\d|[./]|\b(?:{labels}|{attributes})\b', plain(p))
+                          or re.search(r'\b[A-Z]{2,}\b|[a-z][A-Z]', p)) for p in remaining]
+        if not any(technical):
+            return list(dict.fromkeys(quotes))
+        raise Unsupported('», «'.join(dict.fromkeys(q for q, known in zip(quotes, technical) if known)), offer, vi)
 
 
 def network(request, answers, vi, leftovers=None):
@@ -190,7 +196,7 @@ def network(request, answers, vi, leftovers=None):
     cidr = words.one(r'(?:(?:cidr|dai ip|dai) )?((?:\d+\.){3}\d+/\d+)')
     servers = words.one(rf'(?:({NUMBER}) )?(?:{PRIVATE} )?{SERVER}(?: {PRIVATE})?')
     total = number(servers[1]) if servers and servers[1] else int(bool(servers))
-    database = servers and words.one(rf'(?:{PRIVATE} )?(?:rds postgres(?:ql)?|postgres(?:ql)? rds|{DATABASE})(?: {PRIVATE})?')
+    database = servers and words.one(rf'(?:{PRIVATE} )?(?:{ENGINE}(?:(?: tren| on)? {STORE})*|(?:{STORE} )+(?:for )?{ENGINE}|{STORE}(?: {STORE})*)(?: {PRIVATE})?')
     props = {}
     if servers:
         if size := words.one(r't3\.(?:nano|micro|small|medium|large|xlarge|2xlarge)'):
