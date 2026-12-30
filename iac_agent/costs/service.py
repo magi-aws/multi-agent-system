@@ -30,6 +30,13 @@ class CostRepository:
                              (run_id, digest)).fetchone()
         return json.loads(row[0]) if row else None
 
+    def last_usage(self, run_id):
+        """The usage this person last saved for the run, whatever the code looked like then."""
+        with connect(self.path) as db:
+            row = db.execute("SELECT result FROM monthly_cost_estimates WHERE run_id=? ORDER BY id DESC LIMIT 1",
+                             (run_id,)).fetchone()
+        return json.loads(row[0])["usage"] if row else None
+
     def replay(self, run_id, key, digest):
         with connect(self.path) as db:
             row = db.execute("SELECT request_hash,result FROM monthly_cost_estimates WHERE run_id=? AND request_key=?",
@@ -64,9 +71,13 @@ class MonthlyCostService:
         saved = self.repository.latest(run_id, digest)
         if saved:
             return saved
-        if "monthly-cost.json" in run["files"]:
-            return json.loads(run["files"]["monthly-cost.json"])
-        return plan_cost(load_hcl(source), DEFAULT_USAGE, digest)
+        published = json.loads(run["files"].get("monthly-cost.json", "null"))
+        usage = self.repository.last_usage(run_id)
+        if published and usage is None and (published["status"] != "NOT_ESTIMATED" or "previous_requirements" not in run):
+            return published
+        plan = plan_cost(load_hcl(source), usage or (published or {}).get("usage") or DEFAULT_USAGE, digest)
+        # A saved edit rewrites the code without pricing it, so price the new code with the usage already chosen.
+        return self.estimator(plan) if published else plan
 
     @observe('pricing.calculate', 'tool')
     def calculate(self, run_id, body, key=None):

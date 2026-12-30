@@ -207,6 +207,21 @@ class CostServiceTests(unittest.TestCase):
             self.assertEqual(409, error.exception.status)
         self.assertEqual(original_files, run['files'])
 
+    def test_a_saved_edit_is_priced_again_with_the_usage_already_chosen(self):
+        run = {'status': 'SUCCEEDED', **generated()}
+        store = Mock()
+        store.get.return_value = run
+        estimator = Mock(side_effect=lambda value: value | {'status': 'PARTIAL', 'monthly_subtotal': '12.34'})
+        with tempfile.TemporaryDirectory() as temporary:
+            service = MonthlyCostService(store, CostRepository(getattr(self, 'database', Path(temporary) / 'costs.sqlite')), estimator)
+            service.calculate('run', {'usage': DEFAULT_USAGE | {'monthly_hours': 240}}, 'key')
+            run['files'] = run['files'] | {'main.tf': run['files']['main.tf'].replace('t3.micro', 't3.small')}
+            run['previous_requirements'] = {}
+            after = service.get('run')
+        self.assertEqual(('12.34', 240), (after['monthly_subtotal'], after['usage']['monthly_hours']))
+        self.assertIn('EC2 t3.small', [line['label'] for line in after['lines']])
+        self.assertNotIn('EC2 t3.micro', [line['label'] for line in after['lines']])
+
     def test_workflow_export_cost_is_bound_to_terraform_hash_and_manifest(self):
         result = generated()
         estimate = json.loads(result['files']['monthly-cost.json'])
