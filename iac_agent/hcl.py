@@ -8,7 +8,7 @@ from hcl2.utils import SerializationOptions
 
 
 NESTED_BLOCKS = {
-    "default_action", "health_check", "network_configuration", "load_balancer",
+    "flexible_time_window", "target", "environment", "default_action", "health_check", "network_configuration", "load_balancer",
     "required_providers", "metadata_options", "root_block_device", "rule",
     "apply_server_side_encryption_by_default", "versioning_configuration",
 }
@@ -90,7 +90,7 @@ def render_hcl(document):
 def _block(fields):
     if fields.get("__is_block__") is not True:
         raise ValueError("Expected an HCL block")
-    return {key: _single_block(value) if key in NESTED_BLOCKS else value
+    return {key: _single_block(value) if key in NESTED_BLOCKS and isinstance(value, list) else value
             for key, value in fields.items() if key != "__is_block__"}
 
 

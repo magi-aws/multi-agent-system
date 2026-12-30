@@ -13,6 +13,13 @@ FRAMES = {
     "Security group": ("", "#DD344C", ""),
 }
 ICONS = {
+    "scheduler_schedule": ("EventBridge Scheduler", "eventbridge", "#E7157B"),
+    "cloudwatch_event_rule": ("EventBridge Rule", "eventbridge", "#E7157B"),
+    "sagemaker_pipeline": ("SageMaker Pipelines", "sagemaker", "#01A88D"),
+    "sagemaker_model_package_group": ("Model Registry", "sagemaker", "#01A88D"),
+    "lambda_function": ("AWS Lambda", "lambda", "#ED7100"),
+    "ecr_repository": ("Amazon ECR", "ecr", "#ED7100"),
+    "bedrock": ("Amazon Bedrock", "bedrock", "#01A88D"),
     "network_lb": ("Network Load Balancer", "network_load_balancer", "#8C4FFF"),
     "lb": ("Load balancer", "application_load_balancer", "#8C4FFF"),
     "ecs_service": ("Amazon ECS", "ecs", "#ED7100"),
@@ -72,6 +79,10 @@ def facts(doc, graph, xml):
     known = {f"{kind}.{name}" for kind, rows in doc["resource"].items() for name in rows}
     problems = [f"{n['id']} is not in the code" for n in graph["nodes"] if n["id"] in cells and n["id"] not in known | {"internet", "visitor"}]
     problems += [f"{k} is not in the code" for k in cells if k.startswith("aws_") and k.split(":")[0] not in known]
+    if "bedrock" in cells:
+        policy = doc["resource"].get("aws_iam_role_policy", {}).get("function", {}).get("policy", "")
+        if not any(a in policy for a in ("bedrock:InvokeModel", "bedrock:CreateModelImportJob")):
+            problems.append("Bedrock target lacks a grant")
     pairs = {(e["from"], e["to"]) for e in graph["edges"] if e.get("evidence")}
     problems += [f"{k} has no evidence" for k, c in cells.items()
                  if c.get("edge") and (c.get("source"), c.get("target")) not in pairs]
@@ -149,7 +160,7 @@ def layout(xml):
     subnets = [f["abs"] for f in frames.values() if f["value"].endswith(" subnet")]
     need(len({s[2] for s in subnets}) < 2 and len({(s[1], s[3]) for s in subnets}) == len({s[1] for s in subnets}), 5, cells["cloud"])
 
-    large = {"ec2", "s3", "dynamodb", "ecs", "sqs", "rds"}
+    large = {"sagemaker", "lambda", "bedrock", "ecr", "eventbridge", "ec2", "s3", "dynamodb", "ecs", "sqs", "rds"}
     looks = {(stencil, color) for _, stencil, color in ICONS.values()}
     for c in icons.values():
         style = c["style"]
@@ -172,7 +183,8 @@ def layout(xml):
 
     edges = [c for c in cells.values() if c.get("edge")]
     for c in edges:
-        need(has(c, LINE), 16, c)
+        role = c["target"].startswith("aws_iam_role.")
+        need(has(c, {**LINE, "endArrow": "none", "dashed": "1"} if role else LINE), 16, c)
         need(c["style"].get("entryY") != "1", 14, c)
         need(set(c["value"].split(" / ")) <= {"", "HTTP", "HTTPS", "TCP", "UDP"}, 19, c)
         lines = segments(c, cells)

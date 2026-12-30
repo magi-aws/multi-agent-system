@@ -105,6 +105,26 @@ def plan_cost(document: dict, usage: dict, source_sha256: str) -> dict:
                                   ("s3_get_requests", "S3-API-Tier2", "S3 GET and other tier-2 requests")):
             add(address, label, "AmazonS3", usage[key], "Requests",
                 {"productFamily": "API Request", "group": group})
+    if "aws_scheduler_schedule" in resources and "aws_lambda_function" in resources and region == "us-east-1":
+        # Public us-east-1 first-tier list prices. Never infer training hours or model tokens.
+        from decimal import Decimal
+        add("aws_cloudwatch_log_group.function", "CloudWatch Logs ingestion", "AmazonCloudWatch", 1, "GB", {})
+        add("aws_cloudwatch_log_group.function", "CloudWatch Logs storage", "AmazonCloudWatch", 1, "GB-Mo", {})
+        subtotal = Decimal(0)
+        for line, rate in zip(lines, ("0.023", "0.000005", "0.0000004", "0.50", "0.03")):
+            service = "s3" if line["service"] == "AmazonS3" else "cloudwatch"
+            cost = Decimal(str(line["amount"])) * Decimal(rate)
+            if line["unit"] == "GB-Mo" and service == "s3" and line["amount"] > 51200:
+                line.update(status="UNPRICED", monthly_cost=None)
+                continue
+            line.update(status="PRICED", monthly_cost=str(cost), price_source=f"https://aws.amazon.com/{service}/pricing/")
+            subtotal += cost
+        omissions.append("Amazon Bedrock model usage depends on usage.")
+        if "aws_sagemaker_pipeline" in resources:
+            omissions.append("SageMaker training and processing cost depends on usage.")
+        omissions.append("Lambda, alarms, events, image storage and model imports are excluded.")
+        return {**_plan(lines, usage, source_sha256, region, assumptions, omissions, False, True),
+                "provider": "aws-public", "status": "PARTIAL", "monthly_subtotal": str(subtotal), "llmops": True}
     hours = usage["monthly_hours"]
     for name, lb in resources.get("aws_lb", {}).items():
         family = lb["load_balancer_type"].title()

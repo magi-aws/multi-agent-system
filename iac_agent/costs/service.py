@@ -93,6 +93,6 @@ class MonthlyCostService:
         replay = self.repository.replay(run_id, key, request_hash)
         if replay:
             return replay
-        result = self.estimator(plan)
+        result = plan if plan.get("llmops") else self.estimator(plan)
         result.setdefault("estimated_at", datetime.now(timezone.utc).isoformat())
         return self.repository.save(run_id, key, request_hash, result)

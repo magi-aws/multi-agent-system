@@ -171,6 +171,9 @@ class Workflow:
         from .websites.workflow import run_website
         from .scope import check_scope
         check_scope(request)
+        if match := re.fullmatch(r'LLMOps (ready|fine_tune) us-east-1', request):
+            from .llmops import run
+            return run(self, match[1], language, update, prepare_only)
         from .network_request import requested as network_requested, network
         if prepare_only and not frozen and network_requested(request):
             leftovers = []
