@@ -102,23 +102,45 @@ def _layout(doc, candidate_hash, blueprint, defaults):
         return raw if isinstance(raw, str) and not raw.startswith("${") else ""
 
     unnamed = Counter(k for a, k in kinds.items() if not name(a))
-    seen = Counter()
+    seen, labels, copies = Counter(), {}, {}
+
+    def duty(role):
+        """What the attached policy lets this role do, in a few words. Empty when it is not one of the known ones."""
+        for a in items("iam_role_policy_attachment"):
+            if (reference(bodies[a]["role"]) == role
+                    and bodies[a]["policy_arn"].endswith("/AmazonECSTaskExecutionRolePolicy")):
+                return "Role: pull image + logs"
+        for a in items("iam_role_policy"):
+            if reference(bodies[a]["role"]) == role:
+                for q in items("sqs_queue"):
+                    if "${"+q+".arn}" in bodies[a]["policy"] and "sqs:ReceiveMessage" in bodies[a]["policy"]:
+                        text = "Role: read " + labels.get(q, "queue")
+                        return text if len(text) <= 26 else "Role: read queue"
+        return ""
 
     def icon(a, parent, cx, cy):
-        kind = kinds.get(a, "internet")
+        original = copies.get(a, a)
+        kind = kinds.get(original, "internet")
         service, stencil, color = ICONS[kind]
         large = kind in ("cloudfront_distribution", "instance", "s3_bucket", "dynamodb_table")
         if kind == "lb" and bodies[a]["load_balancer_type"] == "network":
             service, stencil, color = ICONS["network_lb"]
         large |= kind in ("ecs_service", "db_instance", "sqs_queue")
-        large |= stencil in {"sagemaker", "lambda", "bedrock", "ecr", "eventbridge"}
+        large |= stencil in {"cloudwatch_2", "sagemaker", "lambda", "bedrock", "ecr", "eventbridge"}
         size = 60 if large else 36
-        body = bodies.get(a, {})
-        raw = name(a) if body else ""
+        body = bodies.get(original, {})
+        raw = name(original) if body else ""
         label = display(raw) if raw and not items("cloudfront_distribution") else service
-        if not raw and unnamed[kind] > 1:
+        if a in copies and kind == "db_instance":
+            label += " standby"
+        elif a in copies:
+            label = labels[original]
+        elif kind == "iam_role" and not raw and duty(a):
+            label = duty(a)
+        elif not raw and unnamed[kind] > 1:
             seen[kind] += 1
             label += f" {seen[kind]}"
+        labels[a] = label
         tooltip = raw or service
         if kind == "route_table":
             entries = [bodies[r] for r in items("route") if reference(bodies[r].get("route_table_id")) == a]
@@ -271,11 +293,25 @@ def _layout(doc, candidate_hash, blueprint, defaults):
         ET.indent(root)
         return graph, ET.tostring(root, encoding="unicode", xml_declaration=True) + "\n"
 
+    # A service that runs in several subnets, or a database with a standby, is drawn in each of its zones.
+    if blueprint:
+        for a in items("ecs_service") + items("db_instance"):
+            body = bodies[a]
+            if kinds[a] == "ecs_service":
+                count = body.get("desired_count", 1)
+                spread = body["network_configuration"]["subnets"][:count if isinstance(count, int) else 1]
+            else:
+                spread = bodies[reference(body["db_subnet_group_name"])]["subnet_ids"][:2 if body.get("multi_az") else 1]
+            for s in map(reference, spread[1:]):
+                if s in bodies and parents[s] == parents[parents[a]] and s != parents[a]:
+                    key = f"{a}:{s}"
+                    copies[key], parents[key] = a, s
+
     vpcs = items("vpc")
     networks = {v: [s for s in items("subnet") if parents[s] == v] for v in vpcs}
-    members = {s: [a for a in bodies if parents[a] == s and kinds[a] in ICONS] for s in items("subnet")}
+    members = {s: [a for a in [*bodies, *copies] if parents[a] == s and kinds[copies.get(a, a)] in ICONS] for s in items("subnet")}
     for ss in members.values():
-        ss.sort(key=lambda a: kinds[a] != "lb")
+        ss.sort(key=lambda a: kinds[copies.get(a, a)] != "lb")
     outside = [a for a in bodies if kinds[a] in ICONS and parents[a] == "region"]
     columns = min(3, len(outside))
     slots = max([1] + list(map(len, members.values())))
@@ -310,8 +346,9 @@ def _layout(doc, candidate_hash, blueprint, defaults):
                 traffic.append((lb, reference(bodies[t]["target_id"].replace("[count.index]", "")), t, "target_id"))
             for s in items("ecs_service"):
                 if "load_balancer" in bodies[s]:
-                    traffic.append((lb, s, s, "load_balancer"))
-        for app in items("instance") + items("ecs_service"):
+                    traffic += [(lb, s, s, "load_balancer")] + [(lb, c, s, "load_balancer") for c in copies if copies[c] == s]
+        for place in items("instance") + items("ecs_service") + [c for c in copies if kinds[copies[c]] == "ecs_service"]:
+            app = copies.get(place, place)
             network = bodies[app].get("network_configuration", {})
             groups = network.get("security_groups", bodies[app].get("vpc_security_group_ids", []))
             for db in items("db_instance"):
@@ -319,17 +356,17 @@ def _layout(doc, candidate_hash, blueprint, defaults):
                     rule = bodies[r]
                     if (rule["type"] == "ingress" and rule.get("source_security_group_id") in groups
                             and rule["security_group_id"] in bodies[db]["vpc_security_group_ids"]):
-                        traffic.append((app, db, r, "source_security_group_id"))
-            nat, route = routes.get(parents[app], (None, None))
+                        traffic.append((place, db, r, "source_security_group_id"))
+            nat, route = routes.get(parents[place], (None, None))
             if kinds.get(nat) == "nat_gateway":
-                traffic.append((app, nat, route, "nat_gateway_id"))
+                traffic.append((place, nat, route, "nat_gateway_id"))
         for nat in items("nat_gateway"):
             igw, route = routes.get(parents[nat], (None, None))
             if kinds.get(igw) == "internet_gateway" and "allocation_id" in bodies[nat]:
                 traffic.append((nat, igw, route, "gateway_id"))
     traffic = list({hop[:2]: hop for hop in reversed(traffic)}.values())[::-1]
     internet = any(src == "internet" for src, *_ in traffic)
-    lines, gap = {}, EDGE
+    lines, gap, column = {}, EDGE, {}
     if blueprint:
         for v, areas in zones.items():
             if any(members[s] for s in networks[v]):
@@ -355,8 +392,21 @@ def _layout(doc, candidate_hash, blueprint, defaults):
                    if parents.get(a) in depth and parents.get(b) in depth):
                 gap = LANE
             lines[v] = [full if any(members[s] for s in row) else EMPTY for row in rows]
+        # The same resource keeps its column in every zone, so lines in neighbouring zones look alike.
+        for v, areas in zones.items():
+            for k in range(max([0] + [len(ss) for ss in areas.values()])):
+                row = [members[ss[k]] for ss in areas.values() if k < len(ss)]
+                same = lambda a: copies.get(a) or (a if kinds[a] in ("lb", "ecs_service", "db_instance") else kinds[a])
+                order_of = max(row, key=len) if row else []
+                known = [same(a) for a in order_of]
+                for ss in row:
+                    if len(set(map(same, ss))) == len(ss) and all(same(a) in known for a in ss):
+                        for a in ss:
+                            column[a] = known.index(same(a))
         global_items = sorted((a for a in outside if kinds[a].startswith("iam_")), key=lambda a: kinds[a] != "iam_role")
-        hidden = [a for a in outside if kinds[a] in ("eip", "cloudwatch_log_group")]
+        written = {g for g in items("cloudwatch_log_group") for t in items("ecs_task_definition")
+                   if "${"+g+"." in bodies[t]["container_definitions"]}
+        hidden = [a for a in outside if kinds[a] == "eip" or kinds[a] == "cloudwatch_log_group" and a not in written]
         outside = [a for a in outside if a not in global_items + hidden]
         columns = min(3, len(outside))
     bands = {}
@@ -403,8 +453,10 @@ def _layout(doc, candidate_hash, blueprint, defaults):
                           "Public subnet" if is_public(s) else "Private subnet", sx, sy, sw, height)
                     note(s, bodies[s].get("cidr_block"), sx+124, sy+2, 106)
                     for pos, a in enumerate(members[s]):
+                        pos = column.get(a, pos)
                         cx, cy = sx+SLOT//2+(pos%3)*SLOT, sy+CENTER+(pos//3)*148
-                        groups = bodies[a].get("network_configuration", bodies[a])
+                        body = bodies[copies.get(a, a)]
+                        groups = body.get("network_configuration", body)
                         for idx, gid in enumerate(groups.get("security_groups", groups.get("vpc_security_group_ids", []))):
                             frame(reference(gid)+":"+a, "details", "Security group", cx-112+idx*4, cy-50+idx*4,
                                   224-idx*8, 138-idx*8)
@@ -445,17 +497,33 @@ def _layout(doc, candidate_hash, blueprint, defaults):
             icon(a, "details", left+EDGE+lead+84, (54+tops[vpcs[0]]+34+CENTER if vpcs else 100)+70+i*62)
         for a in items("ecs_service"):
             task = reference(bodies[a]["task_definition"])
+            for q in items("cloudwatch_log_group"):
+                if "${"+q+"." in bodies[task]["container_definitions"]:
+                    traffic += [(c, q, task, "container_definitions") for c in [a, *(c for c in copies if copies[c] == a)]]
             for q in items("sqs_queue"):
                 if "${"+q+".url}" in bodies[task]["container_definitions"]:
-                    traffic.append((a, q, task, "container_definitions"))
+                    traffic += [(c, q, task, "container_definitions") for c in [a, *(c for c in copies if copies[c] == a)]]
+    for key, a in copies.items():
+        if kinds[a] == "db_instance":
+            traffic.append((a, key, a, "multi_az"))
     if internet and not paths:
         graph["nodes"].append(dict(id="internet", type="internet", parent="1"))
         first = next(target for source, target, *_ in traffic if source == "internet")
         icon("internet", "1", 55, boxes[first][1]+18)
+    def siblings(a):
+        original = copies.get(a, a)
+        return [original, *(c for c in copies if copies[c] == original)]
+
+    def covered(a, target):
+        """Another icon stands between this one and the target's row."""
+        x, y, w, h = boxes[a]
+        return any(kinds.get(copies.get(k, k)) in ICONS and k not in (a, target) and parents.get(k) not in (None, "region")
+                   and b[0] <= x+w//2 <= b[0]+b[2] and y+h < b[1] < boxes[target][1] for k, b in boxes.items())
+
     for i, (source, target, address, field) in enumerate(traffic):
         graph["edges"].append({"kind": "traffic", "from": source, "to": target,
                                "evidence": dict(terraform_address=address, field=field)})
-        protocol = bodies[address].get("protocol", "").upper()
+        protocol = "" if source in copies else bodies[address].get("protocol", "").upper()  # Written once.
         edge(f"app:{i}", source, target, protocol)
         cell = cells[-1]
         geometry = cell.find("mxGeometry")
@@ -466,6 +534,10 @@ def _layout(doc, candidate_hash, blueprint, defaults):
         tx, ty, tw, th = boxes[target]
         level = y+h//2 == ty+th//2
         sx, ex = x+w//2, tx+tw//2
+        if copies.get(target) == source:
+            cell.set("value", "Sync replication")
+            cell.set("style", ARROW.replace("dashed=0", "dashed=1") + FONT + "exitX=1;exitY=0.5;entryX=0;entryY=0.5;")
+            continue
         # Several sources on one row join a shared line instead of each drawing its own.
         shared = kinds.get(target) == "internet_gateway" and sum(
             hop[1] == target and hop[0] != "internet" and boxes[hop[0]][1] == y for hop in traffic) > 1
@@ -487,6 +559,13 @@ def _layout(doc, candidate_hash, blueprint, defaults):
                 for px, py in [(sx, lane), (beside, lane)]:
                     ET.SubElement(points, "mxPoint", x=str(px), y=str(py))
                 continue
+        elif ty > y and any(covered(k, target) for k in siblings(source)):
+            # An icon stands below: leave from the side and pass beside its label.
+            lane, side = target_middle - 52, sx+74
+            cell.set("style", ARROW + FONT + "exitX=1;exitY=0.75;entryX=0.5;entryY=0;")
+            for px, py in [(side, y+round(h*0.75)), (side, lane), (ex, lane)]:
+                ET.SubElement(points, "mxPoint", x=str(px), y=str(py))
+            continue
         elif ty > y:
             # Straight down. The icon's label floats on the line.
             lane = target_middle - (52 if parents.get(target) == "region" else CENTER+LANE//2+7)
@@ -497,7 +576,7 @@ def _layout(doc, candidate_hash, blueprint, defaults):
         else:
             # Across, then straight up to just below the target's label: a single bend.
             def clear(x1, y1, x2, y2):
-                return not any(kinds.get(k) in ICONS and k not in (source, target)
+                return not any(kinds.get(copies.get(k, k)) in ICONS and k not in (source, target)
                                and min(x1, x2) < b[0]+b[2] and b[0] < max(x1, x2)+1
                                and min(y1, y2) < b[1]+b[3]+20 and b[1] < max(y1, y2)+1 for k, b in boxes.items())
             low = 1 + 22/th

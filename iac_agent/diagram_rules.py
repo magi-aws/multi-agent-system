@@ -25,7 +25,7 @@ ICONS = {
     "ecs_service": ("Amazon ECS", "ecs", "#ED7100"),
     "db_instance": ("Amazon RDS", "rds", "#3B48CC"),
     "sqs_queue": ("Amazon SQS", "sqs", "#E7157B"),
-    "cloudwatch_log_group": ("CloudWatch Logs", "cloudwatch_logs", "#E7157B"),
+    "cloudwatch_log_group": ("CloudWatch Logs", "cloudwatch_2", "#E7157B"),
     "cloudwatch_metric_alarm": ("CloudWatch alarm", "alarm", "#E7157B"),
     "cloudfront_distribution": ("Amazon CloudFront", "cloudfront", "#8C4FFF"),
     "visitor": ("Visitor", "user", "#232F3E"),
@@ -160,7 +160,7 @@ def layout(xml):
     subnets = [f["abs"] for f in frames.values() if f["value"].endswith(" subnet")]
     need(len({s[2] for s in subnets}) < 2 and len({(s[1], s[3]) for s in subnets}) == len({s[1] for s in subnets}), 5, cells["cloud"])
 
-    large = {"sagemaker", "lambda", "bedrock", "ecr", "eventbridge", "ec2", "s3", "dynamodb", "ecs", "sqs", "rds"}
+    large = {"sagemaker", "lambda", "bedrock", "ecr", "eventbridge", "ec2", "s3", "dynamodb", "ecs", "sqs", "rds", "cloudwatch_2"}
     looks = {(stencil, color) for _, stencil, color in ICONS.values()}
     for c in icons.values():
         style = c["style"]
@@ -184,9 +184,10 @@ def layout(xml):
     edges = [c for c in cells.values() if c.get("edge")]
     for c in edges:
         role = c["target"].startswith("aws_iam_role.")
-        need(has(c, {**LINE, "endArrow": "none", "dashed": "1"} if role else LINE), 16, c)
+        copy = c["target"].startswith(c["source"] + ":")  # A database keeping its own standby up to date.
+        need(has(c, {**LINE, "endArrow": "none", "dashed": "1"} if role else {**LINE, "dashed": "1"} if copy else LINE), 16, c)
         need(c["style"].get("entryY") != "1", 14, c)
-        need(set(c["value"].split(" / ")) <= {"", "HTTP", "HTTPS", "TCP", "UDP"}, 19, c)
+        need(set(c["value"].split(" / ")) <= ({"Sync replication"} if copy else {"", "HTTP", "HTTPS", "TCP", "UDP"}), 19, c)
         lines = segments(c, cells)
         # An arrow may cross a frame but must not run along its border.
         for x, y, w, h in () if hidden(c) else lines:

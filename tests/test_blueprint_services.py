@@ -8,7 +8,7 @@ from iac_agent.blueprint_contract import SERVICES
 from iac_agent.blueprint_render import Plan
 from iac_agent.blueprint_review import compare
 from iac_agent.costs.public import PublicPricing
-from iac_agent.diagram_rules import layout
+from iac_agent.diagram_rules import layout, read
 from iac_agent.providers import AgentError
 from iac_agent.terraform import ref
 
@@ -43,6 +43,33 @@ class ApplicationTests(unittest.TestCase):
         self.assertEqual([], layout(result["files"]["architecture.drawio"]))
         a[1]["value"] = "later"
         self.assertNotIn("aws_ecs_service", resources(build(b, a)))
+
+    def test_a_service_is_drawn_in_every_zone_it_runs_in(self):
+        zones, rows = "abc", [row("ec2.vpc", "v", cidr_block="10.0.0.0/16")]
+        for i, z in enumerate(zones):
+            for k, tier in enumerate(("app", "data")):
+                rows.append(row("ec2.subnet", tier + z, "v", cidr_block=f"10.0.{k*10+i}.0/24", availability_zone="us-east-1" + z))
+        rows += [row("ecs.service", "web", *("app" + z for z in zones), "q", desired_count=2), row("sqs.queue", "q"),
+                 row("rds.subnet_group", "g", *("data" + z for z in zones)),
+                 row("rds.instance", "db", "g", engine="postgres", multi_az=True)]
+        b, a = blueprint(*rows), []
+        while (result := build(b, a))["status"] == "WAITING_FOR_INPUT":
+            a += answers(result)
+        xml = result["files"]["architecture.drawio"]
+        cells = read(xml)
+        service, database = ([k for k in cells if k.startswith(p)] for p in ("aws_ecs_service.web", "aws_db_instance.db"))
+        self.assertEqual(2, len(service))  # Two tasks cannot fill three zones.
+        self.assertEqual(["Amazon RDS", "Amazon RDS standby"], sorted(cells[k]["value"] for k in database))
+        self.assertEqual(2, len([c for c in cells.values() if c.get("edge") and c["target"] == "aws_db_instance.db"]))
+        self.assertEqual([], layout(xml))
+        self.assertEqual(sorted(service), sorted(c["source"] for c in cells.values()
+                                                 if c.get("edge") and c["target"] == "aws_sqs_queue.q"))
+        self.assertIn(("aws_db_instance.db", True), [(c["source"], c["value"] == "Sync replication")
+                      for c in cells.values() if c.get("edge") and c["target"].startswith("aws_db_instance.db:")])
+        self.assertEqual({"Role: pull image + logs", "Role: read Amazon SQS"},
+                         {c["value"] for k, c in cells.items() if k.startswith("aws_iam_role.")})
+        price = json.loads(result["files"]["monthly-cost.json"])["lines"]
+        self.assertEqual(["Multi-AZ"], [line["filters"]["deploymentOption"] for line in price if "RDS" in line["label"]])
 
     def test_public_servers_and_private_postgres(self):
         b = blueprint(row("elbv2.load_balancer", "lb", internal=False), row("elbv2.listener", "listen", "lb", "pool", protocol="HTTPS"),
