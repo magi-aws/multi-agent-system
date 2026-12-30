@@ -5,6 +5,7 @@ from pathlib import Path
 
 from lark.exceptions import LarkError
 
+from .catalog import REGIONS
 from .blueprint_contract import VERSION, grounded, refuse, require, validate_blueprint
 from .blueprint_render import Plan, Question
 from .blueprint_review import compare, warnings
@@ -88,8 +89,13 @@ def package(plan, workflow=None, progress=None):
     files["manifest.json"] = json_text(dict(candidate_sha256=digest, profile=profile,
         architecture_standard=graph["standard"], artifacts={
             name: dict(sha256=sha256(content), bytes=len(content.encode())) for name, content in files.items()}))
-    message = (f"Đã viết Terraform cho {region}. Chưa có gì được tạo trên AWS." if plan.vi else
-               f"Generated Terraform for {region}. No AWS resources were created.")
+    place = REGIONS.get(region, region)
+    services = ", ".join(label for kind, label in (
+        ("aws_vpc", "VPC"), ("aws_nat_gateway", "NAT gateway"), ("aws_lb", "Load Balancer"),
+        ("aws_instance", "EC2"), ("aws_db_instance", "RDS"), ("aws_s3_bucket", "S3"),
+        ("aws_sqs_queue", "SQS")) if parsed["resource"].get(kind)) or "AWS"
+    message = (f"Mình đã viết Terraform cho {services} ở {place}. Chưa có gì được tạo trên AWS." if plan.vi else
+               f"I’ve written Terraform for {services} in {place}. No AWS resources were created.")
     if plan.deferred:
         message += ("\nChưa tạo, chờ bạn quyết định: " if plan.vi else
                     "\nNot created, waiting for your decision: ") + ", ".join(map(plan.call, plan.deferred)) + "."

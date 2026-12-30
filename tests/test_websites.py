@@ -122,14 +122,14 @@ class WebsiteTests(unittest.TestCase):
         self.assertFalse(requested('Create private S3 for website backups in Singapore', []))
         result = Workflow().run(REQUEST, [], lambda *_: None)
         self.assertEqual('WAITING_FOR_INPUT', result['status'])
-        self.assertEqual('website_application', result['questions'][0]['id'])
-        self.assertIn('Website của bạn', result['questions'][0]['prompt'])
+        self.assertEqual('website_region', result['questions'][0]['id'])
+        self.assertIn('Khách của bạn', result['questions'][0]['prompt'])
         self.assertNotIn('files', result)
 
     def test_each_answer_continues_without_repeating_resolved_questions(self):
-        expected = ['website_application', 'website_region', 'website_size', 'website_delivery']
+        expected = ['website_region', 'website_size', 'website_delivery']
         for index, topic in enumerate(expected):
-            result = Workflow().run(REQUEST, answers()[:index], lambda *_: None)
+            result = Workflow().run(REQUEST, answers()[1:index+1], lambda *_: None)
             self.assertEqual(topic, result['questions'][0]['id'])
         result = Workflow().run(REQUEST, answers(), lambda *_: None)
         self.assertEqual('SUCCEEDED', result['status'])
@@ -189,7 +189,7 @@ class WebsiteTests(unittest.TestCase):
         model.generate.return_value = {'facts': {'application': 'not identified yet'}, 'additional_requirements': []}
         workflow = Workflow(model=model)
         result = workflow.run(REQUEST, [], lambda *_: None)
-        self.assertEqual('website_application', result['questions'][0]['id'])
+        self.assertEqual('website_region', result['questions'][0]['id'])
         result = workflow.run(REQUEST, [{'question_id': 'website_application', 'value': 'Tôi chưa biết công nghệ.'}], lambda *_: None)
         self.assertEqual('website_region', result['questions'][0]['id'])
 

@@ -64,6 +64,12 @@ class DiagramRules(unittest.TestCase):
                 found = layout(self.broken(identifier, **change))
                 self.assertTrue(any(p.startswith(f'rule {rule}:') for p in found), found)
 
+    def test_standalone_route_label(self):
+        root = ET.fromstring(self.xml)
+        table = root.find('.//mxCell[@id="aws_route_table.public"]')
+        self.assertIn('(1)', table.get('value'))
+        self.assertIn('0.0.0.0/0 → Internet gateway', table.get('tooltip'))
+
     def test_facts(self):
         self.assertEqual([], facts(self.doc, self.graph, self.xml))
         self.assertTrue(facts(self.doc, self.graph, self.broken('traffic:0:1', target='aws_s3_bucket.files')))

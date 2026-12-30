@@ -116,10 +116,21 @@ def _layout(doc, candidate_hash, blueprint, defaults):
         if not raw and unnamed[kind] > 1:
             seen[kind] += 1
             label += f" {seen[kind]}"
+        tooltip = raw or service
+        if kind == "route_table":
+            entries = [bodies[r] for r in items("route") if reference(bodies[r].get("route_table_id")) == a]
+            entries.extend(body.get("route", []))
+            label += f" ({len(entries)})"
+            tooltip = label
+            for route in entries:
+                destination = route.get("destination_cidr_block") or route.get("cidr_block")
+                target = reference(route.get("gateway_id") or route.get("nat_gateway_id"))
+                if destination and target in kinds:
+                    tooltip += f"\n{destination} → {ICONS[kinds[target]][0]}"
         shape = ("shape=mxgraph.aws4.resourceIcon;strokeColor=#ffffff;resIcon=" if large else "strokeColor=none;shape=")
         vertex(a, parent, label, cx-size//2, cy-size//2, size, size,
                f"{shape}mxgraph.aws4.{stencil};fillColor={color};aspect=fixed;"
-               "verticalLabelPosition=bottom;verticalAlign=top;align=center;", tooltip=raw or service)
+               "verticalLabelPosition=bottom;verticalAlign=top;align=center;", tooltip=tooltip)
         details = [service] if raw else []
         if body.get("instance_type"):
             details.append(body["instance_type"])

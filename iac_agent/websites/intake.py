@@ -248,14 +248,14 @@ def resolve(facts, extra, vi):
             return None, question('website_image', vi)
         if not 1 <= facts.get('port', 0) <= 65535:
             return None, question('website_port', vi)
-    return {**facts, 'instance_type': INSTANCE_TYPES[facts['size']],
+    return {'application': 'Web', **facts, 'instance_type': INSTANCE_TYPES[facts['size']],
             'deferred_requirements': extra, 'language': 'vi' if vi else 'en'}, None
 
 
 
 def missing_questions(facts, vi):
     questions = []
-    for field, topic in [('application', 'website_application'), ('region', 'website_region'), ('size', 'website_size'), ('delivery', 'website_delivery')]:
+    for field, topic in [('region', 'website_region'), ('size', 'website_size'), ('delivery', 'website_delivery')]:
         valid = facts.get(field)
         if field == 'region': valid = valid in REGIONS
         if field == 'size': valid = valid in INSTANCE_TYPES
