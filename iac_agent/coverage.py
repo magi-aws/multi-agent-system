@@ -198,6 +198,8 @@ CONFLICTS = {
     "ec2.security_group_rule.inline": ("rules written both inside and outside one security group",
                                        "quy tắc viết cả bên trong lẫn bên ngoài một security group"),
     "ec2.subnet.cidr_block": ("subnet ranges that overlap or fall outside the VPC", "dải IP subnet trùng nhau hoặc nằm ngoài VPC"),
+    "network.zone_count": ("inconsistent subnet counts or an unsupported number of zones",
+                           "số subnet không khớp hoặc số zone ngoài phạm vi hỗ trợ"),
     "ec2.subnet.availability_zone": ("an Availability Zone outside the chosen region", "Availability Zone không thuộc khu vực đã chọn"),
 }
 

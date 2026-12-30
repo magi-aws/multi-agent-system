@@ -34,7 +34,7 @@ PROPERTIES = {
     "ec2.security_group": dict(name=str, ingress=[RULE], egress=[RULE]),
     "ec2.security_group_rule": dict(RULE, type=str),
     "ec2.instance": dict(count=int, image_id=str, instance_type=str, availability_zone=str,
-                         associate_public_ip_address=bool, key_name=str),
+                         associate_public_ip_address=bool, key_name=str, root_block_device=dict(volume_size=int, encrypted=bool)),
     "s3.bucket": dict(name=str, public_access_block=dict.fromkeys(PUBLIC_ACCESS_FLAGS, bool),
                       versioning=dict(versioning_configuration=[dict(status=str)]),
                       server_side_encryption_configuration=dict(rule=[
@@ -123,6 +123,10 @@ def check(value, schema, path, key):
             require(str(net) == value and (key != "cidr_block" or 16 <= net.prefixlen <= 28), path)
         elif key in ("from_port", "to_port"):
             require(0 <= value <= 65535, path)
+        elif key == "volume_size":
+            require(8 <= value <= 16384, path)
+        elif key == "encrypted":
+            require(value, path)
         elif key == "count":
             require(1 <= value <= 32, path)
         elif path == "rds.instance.instance_type":

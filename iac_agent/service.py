@@ -115,7 +115,10 @@ class RunService:
 
     def prepare(self, body):
         """Resolve catalog questions without submitting a job or rendering code."""
+        from .network_request import requested, Unsupported
         text = normalize_input(body.get('text'), MAX_REQUEST_LENGTH)
+        if body.get('network_only') and not requested(text):
+            return {}
         language = body.get('reply_language', 'en')
         answers = body.get('answers', [])
         topic = body.get('default_topic')
@@ -144,6 +147,8 @@ class RunService:
                     if len(answers) >= MAX_ANSWERS:
                         raise RequestError(409, 'ANSWER_LIMIT', 'Too many answers.')
                     answers.append(default)
+        except Unsupported as error:
+            return dict(unsupported=str(error), offer=error.offer)
         except AgentError as error:
             return dict(error=assistant_turn(dict(status='FAILED', error=dict(code=error.code, message=str(error))),
                                              language)['error'])

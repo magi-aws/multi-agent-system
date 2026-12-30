@@ -171,7 +171,19 @@ class Workflow:
         from .websites.workflow import run_website
         from .scope import check_scope
         check_scope(request)
-        if self.intake_mode == "blueprint":
+        from .network_request import requested as network_requested, network
+        if prepare_only and not frozen and network_requested(request):
+            leftovers = []
+            blueprint = network(request, answers, language == 'vi', leftovers)
+            if blueprint.get('status') == 'WAITING_FOR_INPUT':
+                return blueprint
+            from .blueprint import run
+            result = run(self, request, answers, update, dict(profile='blueprint', blueprint=blueprint),
+                         language, prepare_only=True)
+            if result['status'] == 'READY':
+                result['spec']['leftovers'] = leftovers
+            return result
+        if self.intake_mode == "blueprint" or (frozen and frozen.get('profile') == 'blueprint'):
             from .blueprint import run
             return run(self, request, answers, update, frozen, language, prepare_only=prepare_only)
         if not frozen and self.intake_provider == "fixture":

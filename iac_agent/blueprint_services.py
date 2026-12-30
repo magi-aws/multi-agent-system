@@ -222,6 +222,11 @@ class Applications:
                     require(nat in g[NAT] and "allocation_id" in self.links[nat], SERVICE + ".nat_gateway")
                     self.routed(self.links[nat]["subnet_id"][0], self.one_gateway())
                     self.routed(s, nat)
+        if not pairs and g[NAT] and not self.active and len(g[VPC]) == 1:
+            public = [s for s in g[SUBNET] if self.routes.get(s) in g[IGW]]
+            private = [s for s in g[SUBNET] if self.routes.get(s) in g[NAT]]
+            if len(public) == len(private) and len(public) * 2 == len(g[SUBNET]):
+                pairs.extend([public, private])
         self.pairs = pairs
 
     def zones(self):
