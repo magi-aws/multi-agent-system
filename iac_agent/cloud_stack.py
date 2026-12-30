@@ -10,16 +10,25 @@ ZONE = re.compile(r"\$\{data\.aws_availability_zones\.available\.names\[(\d+)\]\
 IMAGE = "${data.aws_ssm_parameter.al2023.value}"
 # Attributes that are not what Ref returns.
 ATTRIBUTES = {
+    ("aws_launch_template", "latest_version"): "LatestVersionNumber",
     ("aws_security_group", "id"): "GroupId", ("aws_eip", "id"): "AllocationId", ("aws_iam_role", "arn"): "Arn",
     ("aws_ecs_cluster", "arn"): "Arn", ("aws_sqs_queue", "arn"): "Arn", ("aws_s3_bucket", "arn"): "Arn",
     ("aws_dynamodb_table", "arn"): "Arn", ("aws_cloudwatch_log_group", "arn"): "Arn",
 }
-PLAIN = {("aws_sqs_queue", "url"), ("aws_iam_role", "name"), ("aws_iam_instance_profile", "name"),
+PLAIN = {("aws_autoscaling_group", "name"), ("aws_sqs_queue", "url"), ("aws_iam_role", "name"), ("aws_iam_instance_profile", "name"),
          ("aws_db_subnet_group", "name"), ("aws_cloudwatch_log_group", "name"), ("aws_ecs_cluster", "name"),
          ("aws_lb", "arn"), ("aws_lb_target_group", "arn"), ("aws_ecs_task_definition", "arn"), ("aws_iam_policy", "arn"),
          ("aws_s3_bucket", "bucket"), ("aws_dynamodb_table", "name")}
 # Terraform attribute -> CloudFormation property, when the value carries over unchanged.
 SIMPLE = {
+    "aws_vpc_endpoint": ("EC2::VPCEndpoint", dict(vpc_id="VpcId", service_name="ServiceName",
+        vpc_endpoint_type="VpcEndpointType", private_dns_enabled="PrivateDnsEnabled", security_group_ids="SecurityGroupIds",
+        subnet_ids="SubnetIds", route_table_ids="RouteTableIds")),
+    "aws_launch_template": ("EC2::LaunchTemplate", {}),
+    "aws_autoscaling_group": ("AutoScaling::AutoScalingGroup", dict(min_size="MinSize", max_size="MaxSize",
+        desired_capacity="DesiredCapacity", vpc_zone_identifier="VPCZoneIdentifier", target_group_arns="TargetGroupARNs",
+        health_check_type="HealthCheckType", health_check_grace_period="HealthCheckGracePeriod")),
+    "aws_autoscaling_policy": ("AutoScaling::ScalingPolicy", dict(autoscaling_group_name="AutoScalingGroupName", policy_type="PolicyType")),
     "aws_vpc": ("EC2::VPC", dict(cidr_block="CidrBlock", enable_dns_support="EnableDnsSupport", enable_dns_hostnames="EnableDnsHostnames")),
     "aws_subnet": ("EC2::Subnet", dict(vpc_id="VpcId", cidr_block="CidrBlock", availability_zone="AvailabilityZone",
                                        map_public_ip_on_launch="MapPublicIpOnLaunch")),
@@ -134,6 +143,8 @@ def stack(document):
             parameters["LatestAmazonLinux"] = {"Type": "AWS::SSM::Parameter::Value<AWS::EC2::Image::Id>",
                                                "Default": data["aws_ssm_parameter"]["al2023"]["name"]}
             return {"Ref": "LatestAmazonLinux"}
+        if v.startswith("${aws_s3_bucket.") and v.endswith(".arn}/*"):
+            return {"Fn::Join": ["", [value(v[:-2]), "/*"]]}
         found = REF.fullmatch(v)
         need(found, "expression")
         return point(*found.groups(), position)
@@ -220,6 +231,32 @@ def stack(document):
                     egress = [x for r in take("egress", []) for x in rule(r, "egress")] or [
                         dict(IpProtocol="-1", CidrIp="127.0.0.1/32", Description="Block default outbound access")]
                     p.update(SecurityGroupEgress=egress, **({"SecurityGroupIngress": ingress} if ingress else {}))
+                elif kind == "aws_launch_template":
+                    interface = take("network_interfaces")
+                    disk = take("block_device_mappings")
+                    ebs = disk["ebs"]
+                    data_block = dict(ImageId=value(take("image_id")), InstanceType=take("instance_type"),
+                        MetadataOptions=dict(HttpTokens=take("metadata_options")["http_tokens"]),
+                        NetworkInterfaces=[dict(DeviceIndex=0, Groups=value(interface["security_groups"]),
+                                                AssociatePublicIpAddress=interface["associate_public_ip_address"])],
+                        BlockDeviceMappings=[dict(DeviceName=disk["device_name"], Ebs=dict(
+                            Encrypted=ebs["encrypted"], VolumeType=ebs["volume_type"],
+                            **({"VolumeSize": ebs["volume_size"]} if "volume_size" in ebs else {})))])
+                    if profile := take("iam_instance_profile"):
+                        data_block["IamInstanceProfile"] = dict(Name=value(profile["name"]))
+                    p["LaunchTemplateData"] = data_block
+                elif kind == "aws_autoscaling_group":
+                    template = take("launch_template")
+                    p["LaunchTemplate"] = dict(LaunchTemplateId=value(template["id"]), Version=value(template["version"]))
+                    refresh = take("instance_refresh")
+                    need(refresh["strategy"] == "Rolling", "refresh")
+                    extra["UpdatePolicy"] = dict(AutoScalingRollingUpdate=dict(MaxBatchSize=1,
+                        MinInstancesInService=body["min_size"] * refresh["preferences"]["min_healthy_percentage"] // 100))
+                elif kind == "aws_autoscaling_policy":
+                    take("name")
+                    tracking = take("target_tracking_configuration")
+                    p["TargetTrackingConfiguration"] = dict(TargetValue=tracking["target_value"],
+                        PredefinedMetricSpecification=dict(PredefinedMetricType=tracking["predefined_metric_specification"]["predefined_metric_type"]))
                 elif kind == "aws_instance":
                     p.update(ImageId=value(take("ami")), MetadataOptions={
                         {"http_tokens": "HttpTokens", "http_put_response_hop_limit": "HttpPutResponseHopLimit"}[k]: v

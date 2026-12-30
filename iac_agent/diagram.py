@@ -8,7 +8,7 @@ import xml.etree.ElementTree as ET
 
 from .catalog import REGIONS
 from .diagram_rules import FRAMES, ICONS, facts
-from .traffic import public_ingress
+from .traffic import group_instance, public_ingress
 
 ARCHITECTURE_STANDARD = "magi-aws.drawio.v2"
 FONT = "fontFamily=Arial;fontSize=12;fontColor=#232F3E;labelBackgroundColor=#ffffff;html=0;"
@@ -56,6 +56,8 @@ def _layout(doc, candidate_hash, blueprint, defaults):
               if not kind.startswith("aws_s3_bucket_") and (blueprint or not kind.startswith("aws_iam_"))
               for key, body in rows.items()}
     kinds = {a: a.split(".")[0][4:] for a in bodies}
+    scaling = {a: group_instance(resources, bodies[a]) for a in bodies if kinds[a] == "autoscaling_group"}
+    group_header = 52 if scaling else 0
     paths = public_ingress(resources)
     graph = dict(standard=ARCHITECTURE_STANDARD, candidate_sha256=candidate_hash, region=region, nodes=[], edges=[])
     graph["access"] = access(resources, paths)
@@ -86,6 +88,8 @@ def _layout(doc, candidate_hash, blueprint, defaults):
         stencil, color, dash = FRAMES[title]
         shape = (f"shape=mxgraph.aws4.group;grIcon=mxgraph.aws4.{stencil};spacingLeft=30;align=left;"
                  if stencil else "shape=rectangle;align=center;")
+        if title == "Auto Scaling group":
+            shape = "shape=rectangle;align=left;spacingLeft=10;"
         vertex(key, parent, title + extra, x, y, w, h, shape +
                f"strokeColor={color};strokeWidth=1.25;fillColor=none;rounded=0;container=1;"
                f"collapsible=0;pointerEvents=0;verticalAlign=top;dashed={int(bool(dash))};dashPattern={dash};")
@@ -122,16 +126,18 @@ def _layout(doc, candidate_hash, blueprint, defaults):
         original = copies.get(a, a)
         kind = kinds.get(original, "internet")
         service, stencil, color = ICONS[kind]
-        large = kind in ("cloudfront_distribution", "instance", "s3_bucket", "dynamodb_table")
+        large = kind in ("autoscaling_group", "cloudfront_distribution", "instance", "s3_bucket", "dynamodb_table")
         if kind == "lb" and bodies[a]["load_balancer_type"] == "network":
             service, stencil, color = ICONS["network_lb"]
         large |= kind in ("ecs_service", "db_instance", "sqs_queue")
         large |= stencil in {"cloudwatch_2", "sagemaker", "lambda", "bedrock", "ecr", "eventbridge"}
         size = 60 if large else 36
-        body = bodies.get(original, {})
+        body = scaling.get(original, bodies.get(original, {}))
         raw = name(original) if body else ""
         label = display(raw) if raw and not items("cloudfront_distribution") else service
-        if a in copies and kind == "db_instance":
+        if original in scaling and bodies[original]["desired_capacity"] > 1:
+            label += " 2" if a in copies else " 1"
+        elif a in copies and kind == "db_instance":
             label += " standby"
         elif a in copies:
             label = labels[original]
@@ -212,6 +218,8 @@ def _layout(doc, candidate_hash, blueprint, defaults):
     parents = {}
     for a, body in bodies.items():
         parent = reference(body.get("subnet_id")) or reference(body.get("vpc_id"))
+        if a in scaling:
+            parent = reference(scaling[a]["subnet_id"])
         if kinds[a] == "lb":
             parent = reference(body["subnets"][0])
         if kinds[a] == "ecs_service":
@@ -295,9 +303,11 @@ def _layout(doc, candidate_hash, blueprint, defaults):
 
     # A service that runs in several subnets, or a database with a standby, is drawn in each of its zones.
     if blueprint:
-        for a in items("ecs_service") + items("db_instance"):
+        for a in items("ecs_service") + items("db_instance") + list(scaling):
             body = bodies[a]
-            if kinds[a] == "ecs_service":
+            if a in scaling:
+                spread = body["vpc_zone_identifier"][:body["desired_capacity"]]
+            elif kinds[a] == "ecs_service":
                 count = body.get("desired_count", 1)
                 spread = body["network_configuration"]["subnets"][:count if isinstance(count, int) else 1]
             else:
@@ -342,15 +352,20 @@ def _layout(doc, candidate_hash, blueprint, defaults):
                     traffic += [("internet", door, route, "gateway_id"), (door, lb, a, "port")]
                 else:
                     traffic.append(("internet", lb, a, "port"))
+            for group in scaling:
+                if bodies[a]["default_action"]["target_group_arn"] in bodies[group]["target_group_arns"]:
+                    traffic.extend((lb, place, group, "target_group_arns")
+                                   for place in [group, *(c for c in copies if copies[c] == group)])
             for t in items("lb_target_group_attachment"):
                 traffic.append((lb, reference(bodies[t]["target_id"].replace("[count.index]", "")), t, "target_id"))
             for s in items("ecs_service"):
                 if "load_balancer" in bodies[s]:
                     traffic += [(lb, s, s, "load_balancer")] + [(lb, c, s, "load_balancer") for c in copies if copies[c] == s]
-        for place in items("instance") + items("ecs_service") + [c for c in copies if kinds[copies[c]] == "ecs_service"]:
+        for place in items("instance") + items("ecs_service") + list(scaling) + [
+                c for c in copies if kinds[copies[c]] in ("ecs_service", "autoscaling_group")]:
             app = copies.get(place, place)
             network = bodies[app].get("network_configuration", {})
-            groups = network.get("security_groups", bodies[app].get("vpc_security_group_ids", []))
+            groups = network.get("security_groups", scaling.get(app, bodies[app]).get("vpc_security_group_ids", []))
             for db in items("db_instance"):
                 for r in items("security_group_rule"):
                     rule = bodies[r]
@@ -379,10 +394,12 @@ def _layout(doc, candidate_hash, blueprint, defaults):
         # A database and its standby go below the servers sharing their subnet: the copy line then has a row of its own.
         under = {a for ss in members.values() for a in ss if kinds.get(copies.get(a)) == "db_instance" or
                  kinds.get(a) == "db_instance" and a in copies.values()}
+        if scaling:
+            under.update(items("db_instance"))
         if not any(set(ss) & under and set(ss) - under for ss in members.values()):
             under = set()
         slots = max([1] + [max(len(set(ss) - under), len(set(ss) & under)) for ss in members.values()])
-        sw = SLOT * min(slots, 3)
+        sw = SLOT * min(slots, 3) + (120 if scaling else 0)
         full = 148 * ((slots+2)//3) + 16
         shift = 3 * ((slots+2)//3)
         vw = gutter - 2 - EDGE + max([1] + [min(3, len(z)) for z in zones.values()]) * (sw + 24 + EDGE)
@@ -398,8 +415,9 @@ def _layout(doc, candidate_hash, blueprint, defaults):
             if any(depth.get(parents.get(a), 0) != depth.get(parents.get(b), 0) for a, b, *_ in traffic
                    if parents.get(a) in depth and parents.get(b) in depth):
                 gap = LANE
-            lines[v] = [(2*full-16 if any(set(members[s]) & under for s in row) else full) if any(members[s] for s in row)
-                        else EMPTY for row in rows]
+            lines[v] = [(group_header if k else 0) +
+                        (2*full-16 if any(set(members[s]) & under for s in row) else full)
+                        if any(members[s] for s in row) else EMPTY for k, row in enumerate(rows)]
         # The same resource keeps its column in every zone, so lines in neighbouring zones look alike.
         for v, areas in zones.items():
             for k in range(max([0] + [len(ss) for ss in areas.values()])):
@@ -467,13 +485,25 @@ def _layout(doc, candidate_hash, blueprint, defaults):
                     for pos, a in enumerate(members[s]):
                         pos = column.get(a, pos)
                         cx, cy = sx+SLOT//2+(pos%3)*SLOT, sy+CENTER+(pos//3)*148
-                        body = bodies[copies.get(a, a)]
+                        if scaling:
+                            cx += 60
+                            cy += group_header if k else 0
+                        original = copies.get(a, a)
+                        body = scaling.get(original, bodies[original])
                         groups = body.get("network_configuration", body)
                         for idx, gid in enumerate(groups.get("security_groups", groups.get("vpc_security_group_ids", []))):
                             frame(reference(gid)+":"+a, "details", "Security group", cx-112+idx*4, cy-50+idx*4,
                                   224-idx*8, 138-idx*8)
                         icon(a, s, cx, cy)
                     sy += height+gap
+            for a in scaling:
+                group = bodies[a]
+                low, high = group["min_size"], group["max_size"]
+                used = sorted(boxes[reference(s)] for s in group["vpc_zone_identifier"][:group["desired_capacity"]])
+                first, second = used[0], used[-1]
+                title = f": {low}" + (f"–{high}" if high != low else "")
+                frame("group:"+a, v, "Auto Scaling group", first[0]+12, first[1]+28,
+                      second[0]-first[0]+sw-24, 178, title)
             for a in items("internet_gateway"):
                 if parents[a] == v:
                     icon(a, v, x, y+34+CENTER)
@@ -507,6 +537,19 @@ def _layout(doc, candidate_hash, blueprint, defaults):
             icon(a, "cloud" if kinds[a] == "iam_role" else "details", left+95+(i%across)*150, 54+rh+30+(i//across)*76)
         for i, a in enumerate(hidden):
             icon(a, "details", left+EDGE+lead+84, (54+tops[vpcs[0]]+34+CENTER if vpcs else 100)+70+i*62)
+        for a, vm in scaling.items():
+            profile = reference(vm["iam_instance_profile"])
+            if not profile:
+                continue
+            role = reference(bodies[profile]["role"])
+            traffic.append((a, role, profile, "role"))
+            for policy in items("iam_role_policy"):
+                if reference(bodies[policy]["role"]) != role:
+                    continue
+                for target in items("s3_bucket") + items("sqs_queue"):
+                    if "${"+target+".arn}" in bodies[policy]["policy"]:
+                        traffic.extend((place, target, policy, "policy")
+                                       for place in [a, *(c for c in copies if copies[c] == a)])
         for a in items("ecs_service"):
             task = reference(bodies[a]["task_definition"])
             for q in items("cloudwatch_log_group"):
@@ -547,8 +590,15 @@ def _layout(doc, candidate_hash, blueprint, defaults):
         tx, ty, tw, th = boxes[target]
         level = y+h//2 == ty+th//2
         sx, ex = x+w//2, tx+tw//2
+        if kinds.get(target) == "iam_role":
+            cell.set("style", ARROW.replace("endArrow=open", "endArrow=none").replace("dashed=0", "dashed=1")
+                     + FONT + "exitX=0;exitY=0.5;entryX=0.5;entryY=0;")
+            ET.SubElement(points, "mxPoint", x=str(ex), y=str(y+h//2))
+            continue
         if copies.get(target) == source:
             cell.set("value", "Sync replication")
+            if scaling:
+                geometry.set("x", "-0.52")  # Keep the label inside the primary database's subnet.
             cell.set("style", ARROW.replace("dashed=0", "dashed=1") + FONT + "exitX=1;exitY=0.5;entryX=0;entryY=0.5;")
             continue
         # Several sources on one row join a shared line instead of each drawing its own.
@@ -582,6 +632,8 @@ def _layout(doc, candidate_hash, blueprint, defaults):
         elif ty > y:
             # Straight down. The icon's label floats on the line.
             lane = target_middle - (52 if parents.get(target) == "region" or target in under and slots <= 3 else CENTER+LANE//2+7)
+            if copies.get(target, target) in scaling:
+                lane -= group_header
             cell.set("style", ARROW + FONT + "exitX=0.5;exitY=1;entryX=0.5;entryY=0;")
             for px in (sx, ex) if abs(ex-sx) > 2 else ():
                 ET.SubElement(points, "mxPoint", x=str(px), y=str(lane))

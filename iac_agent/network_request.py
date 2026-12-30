@@ -3,7 +3,7 @@ from ipaddress import IPv4Network
 import re
 import unicodedata
 
-from .blueprint_contract import VERSION, require
+from .blueprint_contract import CAPACITIES, VERSION, require
 from .blueprint_render import GROUP, IGW, NAT, SUBNET, TABLE, VPC
 from .blueprint_services import ASSOC, DB, LB, LISTENER, ROUTE, SUBNETS, TG, VM
 from .catalog import REGIONS
@@ -144,6 +144,7 @@ def network(request, answers, vi, leftovers=None):
     access = r'(?:public|internet-facing|cong khai|internal|noi bo|private)'
     lb = words.one(rf'(?:({access}) (?:application )?{BALANCER}|{BALANCER}(?: ({access})(?! (?:ec2|subnets?)))?)')
     balanced = bool(lb)
+    scaling = words.one(r'auto scaling (\d{1,4}) to (\d{1,4})')
     intent = words.take(r'website|web site|trang web|web ban hang|web|customers?|visitors?|khach(?: hang)?', 0) if lb else []
     mode = (lb[1] or lb[2]) if lb else None
     public = mode not in ('internal', 'noi bo', 'private') if mode else bool(intent)
@@ -196,6 +197,13 @@ def network(request, answers, vi, leftovers=None):
     cidr = words.one(r'(?:(?:cidr|dai ip|dai) )?((?:\d+\.){3}\d+/\d+)')
     servers = words.one(rf'(?:({NUMBER}) )?(?:{PRIVATE} )?{SERVER}(?: {PRIVATE})?')
     total = number(servers[1]) if servers and servers[1] else int(bool(servers))
+    if scaling:
+        low, high = int(scaling[1]), int(scaling[2])
+        if (not servers or not balanced or (low, high) not in CAPACITIES or
+                servers[1] and total != low or counts and counts != {2}):
+            raise Unsupported(request, '2 private EC2 public ALB 2 zones', vi)
+        counts.add(2)
+        total = low
     uploads = servers and words.one(r'private s3 uploads')
     database = servers and words.one(rf'(?:{PRIVATE} )?(?:{ENGINE}(?:(?: tren| on)? {STORE})*|(?:{STORE} )+(?:for )?{ENGINE}|{STORE}(?: {STORE})*)(?: {PRIVATE})?')
     standby = database and words.one(r'multi[ -]az')
@@ -280,7 +288,8 @@ def network(request, answers, vi, leftovers=None):
         rows.append(dict(id=name, type=kind, operation='create', depends_on=list(deps), properties=props))
         return name
 
-    add(VPC, 'main', cidr_block=str(vpc))
+    dns = dict(enable_dns_hostnames=True) if scaling and jobs and not nat else {}
+    add(VPC, 'main', cidr_block=str(vpc), **dns)
     tiers = {}
     if public or nat:
         add(IGW, 'internet', 'main')
@@ -306,9 +315,24 @@ def network(request, answers, vi, leftovers=None):
         location = re.match(rf'\s+(?:(?:in|o|tai) )?(?:(?:zone|az) )?({REGION}[a-z]|[abc])\b',
                             plain(request)[servers.end():])
         placement = next((z for z in zones if location and z.endswith(location[1])), None)
-        for i in range(total):
+        if scaling:
+            if not public or placement:
+                raise Unsupported(request, offer, vi)
+            props['scaling'] = dict(min_size=low, max_size=high)
+        grants = []
+        if scaling and (uploads or jobs):
+            grants.append(add('iam.instance_profile', 'app_profile', add('iam.role', 'app_role')))
+            if uploads:
+                grants.append('uploads')
+                if not nat:
+                    add(TABLE, 'private_routes', 'main')
+                    for subnet in tiers['private']:
+                        add(ASSOC, 'associate_' + subnet, subnet, 'private_routes')
+            if jobs:
+                grants.append('jobs')
+        for i in range(1 if scaling else total):
             index = zones.index(placement) if placement else i % count
-            targets.append(add(VM, f'server_{i+1}', tiers['private'][index], 'outbound', **props))
+            targets.append(add(VM, f'server_{i+1}', tiers['private'][index], 'outbound', *grants, **props))
     if balanced:
         require(targets, 'ec2.instance.count')
         edge = tiers['private'] if nat and not public else tiers['edge']

@@ -4,6 +4,17 @@ from .edits_common import from_internet
 from .terraform import ref
 
 
+def group_instance(resources, group):
+    """Read EC2 settings through the group's launch template reference."""
+    template = resources["aws_launch_template"][group["launch_template"]["id"].split(".")[1]]
+    interface = template["network_interfaces"]
+    return dict(instance_type=template["instance_type"], ami=template["image_id"],
+                subnet_id=group["vpc_zone_identifier"][0], vpc_security_group_ids=interface["security_groups"],
+                associate_public_ip_address=interface["associate_public_ip_address"],
+                root_block_device=template["block_device_mappings"]["ebs"],
+                iam_instance_profile=template.get("iam_instance_profile", {}).get("name"))
+
+
 def public_ingress(resources: dict) -> list[dict]:
     paths = []
     for name, instance in resources.get('aws_instance', {}).items():

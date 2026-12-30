@@ -92,7 +92,7 @@ def package(plan, workflow=None, progress=None):
     place = f"{REGIONS[region]} ({region})" if region in REGIONS else region
     services = ", ".join(label for kind, label in (
         ("aws_vpc", "VPC"), ("aws_nat_gateway", "NAT gateway"), ("aws_lb", "Load Balancer"),
-        ("aws_instance", "EC2"), ("aws_db_instance", "RDS"), ("aws_s3_bucket", "S3"),
+        ("aws_instance", "EC2"), ("aws_autoscaling_group", "EC2 Auto Scaling"), ("aws_db_instance", "RDS"), ("aws_s3_bucket", "S3"),
         ("aws_sqs_queue", "SQS")) if parsed["resource"].get(kind)) or "AWS"
     message = (f"Mình đã viết Terraform cho {services} ở {place}. Chưa có gì được tạo trên AWS." if plan.vi else
                f"I’ve written Terraform for {services} in {place}. No AWS resources were created.")

@@ -3,6 +3,7 @@ import json
 
 from .blueprint_contract import SERVICES
 from .terraform import ref
+from .traffic import group_instance
 from .edits_common import from_internet, wide_open
 from .hcl import load_hcl
 
@@ -30,6 +31,16 @@ def compare(label, source, additions=(), deferred=()):
     doc = load_hcl(source)
     resources = doc["resource"]
     errors = []
+    groups = resources.get("aws_autoscaling_group", {})
+    if groups:
+        # Compare the template's effective EC2 properties against the original server requirement.
+        try:
+            servers = {n: group_instance(resources, g) | {"scaling": g} for n, g in groups.items()}
+        except (KeyError, IndexError, TypeError, AttributeError):
+            return doc, ["ec2.instance.scaling"]
+        if resources.get("aws_instance") or set(groups) != {r["id"] for r in label["resources"] if "scaling" in r["properties"]}:
+            errors.append("ec2.instance.scaling")
+        resources = resources | {"aws_instance": servers}
     if label["region"] and doc["provider"]["aws"]["region"] != label["region"]:
         errors.append("blueprint.region")
     types = {r["id"]: r["type"] for r in label["resources"]}
@@ -81,7 +92,14 @@ def compare(label, source, additions=(), deferred=()):
         for dep in r["depends_on"]:
             field, attr = LINKS.get(types[dep], ("unsupported", "id"))
             reference = "${" + addresses[dep] + "." + dep + "." + attr + "}"
-            if r["type"] in SERVICES:
+            if name in groups and types[dep] in ("s3.bucket", "sqs.queue"):
+                policy = resources.get("aws_iam_role_policy", {}).get(name, {})
+                resource = ref(f"{addresses[dep]}.{dep}.arn") + ("/*" if types[dep] == "s3.bucket" else "")
+                profile = body.get("iam_instance_profile")
+                ok = resource in policy.get("policy", "") and any(
+                    profile == ref(f"aws_iam_instance_profile.{key}.name") and p["role"] == policy.get("role")
+                    for key, p in resources.get("aws_iam_instance_profile", {}).items())
+            elif r["type"] in SERVICES:
                 ok = service_link(resources, t, body, addresses[dep], dep)
             elif t == "aws_instance" and types[dep] == "ec2.security_group":
                 ok = reference in body.get("vpc_security_group_ids", [])
@@ -141,6 +159,9 @@ def service_link(resources, t, body, target, name):
                    and rule["security_group_id"] in body["vpc_security_group_ids"]
                    for rule in resources.get("aws_security_group_rule", {}).values())
     if target == "aws_instance":
+        if name in resources.get("aws_autoscaling_group", {}):
+            return any(tg is body and ref(f"aws_lb_target_group.{key}.arn") in resources["aws_autoscaling_group"][name]["target_group_arns"]
+                       for key, tg in resources.get("aws_lb_target_group", {}).items())
         return any(a["target_id"] in (identifier, ref(address + "[count.index].id"))
                    for a in resources.get("aws_lb_target_group_attachment", {}).values())
     if target == "aws_lb_listener":
@@ -210,7 +231,8 @@ def audit(resources, errors, label):
         explicit = {dep for r in rows.values() if r["type"] == "elbv2.target_group" for dep in r["depends_on"]}
         expected = targets & explicit or targets
         actual = resources.get("aws_lb_target_group_attachment", {})
-        check(set(actual) == expected, "elbv2.target_group.targets")
+        groups = resources.get("aws_autoscaling_group", {})
+        check(set(actual) | set(groups) == expected and not set(actual) & set(groups), "elbv2.target_group.targets")
         for n, a in actual.items():
             vm = resources["aws_instance"][n]
             value = n + ("[count.index]" if "count" in vm else "")
@@ -236,6 +258,30 @@ def audit(resources, errors, label):
         check(listener["protocol"] not in ("HTTPS", "TLS") or listener.get("certificate_arn"), "elbv2.listener.certificate_arn")
         check(action["type"] == "forward" and tg["vpc_id"] == lookup("aws_subnet", lb["subnets"][0])["vpc_id"],
               "elbv2.listener.forward")
+        for n, group in resources.get("aws_autoscaling_group", {}).items():
+            zones(group["vpc_zone_identifier"], False)
+            vm = resources["aws_instance"][n]
+            template = resources["aws_launch_template"][n]
+            low = group["min_size"]
+            check(group["instance_refresh"] == dict(strategy="Rolling", preferences=dict(
+                      min_healthy_percentage=0 if low == 1 else 50)), "autoscaling.refresh")
+            check(group["target_group_arns"] == [action["target_group_arn"]] and tg["target_type"] == "instance"
+                  and group["health_check_type"] == "EC2" and group["health_check_grace_period"] == 300
+                  and group["desired_capacity"] == low and len(group["vpc_zone_identifier"]) == 2
+                  and group["launch_template"] == dict(id=ref(f"aws_launch_template.{n}.id"),
+                                                       version=ref(f"aws_launch_template.{n}.latest_version"))
+                  and template["metadata_options"]["http_tokens"] == "required"
+                  and vm["associate_public_ip_address"] is False and vm["root_block_device"]["encrypted"] is True
+                  and vm["root_block_device"]["volume_type"] == "gp3", "ec2.instance.scaling")
+            restricted(vm["vpc_security_group_ids"], tg["port"], set(lb["security_groups"]))
+            policy = resources.get("aws_autoscaling_policy", {}).get(n)
+            check(bool(policy) == (group["max_size"] > low), "autoscaling.policy")
+            if policy:
+                tracking = policy["target_tracking_configuration"]
+                check(policy["autoscaling_group_name"] == ref(f"aws_autoscaling_group.{n}.name")
+                      and policy["policy_type"] == "TargetTrackingScaling" and tracking["target_value"] == 50
+                      and tracking["predefined_metric_specification"]["predefined_metric_type"] == "ASGAverageCPUUtilization",
+                      "autoscaling.policy")
         for attachment in resources.get("aws_lb_target_group_attachment", {}).values():
             check(attachment["target_group_arn"] == action["target_group_arn"] and tg["target_type"] == "instance"
                   and attachment["port"] == tg["port"], "elbv2.target_group.attachment")

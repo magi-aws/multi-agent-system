@@ -171,6 +171,8 @@ class Plan:
                                 else "Use the selected resource.")
                 require(len(chosen) == 1 or field == "vpc_security_group_ids", t + "." + field)
                 self.links[name][field] = chosen
+            if t == "ec2.instance" and "scaling" in self.rows[name]["properties"]:
+                remaining.difference_update(self.groups["s3.bucket"], self.groups["sqs.queue"])
             require(not remaining, t + ".depends_on")
         if self.pending:
             raise Question(self.pending[0])
@@ -486,4 +488,5 @@ class Plan:
             else:
                 self.document.setdefault("data", {}).setdefault("aws_iam_policy", {})[name] = {"arn": arn}
                 p["policy"] = ref(f"data.aws_iam_policy.{name}.policy")
-        self.put(kind(t), name, p)
+        if t != "ec2.instance" or "scaling" not in p:
+            self.put(kind(t), name, p)

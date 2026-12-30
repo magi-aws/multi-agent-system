@@ -189,6 +189,17 @@ class Applications:
             require(all(self.front not in self.links[n]["vpc_security_group_ids"] for n in g[VM]), LB + ".security_group")
             self.edge = self.subnets(self.lb, not self.props(self.lb)["internal"])
             pairs.append(self.edge)
+        for vm in g[VM]:
+            p = self.props(vm)
+            if "scaling" not in p:
+                continue
+            require(g[VM] == [vm] and g[LB] and g[LISTENER] and self.targets == [vm] and
+                    not self.props(self.lb)["internal"] and
+                    not any(vm in self.rows[n]["depends_on"] for n in g["ec2.eip"]), VM + ".scaling")
+            self.private = [s for s in g[SUBNET] if self.routes.get(s) not in g[IGW]]
+            require(len(self.private) == len(self.edge) == 2 and self.private[0] == self.links[vm]["subnet_id"][0]
+                    and all(not self.props(s).get("map_public_ip_on_launch") for s in self.private), VM + ".scaling")
+            pairs.append(self.private)
         if g[SUBNETS]:
             self.dbgroup = self.one(SUBNETS)
             public = bool(g[DB] and self.props(self.db).get("publicly_accessible"))
@@ -261,7 +272,7 @@ class Applications:
                     index += 1
                 taken.append(self.default(s, "availability_zone", value))
 
-    def extra(self, resource, name, **body):
+    def extra(self, resource, name, /, **body):
         require(name not in self.resources.get(resource, {}), resource + "." + name)
         self.plan.additions.append((resource, name))
         self.plan.put(resource, name, body)
@@ -325,6 +336,62 @@ class Applications:
                 if name not in self.plan.deferred:
                     self.plan.put(kind(t), name, self.props(name))
 
+    def storage_access(self, vm):
+        buckets, queues = self.deps(vm, "s3.bucket"), self.deps(vm, QUEUE)
+        if not buckets and not queues:
+            return
+        require(len(buckets) <= 1 and len(queues) <= 1 and self.links[vm].get("iam_instance_profile"), VM + ".access")
+        profile = self.links[vm]["iam_instance_profile"][0]
+        role = self.links[profile]["role"][0]
+        group = self.links[vm]["vpc_security_group_ids"][0]
+        region = self.plan.document["provider"]["aws"]["region"]
+        statements = []
+        if buckets:
+            statements.append(dict(Effect="Allow", Resource=link("s3.bucket", buckets[0], "arn") + "/*",
+                                   Action=["s3:GetObject", "s3:PutObject"]))
+            tables = {self.links[a]["route_table_id"][0] for a in self.groups[ASSOC]
+                      if self.links[a]["subnet_id"][0] in self.private}
+            require(tables, VM + ".s3")
+            self.extra("aws_vpc_endpoint", "uploads", vpc_id=link(VPC, self.vpc), service_name=f"com.amazonaws.{region}.s3",
+                       vpc_endpoint_type="Gateway", route_table_ids=[link(TABLE, n) for n in sorted(tables)])
+            self.rule(group, "egress", 443, cidr="0.0.0.0/0")
+        if queues:
+            statements.append(dict(Effect="Allow", Resource=link(QUEUE, queues[0], "arn"),
+                                   Action=["sqs:SendMessage", "sqs:ReceiveMessage", "sqs:DeleteMessage", "sqs:GetQueueAttributes"]))
+            if not self.groups[NAT]:
+                require(self.props(self.vpc).get("enable_dns_hostnames") and self.props(self.vpc)["enable_dns_support"], VM + ".dns")
+                self.extra("aws_security_group", "queue_endpoint", vpc_id=link(VPC, self.vpc))
+                self.allow(group, "queue_endpoint", 443)
+                self.extra("aws_vpc_endpoint", "jobs", vpc_id=link(VPC, self.vpc), service_name=f"com.amazonaws.{region}.sqs",
+                           vpc_endpoint_type="Interface", private_dns_enabled=True, security_group_ids=[link(GROUP, "queue_endpoint")],
+                           subnet_ids=[link(SUBNET, s) for s in self.private])
+        self.extra("aws_iam_role_policy", vm, role=link("iam.role", role, "name"),
+                   policy=Template(json.dumps(dict(Version="2012-10-17", Statement=statements))))
+
+    def scaling(self, vm):
+        self.storage_access(vm)
+        p = self.props(vm)
+        sizes = p["scaling"]
+        low = sizes["min_size"]
+        template = dict(image_id=p["ami"], instance_type=p["instance_type"], metadata_options=p["metadata_options"],
+                        network_interfaces=dict(associate_public_ip_address=False, security_groups=p["vpc_security_group_ids"]),
+                        block_device_mappings=dict(device_name="/dev/xvda", ebs=dict(volume_type="gp3", **p["root_block_device"])))
+        if "iam_instance_profile" in p:
+            template["iam_instance_profile"] = dict(name=p["iam_instance_profile"])
+        self.extra("aws_launch_template", vm, **template)
+        # ELB checks would keep replacing servers until the app is installed.
+        self.extra("aws_autoscaling_group", vm, **sizes, desired_capacity=low,
+                   vpc_zone_identifier=[link(SUBNET, s) for s in self.private],
+                   target_group_arns=[link(TG, self.tg, "arn")], health_check_type="EC2", health_check_grace_period=300,
+                   depends_on=[ref("aws_lb_listener." + self.listener)],
+                   launch_template=dict(id=ref(f"aws_launch_template.{vm}.id"), version=ref(f"aws_launch_template.{vm}.latest_version")),
+                   instance_refresh=dict(strategy="Rolling", preferences=dict(min_healthy_percentage=0 if low == 1 else 50)))
+        if sizes["max_size"] > low:
+            self.extra("aws_autoscaling_policy", vm, name="average-cpu", policy_type="TargetTrackingScaling",
+                       autoscaling_group_name=ref(f"aws_autoscaling_group.{vm}.name"),
+                       target_tracking_configuration=dict(target_value=50, predefined_metric_specification=dict(
+                           predefined_metric_type="ASGAverageCPUUtilization")))
+
     def balance(self):
         g = self.groups
         network = False
@@ -349,6 +416,10 @@ class Applications:
         if not network:
             tg["health_check"].setdefault("path", "/")
         for vm in self.targets:
+            if "scaling" in self.props(vm):
+                require(not network, LB + ".scaling")
+                self.scaling(vm)
+                continue
             body = dict(target_group_arn=link(TG, self.tg, "arn"), port=port, target_id=link(VM, vm))
             if "count" in self.props(vm):
                 body.update(count=self.props(vm)["count"], target_id=Template("${aws_instance." + vm + "[count.index].id}"))

@@ -3,6 +3,8 @@
 from dataclasses import asdict, dataclass
 import math
 
+from ..traffic import group_instance
+
 
 CALCULATOR_URL = "https://calculator.aws/#/"
 DEFAULT_USAGE = {
@@ -52,7 +54,11 @@ def plan_cost(document: dict, usage: dict, source_sha256: str) -> dict:
     ]
     assumptions = ["Monthly usage is an editable scenario, not measured usage or a guaranteed bill."]
     resources = document.get("resource", {})
-    instances = resources.get("aws_instance", {})
+    instances = {"aws_instance." + n: p for n, p in resources.get("aws_instance", {}).items()}
+    groups = resources.get("aws_autoscaling_group", {})
+    for name, group in groups.items():
+        instances["aws_autoscaling_group." + name] = group_instance(resources, group)
+        assumptions.append(f"Auto Scaling uses the initial capacity ({group['desired_capacity']}) all month.")
     buckets = resources.get("aws_s3_bucket", {})
     if instances:
         assumptions.append("EC2 uses On-Demand shared tenancy and the selected OS; AMI licensing must match this scenario.")
@@ -68,8 +74,8 @@ def plan_cost(document: dict, usage: dict, source_sha256: str) -> dict:
         lines.append(asdict(UsageLine(f"L{len(lines)}", address, label, service, amount, unit,
                                      {"regionCode": region, **filters})))
 
-    for name, config in instances.items():
-        address = f"aws_instance.{name}"
+    for address, config in instances.items():
+        count = groups.get(address.removeprefix("aws_autoscaling_group."), {}).get("desired_capacity", 1)
         if any(key in config for key in ("count", "for_each", "launch_template", "instance_market_options", "host_id", "tenancy")):
             omissions.append(f"{address}: instance multiplicity, tenancy or purchase options need a separate cost mapping.")
             continue
@@ -77,7 +83,7 @@ def plan_cost(document: dict, usage: dict, source_sha256: str) -> dict:
         if not isinstance(instance_type, str) or "${" in instance_type:
             omissions.append(f"{address}: instance type is unresolved.")
             continue
-        add(address, f"EC2 {instance_type}", "AmazonEC2", usage["monthly_hours"], "Hrs", {
+        add(address, f"EC2 {instance_type}", "AmazonEC2", usage["monthly_hours"] * count, "Hrs", {
             "productFamily": "Compute Instance", "instanceType": instance_type,
             "tenancy": "Shared", "operatingSystem": usage["operating_system"],
             "preInstalledSw": "NA", "capacitystatus": "Used",
@@ -86,7 +92,7 @@ def plan_cost(document: dict, usage: dict, source_sha256: str) -> dict:
         disk_type = disk.get("volume_type", "gp3") if isinstance(disk, dict) else None
         size = disk.get("volume_size", usage["root_disk_gb"]) if isinstance(disk, dict) else None
         if disk_type == "gp3" and type(size) in (int, float) and math.isfinite(size) and size > 0:
-            add(address, "EBS root disk (gp3)", "AmazonEC2", size, "GB-Mo",
+            add(address, "EBS root disk (gp3)", "AmazonEC2", size * count, "GB-Mo",
                 {"productFamily": "Storage", "volumeApiName": "gp3"})
         else:
             omissions.append(f"{address}: root volume size/type cannot be priced by the gp3 mapper.")
@@ -151,7 +157,7 @@ def plan_cost(document: dict, usage: dict, source_sha256: str) -> dict:
         for line in lines:
             if line["address"].startswith(("aws_lb.", "aws_nat_gateway.", "aws_db_instance.", "aws_ecs_service.")):
                 line.update(status="UNPRICED", monthly_cost=None)
-    included = {"aws_lb", "aws_nat_gateway", "aws_db_instance", "aws_ecs_service",
+    included = {"aws_autoscaling_group", "aws_autoscaling_policy", "aws_launch_template", "aws_lb", "aws_nat_gateway", "aws_db_instance", "aws_ecs_service",
                 "aws_instance", "aws_s3_bucket", "aws_s3_bucket_public_access_block",
                 "aws_s3_bucket_server_side_encryption_configuration", "aws_s3_bucket_versioning",
                 "aws_vpc", "aws_subnet", "aws_security_group", "aws_route_table", "aws_route_table_association"}

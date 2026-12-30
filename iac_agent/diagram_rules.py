@@ -10,6 +10,7 @@ FRAMES = {
     "VPC": ("group_vpc2", "#8C4FFF", ""),
     "Public subnet": ("group_security_group", "#7AA116", ""),
     "Private subnet": ("group_security_group", "#00A4A6", ""),
+    "Auto Scaling group": ("", "#ED7100", "5 4"),
     "Security group": ("", "#DD344C", ""),
 }
 ICONS = {
@@ -29,6 +30,7 @@ ICONS = {
     "cloudwatch_metric_alarm": ("CloudWatch alarm", "alarm", "#E7157B"),
     "cloudfront_distribution": ("Amazon CloudFront", "cloudfront", "#8C4FFF"),
     "visitor": ("Visitor", "user", "#232F3E"),
+    "autoscaling_group": ("Amazon EC2", "ec2", "#ED7100"),
     "instance": ("Amazon EC2", "ec2", "#ED7100"),
     "s3_bucket": ("Amazon S3", "s3", "#7AA116"),
     "dynamodb_table": ("Amazon DynamoDB", "dynamodb", "#3B48CC"),
@@ -83,6 +85,22 @@ def facts(doc, graph, xml):
         policy = doc["resource"].get("aws_iam_role_policy", {}).get("function", {}).get("policy", "")
         if not any(a in policy for a in ("bedrock:InvokeModel", "bedrock:CreateModelImportJob")):
             problems.append("Bedrock target lacks a grant")
+    for name, group in doc["resource"].get("aws_autoscaling_group", {}).items():
+        address = "aws_autoscaling_group." + name
+        frame = cells.get("group:" + address, {})
+        low, high = group["min_size"], group["max_size"]
+        title = f"Auto Scaling group: {low}" + (f"–{high}" if low != high else "")
+        servers = [c for k, c in cells.items() if k.split(":")[0] == address]
+        subnets = {s[2:-4] for s in group["vpc_zone_identifier"][:group["desired_capacity"]]}
+        if (frame.get("value") != title or len(servers) != group["desired_capacity"]
+                or {c["parent"] for c in servers} != subnets):
+            problems.append(address + " capacity")
+        for edge in graph["edges"]:
+            if edge["kind"] == "traffic" and edge["to"].split(":")[0] == address:
+                if not any(l["load_balancer_arn"] == "${" + edge["from"] + ".arn}" and
+                           l["default_action"]["target_group_arn"] in group["target_group_arns"]
+                           for l in doc["resource"].get("aws_lb_listener", {}).values()):
+                    problems.append(address + " target group")
     pairs = {(e["from"], e["to"]) for e in graph["edges"] if e.get("evidence")}
     problems += [f"{k} has no evidence" for k, c in cells.items()
                  if c.get("edge") and (c.get("source"), c.get("target")) not in pairs]
@@ -149,6 +167,13 @@ def layout(xml):
             x, y, w, h = c["abs"]
             ox, oy, ow, oh = outer["abs"]
             need(x - ox >= 5 and y - oy >= 5 and ox + ow - x - w >= 5 and oy + oh - y - h >= 5, 9, c)
+        if title == "Auto Scaling group":
+            private = [f for f in frames.values() if f["value"] == "Private subnet" and overlap(f["abs"], c["abs"])]
+            need(len(private) == (1 if c["value"].endswith(": 1") else 2), 5, c)
+            for icon in icons.values():
+                if overlap(icon["abs"], c["abs"]):
+                    need(icon["parent"] in {f["id"] for f in private} and
+                         icon["style"].get("resIcon") == "mxgraph.aws4.ec2", 6, icon)
         if title == "Availability Zone":
             inner = [f for f in frames.values() if f["value"].endswith(" subnet") and overlap(f["abs"], c["abs"])]
             need(bool(inner) and all(c["abs"][0] < f["abs"][0] and f["abs"][0]+f["abs"][2] < c["abs"][0]+c["abs"][2] for f in inner), 5, c)
@@ -193,6 +218,8 @@ def layout(xml):
         for x, y, w, h in () if hidden(c) else lines:
             for f in frames.values():
                 fx, fy, fw, fh = f["abs"]
+                if f["value"].startswith("Auto Scaling group:"):
+                    need(not overlap((x, y, w, h), (fx+10, fy, 7*len(f["value"]), 20)), 15, c)
                 need(hidden(f) or not (w < 1 < h and min(abs(x-fx), abs(x-fx-fw)) < 3 and y < fy+fh and fy < y+h
                                        or h < 1 < w and min(abs(y-fy), abs(y-fy-fh)) < 3 and x < fx+fw and fx < x+w), 18, c)
         for other in icons.values():

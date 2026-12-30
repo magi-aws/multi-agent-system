@@ -8,6 +8,8 @@ from hcl2.utils import SerializationOptions
 
 
 NESTED_BLOCKS = {
+    "network_interfaces", "block_device_mappings", "ebs", "iam_instance_profile", "launch_template",
+    "instance_refresh", "preferences", "target_tracking_configuration", "predefined_metric_specification",
     "flexible_time_window", "target", "environment", "default_action", "health_check", "network_configuration", "load_balancer",
     "required_providers", "metadata_options", "root_block_device", "rule",
     "apply_server_side_encryption_by_default", "versioning_configuration",
