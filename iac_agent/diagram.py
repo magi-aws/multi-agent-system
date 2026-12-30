@@ -220,7 +220,6 @@ def _layout(doc, candidate_hash, blueprint, defaults):
         kinds[target] = "bedrock"
         timer, task = items("scheduler_schedule")[0], items("lambda_function")[0]
         storage, logs = items("s3_bucket")[0], items("cloudwatch_log_group")[0]
-        roles = {a.split(".")[1]: a for a in items("iam_role")}
         positions = {timer: (120, 310)}
         links = []
         if fine:
@@ -228,48 +227,44 @@ def _layout(doc, candidate_hash, blueprint, defaults):
             event, image = items("cloudwatch_event_rule")[0], items("ecr_repository")[0]
             positions.update({image: (120, 125), storage: (320, 125), train: (320, 310),
                               registry: (520, 310), event: (720, 310), task: (920, 310), target: (1120, 310),
-                              logs: (920, 125), roles["pipeline"]: (320, 475), roles["import"]: (1120, 475)})
+                              logs: (1120, 125)})
             links.extend([(timer, train, timer, "target.input"), (image, train, train, "pipeline_definition"),
                           (storage, train, train, "pipeline_definition"), (train, registry, train, "pipeline_definition"),
-                          (registry, event, event, "event_pattern"), (event, task, items("cloudwatch_event_target")[0], "arn"),
-                          (train, roles["pipeline"], train, "role_arn"),
-                          (target, roles["import"], task, "environment.variables.IMPORT_ROLE")])
+                          (registry, event, event, "event_pattern"), (event, task, items("cloudwatch_event_target")[0], "arn")])
         else:
-            positions.update({storage: (120, 125), task: (340, 310), target: (560, 310), logs: (340, 125)})
+            positions.update({storage: (120, 125), task: (340, 310), target: (560, 310), logs: (560, 125)})
             links.extend([(timer, task, timer, "target.arn"), (storage, task, task, "environment.variables.BUCKET")])
-        positions.update({roles["timer"]: (120, 475), roles["function"]: (positions[task][0], 475)})
-        links.extend([(timer, roles["timer"], timer, "target.role_arn"), (task, roles["function"], task, "role"),
-                      (task, target, "aws_iam_role_policy.function", "policy"),
+        links.extend([(task, target, "aws_iam_role_policy.function", "policy"),
                       (task, logs, "aws_iam_role_policy.function", "policy")])
         width = positions[target][0] + 105
-        frame("cloud", "1", "AWS Cloud", 0, 0, width, 542)
+        frame("cloud", "1", "AWS Cloud", 0, 0, width, 430)
         frame("region", "cloud", "Region", 12, 36, width-24, 380, ": N. Virginia (us-east-1)")
         for a, (cx, cy) in positions.items():
-            parent = "cloud" if a in roles.values() else "region"
+            parent = "region"
             if a != target:
                 next(n for n in graph["nodes"] if n["id"] == a)["parent"] = parent
             icon(a, parent, cx, cy)
         for i, (src, dst, address, field) in enumerate(links):
-            iam = dst in roles.values()
-            graph["edges"].append({"kind": "role" if iam else "traffic", "from": src, "to": dst,
+            graph["edges"].append({"kind": "traffic", "from": src, "to": dst,
                                    "evidence": dict(terraform_address=address, field=field)})
             edge(f"pipeline:{i}", src, dst)
             cell = cells[-1]
             x, y = positions[src]
             tx, ty = positions[dst]
             style = ARROW + FONT
-            if iam:
-                style = style.replace("endArrow=open", "endArrow=none").replace("dashed=0", "dashed=1")
             if y < ty:
                 if x == tx:
-                    cell.set("style", style + "exitX=0.5;exitY=1;entryX=0.5;entryY=0;")
+                    cell.set("style", style + "exitX=1;exitY=0.5;entryX=0.75;entryY=0;")
+                    points = ET.SubElement(cell.find("mxGeometry"), "Array", {"as": "points"})
+                    for px, py in ((x+75, y), (x+75, 215), (tx+15, 215)):
+                        ET.SubElement(points, "mxPoint", x=str(px), y=str(py))
                 else:
                     cell.set("style", style + "exitX=1;exitY=0.5;entryX=0.25;entryY=0;")
                     points = ET.SubElement(cell.find("mxGeometry"), "Array", {"as": "points"})
                     for px, py in ((x+100, y), (x+100, 230), (tx-15, 230)):
                         ET.SubElement(points, "mxPoint", x=str(px), y=str(py))
             elif y > ty:
-                cell.set("style", style + "exitX=0.5;exitY=0;entryX=0.5;entryY=1.6111;entryPerimeter=0;")
+                cell.set("style", style + "exitX=0.5;exitY=0;entryX=0;entryY=0.5;")
         cells[:] = sorted(cells, key=lambda c: 0 if c.get("parent") in (None, "0") else
                           1 if "exitY=1;" in c.get("style", "") else 2 if "container=1;" in c.get("style", "")
                           else 3 if c.get("edge") else 4)

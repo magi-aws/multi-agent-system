@@ -118,7 +118,7 @@ def compile_design(fine):
     resources = {}
     data = dict(aws_caller_identity=dict(current={}))
     files = {}
-    prefix = 'magi-tune' if fine else 'magi-eval'
+    prefix = 'tune' if fine else 'eval'
 
     def add(kind, label, **body):
         resources.setdefault('aws_' + kind, {})[label] = body

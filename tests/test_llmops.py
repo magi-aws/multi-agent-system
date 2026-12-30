@@ -12,6 +12,7 @@ class LLMOpsTests(unittest.TestCase):
         self.assertEqual(result['status'], 'SUCCEEDED')
         files = result['files']
         self.assertFalse(layout(files['architecture.drawio']))
+        self.assertNotIn("aws_iam_role.", files["architecture.drawio"])
         resources = review(files['main.tf'], choice == 'fine_tune')['resource']
         self.assertEqual(resources['aws_scheduler_schedule']['daily']['state'], 'DISABLED')
         self.assertFalse(any('endpoint' in name or name.endswith('_job') or name == 'aws_lambda_invocation'
