@@ -169,6 +169,10 @@ def fixture(request, answers):
     original = normalized(request)
     if 'website gioi thieu' in original or 'web gioi thieu' in original or 'company website' in original:
         facts['application'] = 'Trang giới thiệu công ty' if 'gioi thieu' in original else 'Company website'
+    elif 'wordpress' in original:
+        facts['application'] = 'WordPress'
+    elif application := re.search(r'\bapplication: ([^.\n]+)', original):
+        facts['application'] = application.group(1)
     for code, label in REGIONS.items():
         if code in original or label.lower() in original:
             facts['region'] = code

@@ -292,13 +292,29 @@ class CLITests(unittest.TestCase):
                                       {"action": "final", "design": design_for(spec)}, bindings_for(spec)]
         endpoint = Mock()
         endpoint.request.return_value = {"text": "untrusted reference body"}
-        for provider, mode, calls in [(None, "automatic", []), (model, "planner", [call])]:
-            workflow = Workflow(model=provider, knowledge=KnowledgeService({"aws-knowledge": endpoint}))
+        automatic = Mock()
+        automatic.name = "scripted"
+        automatic.generate.side_effect = [intake, design_for(spec), bindings_for(spec)]
+        for provider, mode, calls in [(automatic, "automatic", []), (model, "planner", [call])]:
+            knowledge = KnowledgeService({"aws-knowledge": endpoint})
+            if provider is automatic:
+                knowledge.planner_tools = Mock(return_value=Mock(definitions=lambda: []))
+            workflow = Workflow(model=provider, knowledge=knowledge)
             with patch("iac_agent.cli.configured_workflow", return_value=workflow), redirect_stdout(io.StringIO()) as out:
                 self.assertEqual(0, run_cli([request]))
             self.assertNotIn("untrusted reference body", out.getvalue())
             self.assertEqual({"mode": mode, "tool_calls": calls, "sources": ["aws-knowledge"], "errors": []},
                              json.loads(out.getvalue())["mcp"])
+
+    def test_offline_cli_reports_skipped_documentation(self):
+        from iac_agent.knowledge import KnowledgeService
+        endpoint = Mock()
+        workflow = Workflow(knowledge=KnowledgeService({"aws-knowledge": endpoint}))
+        with patch("iac_agent.cli.configured_workflow", return_value=workflow), redirect_stdout(io.StringIO()) as out:
+            self.assertEqual(0, run_cli(["Create a private S3 bucket with versioning in Tokyo."]))
+        self.assertEqual({"mode": "skipped", "tool_calls": [], "sources": [], "errors": []},
+                         json.loads(out.getvalue())["mcp"])
+        endpoint.request.assert_not_called()
 
     def test_offline_questions_and_artifact_export(self):
         prompt = "Tạo S3 private, cần lấy lại file bị ghi đè."

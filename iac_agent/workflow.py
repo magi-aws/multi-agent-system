@@ -327,7 +327,9 @@ class Workflow:
                              "tool_calls": tool_trace["calls"]}
         if (knowledge is None and self.knowledge and self.knowledge.endpoints
                 and self.llm_call_mode != "catalog_fast"):
-            knowledge = self.knowledge.references(spec)
+            knowledge = (self.knowledge.references(spec) if self.model else
+                         {"sources": [], "errors": [], "queried_services": [], "tool_calls": [],
+                          "skipped": "no_generation_model"})
         if self.model and self.llm_call_mode == "full":
             if tool_trace is None:
                 def validate(proposal):
