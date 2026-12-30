@@ -137,7 +137,7 @@ def plan_cost(document: dict, usage: dict, source_sha256: str) -> dict:
         if engine:
             add("aws_db_instance." + name, "RDS " + engine, "AmazonRDS", hours, "Hrs",
                 {"productFamily": "Database Instance", "instanceType": db["instance_class"],
-                 "databaseEngine": engine, "deploymentOption": "Single-AZ"})
+                 "databaseEngine": engine, "deploymentOption": "Multi-AZ" if db.get("multi_az") else "Single-AZ"})
     for name, service in resources.get("aws_ecs_service", {}).items():
         if service.get("launch_type") != "FARGATE":
             continue
