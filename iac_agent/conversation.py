@@ -41,7 +41,7 @@ def _error_message(error, language):
         "UNSUPPORTED_SCOPE": ("The generator supports one region at a time.",
                               "Bộ sinh mã chỉ hỗ trợ một khu vực mỗi lần."),
         "MODEL_UNAVAILABLE": ("The model provider is unavailable. Please try again.",
-                              "Nhà cung cấp mô hình chưa khả dụng. Vui lòng thử lại."),
+                              "Mô hình AI đang bận. Bạn thử lại sau ít phút nhé."),
         "MODEL_OUTPUT_INVALID": ("The model returned incomplete information. Please rephrase your request.",
                                  "Mô hình trả về thông tin chưa đầy đủ. Hãy diễn đạt lại yêu cầu."),
         "TERRAFORM_CHECK_FAILED": ("Terraform did not pass the required checks.",
@@ -53,7 +53,7 @@ def _error_message(error, language):
         from .coverage import explain
         if named := explain(error.get("message", ""), language):
             return named
-    en, vi = messages.get(error.get("code"), ("I could not complete this request.", "Mình chưa thể hoàn tất yêu cầu này."))
+    en, vi = messages.get(error.get("code"), ("I could not complete this request.", "Có trục trặc nên mình chưa làm xong được. Bạn thử lại giúp mình nhé."))
     return vi if language == "vi" else en
 
 

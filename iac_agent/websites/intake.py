@@ -75,13 +75,13 @@ def access_question(request, answers, vi):
            ('allow public http', 'cho phep http cong khai', 'yes', 'co') for a in answers):
         return None
     return {'id': 'website_access', 'topic': 'website_access', 'answer_schema': {'type': 'string'},
-            'prompt': 'Bạn có cho phép mọi người truy cập web qua Internet không?' if vi else
+            'prompt': 'Trang này ai cũng xem được, bạn đồng ý chứ?' if vi else
                       'May anyone on the internet visit this site?',
-            'reason': 'Mẫu này chỉ hỗ trợ web công khai. Giữ web riêng tư thì không dùng mẫu này.' if vi else
+            'reason': 'Mẫu này chỉ dành cho trang công khai. Nếu trang cần giữ kín thì bạn đừng dùng mẫu này.' if vi else
                       'This template only supports public sites. Leave it unused to keep the site private.',
             'options': [{'value': 'Cho phép HTTP công khai' if vi else 'Allow public HTTP',
                          'label': 'Cho phép truy cập công khai' if vi else 'Allow public access',
-                         'description': 'Chỉ khi muốn mở cổng 80.' if vi else 'Only if you want to open port 80.'}]}
+                         'description': 'Mở cổng 80 cho mọi người.' if vi else 'Only if you want to open port 80.'}]}
 
 
 def requested(request, answers):
@@ -132,25 +132,25 @@ def ground_unknown_application(facts, request, answers):
 
 
 QUESTIONS = {
-    'website_application': ('Website của bạn làm gì hoặc dùng công nghệ nào?',
-        'Ví dụ: trang giới thiệu, bán hàng, WordPress, Node.js hoặc Python. Nếu chưa biết công nghệ, bạn cứ mô tả chức năng.',
+    'website_application': ('Website của bạn dùng để làm gì?',
+        'Ví dụ trang giới thiệu, bán hàng hay blog. Nếu biết công nghệ (WordPress, Node.js, Python…) thì ghi luôn, không biết cũng không sao.',
         'What does your website do, or which technology does it use?',
         'For example: a company site, shop, WordPress, Node.js or Python. Describe its purpose if you do not know the technology.'),
-    'website_region': ('Người dùng website chủ yếu ở đâu, và bạn muốn đặt server ở khu vực AWS nào?',
-        'Chọn nơi gần khách hoặc nhập mã khu vực khác.',
+    'website_region': ('Khách của bạn chủ yếu ở đâu?',
+        'Đặt máy gần khách thì trang mở nhanh hơn.',
         'Where should the website server run?',
         'Choose a location near visitors or type another region code.'),
-    'website_size': ('Bạn muốn bắt đầu với cấu hình nào?',
-        'Các lựa chọn dưới đây là thông số máy, chưa phải kết quả đo sức tải ứng dụng. Bạn có thể hỏi tư vấn trước khi chọn.',
+    'website_size': ('Bạn muốn máy mạnh cỡ nào?',
+        'Chưa chắc thì cứ chọn máy nhỏ, sau này đổi lên lúc nào cũng được.',
         'Which starting server size would you like?',
         'The choices below describe server resources, not measured application capacity. You can ask for advice before choosing.'),
-    'website_delivery': ('Bạn muốn chuẩn bị server trước hay chạy sẵn Docker image của website?',
-        'Chuẩn bị server: tạo máy và trang kiểm tra Nginx, sau đó bạn cài website qua AWS Session Manager. Nếu đã có Docker image công khai, mình có thể cấu hình chạy image đó.',
+    'website_delivery': ('Website của bạn đã đóng gói sẵn bằng Docker chưa?',
+        'Chưa có thì mình chuẩn bị máy kèm một trang thử, bạn cài website vào sau. Có rồi thì mình cho máy chạy luôn gói đó.',
         'Prepare the server first, or run your public Docker image?',
         'Prepare creates a server with an Nginx check page for later app installation through AWS Session Manager. Container mode needs your public image and its HTTP port.'),
-    'website_image': ('Docker image công khai của website là gì?', 'Hỏi người đóng gói ứng dụng để lấy tên và phiên bản gói. Không gửi mật khẩu hoặc token.',
+    'website_image': ('Tên gói Docker của bạn là gì?', 'Ví dụ nginx:stable. Nếu không rõ, bạn hỏi người đóng gói giúp. Đừng gửi mật khẩu hay token nhé.',
         'What is your public Docker image?', 'Ask your developer for the package name and version. Do not send passwords or tokens.'),
-    'website_port': ('Ứng dụng trong Docker container lắng nghe cổng HTTP nào?', 'Ví dụ 3000, 8080 hoặc 80. Cổng bên ngoài của server sẽ là HTTP 80.',
+    'website_port': ('Ứng dụng trong gói Docker chạy ở cổng nào?', 'Thường là 3000, 8080 hoặc 80. Khách vẫn vào bằng địa chỉ bình thường, không cần gõ cổng.',
         'Which HTTP port does your container listen on?', 'For example 3000, 8080 or 80. The server exposes HTTP on port 80.'),
 }
 
@@ -163,6 +163,19 @@ def question(topic, vi, reason=None):
             'answer_schema': {'type': 'string'}, 'options': choices}
 
 
+STACKS = (('Next.js', r'next\.?js'), ('NestJS', r'nest\.?js'), ('Node.js', r'node(?:\.?js)?|express\.?js'),
+          ('Laravel', r'laravel'), ('PHP', r'php'), ('Django', r'django'), ('Flask', r'flask'), ('FastAPI', r'fastapi'),
+          ('Python', r'python'), ('Ruby on Rails', r'rails'), ('Spring Boot', r'spring ?boot'), ('Java', r'java'),
+          ('ASP.NET', r'asp\.net|dotnet|\.net core'), ('Go', r'golang'), ('React', r'react(?:\.?js)?'),
+          ('Vue', r'vue(?:\.?js)?'), ('Angular', r'angular'))
+
+
+def named_stack(text):
+    """A technology the user already named, so the form does not ask for it again."""
+    text = re.sub(r'\b(?:no|not|without|khong(?: dung| can| biet| phai)?)\s+(?:' + '|'.join(p for _, p in STACKS) + r')\b', ' ', text)
+    return ' + '.join(name for name, pattern in STACKS if re.search(r'(?<![\w.])(?:' + pattern + r')(?![\w])', text))
+
+
 def fixture(request, answers):
     """Deterministic offline answers for the fixture; live providers extract natural language."""
     facts = {}
@@ -173,6 +186,8 @@ def fixture(request, answers):
         facts['application'] = 'WordPress'
     elif application := re.search(r'\bapplication: ([^.\n]+)', original):
         facts['application'] = application.group(1)
+    elif stack := named_stack(original):
+        facts['application'] = stack
     for code, label in REGIONS.items():
         if code in original or label.lower() in original:
             facts['region'] = code
@@ -181,6 +196,8 @@ def fixture(request, answers):
             facts['size'] = size
     if re.search(r'\b(?:public docker image|docker image cong khai)\b', original):
         facts['delivery'] = 'container'
+    elif re.search(r'\b(?:chuan bi (?:san )?(?:server|may chu|may)|prepare (?:the |a )?server)\b', original):
+        facts['delivery'] = 'prepare'
     for answer in answers:
         key, value = answer['question_id'], answer['value']
         text = normalized(value)
@@ -218,8 +235,8 @@ def resolve(facts, extra, vi):
         words = {'sign-in': 'đăng nhập', 'separate admin page': 'trang quản trị riêng',
                  'custom domain': 'tên miền riêng', 'database': 'cơ sở dữ liệu (database)'} if vi else {}
         return None, {'id': 'website_scope', 'topic': 'website_scope',
-            'prompt': ('Mình đã ghi nhận các phần cần thêm: ' if vi else 'Additional requirements recorded: ') + '; '.join(words.get(item, item) for item in extra),
-            'reason': ('Bạn muốn chuẩn bị phần server HTTP trước và giữ các phần này để làm tiếp, hay cần hoàn thiện cả thiết kế trước khi sinh code?'
+            'prompt': ('Mình nhớ là bạn còn cần: ' if vi else 'Additional requirements recorded: ') + '; '.join(words.get(item, item) for item in extra),
+            'reason': ('Bạn muốn mình làm máy chủ trước rồi thêm các phần này sau, hay bàn xong cả thiết kế rồi mới viết code?'
                        if vi else 'Prepare the HTTP server first and defer these items, or continue designing before generating code?'),
             'answer_schema': {'type': 'string'}, 'options': [{'value': 'Prepare server first', 'label': 'Chuẩn bị server trước' if vi else 'Prepare server first',
                 'description': 'Để các phần còn lại làm sau.' if vi else 'Defer the other requirements.'}]}

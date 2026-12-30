@@ -31,27 +31,48 @@ NAMES = {
 }
 
 
-def describe(schema, changes, vi, undo):
-    """Chat note in the same words as the form, never raw field names."""
-    parts = []
+PARTS = {"aws_instance": "Amazon EC2", "aws_s3_bucket": "Amazon S3", "aws_vpc": "Amazon VPC", "aws_subnet": "Subnet",
+         "aws_security_group": "Security group", "aws_cloudfront_distribution": "Amazon CloudFront",
+         "aws_route_table": "Route table", "aws_internet_gateway": "Internet gateway"}
+
+
+def describe(schema, changes, vi, undo, scope="", checks=0):
+    """Chat summary in the same words as the form: what changed, from which value, and what to look at next."""
+    def show(key, value):
+        if type(value) is bool:
+            return ("bật" if value else "tắt") if vi else ("on" if value else "off")
+        if key == "delivery":
+            return ("cài sau" if vi else "prepare only") if value == "prepare" else "Docker"
+        if value == catalog.BUCKET_PREFIX:
+            return "tự động" if vi else "automatic"
+        if key == "region":
+            return f"{catalog.REGIONS[value]} ({value})"
+        if value == "0.0.0.0/0":
+            return ("mọi người" if vi else "everyone") + " (0.0.0.0/0)"
+        return str(value) if value not in ("", 0, None) else ("chưa đặt" if vi else "not set")
+
+    rows = []
     for key, value in changes.items():
         field = schema.get(key)
         if key.startswith("tag_"):
-            parts.append(("Thẻ Name" if vi else "Name tag") + ": " + value)
-            continue
-        label = NAMES[key.rstrip("0123456789") if key != "s3" and key != "ec2" else key] if vi else field["label"] if field else key
-        if field is None or field.get("component"):
-            parts.append((("thêm " if value else "xóa ") if vi else ("added " if value else "removed ")) + label)
-        elif type(value) is bool:
-            parts.append(f"{label}: " + (("bật" if value else "tắt") if vi else ("on" if value else "off")))
+            label = "Thẻ Name" if vi else "Name tag"
         else:
-            if key == "delivery":
-                value = ("cài sau" if vi else "prepare only") if value == "prepare" else "Docker"
-            if value == catalog.BUCKET_PREFIX:
-                value = "tự động" if vi else "automatic"
-            parts.append(f"{label}: {value}")
-    head = ("Đã hoàn tác" if undo else "Đã áp dụng") if vi else ("Undone" if undo else "Applied")
-    return head + " — " + "; ".join(parts) + "."
+            label = NAMES[key.rstrip("0123456789") if key not in ("s3", "ec2") else key] if vi else field["label"] if field else key
+        if field is None or field.get("component"):
+            rows.append((("Thêm " if value else "Xoá ") if vi else ("Added " if value else "Removed ")) + label)
+        else:
+            rows.append(f"{label[0].upper() + label[1:]}: {show(key, field['value'])} → **{show(key, value)}**")
+    part = PARTS.get(scope.split(".")[0])
+    where = "" if not part or all(schema.get(key, {}).get("node") == "*" for key in changes) else (" cho " if vi else " to ") + part
+    if undo:
+        head = "Mình đã trả lại như trước" if vi else "Undid the last change"
+    else:
+        head = "Mình đã lưu thay đổi" + where if vi else "Saved your changes" + where
+    end = (f"Sơ đồ và code đã cập nhật theo, qua đủ {checks} mục kiểm tra. Trên AWS chưa có gì thay đổi." if vi else
+           f"The diagram and code are updated and passed {checks} checks. Nothing changed on AWS.")
+    if changes.keys() & {"instance_type", "disk_size", "region", "ec2", "s3"}:
+        end += " Giá có thể đổi theo, bạn ngó lại tab Chi phí tháng nhé." if vi else " The price may differ. See Monthly cost."
+    return head + ":\n\n" + "\n".join("- " + row for row in rows) + "\n\n" + end
 
 
 def intent(run, schema, changes):
@@ -211,6 +232,7 @@ def edit(service, run_id, body):
             or preview["public"] and body.get("public") is not True
             or (preview["quotes"] or preview["outside"]) and body.get("confirmed") is not True):
         invalid()
-    note = describe(schema, changes, body["language"] == "vi", undo)
+    note = describe(schema, changes, body["language"] == "vi", undo, scope,
+                    sum(item["status"] == "PASS" for item in preview["checks"]))
     return service.store.apply_edit(run_id, body["version"], updated, result,
                                     dict(role="assistant", kind="text", text=note, language=body["language"]))

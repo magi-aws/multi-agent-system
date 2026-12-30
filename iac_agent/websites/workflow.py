@@ -12,6 +12,7 @@ from ..choices import apply_defaults, record_defaults
 from ..clarification import clarify
 from .intake import PROMPT, VERSION, access_question, fixture, ground_unknown_application, missing_questions, parse, resolve
 from . import static, terraform
+from ..catalog import REGIONS
 from .intake import static_requested
 
 
@@ -84,11 +85,11 @@ def run_website(request, answers, update, *, language, prepare_only=False, gener
     files['manifest.json'] = json_text({'candidate_sha256': sha256(source), 'profile': validation,
         'architecture_standard': graph['standard'], 'artifacts': {
             name: {'sha256': sha256(text), 'bytes': len(text.encode())} for name, text in files.items()}})
-    message = (f"Đã viết code cho Amazon EC2 (máy chủ web) tại {spec['region']}. Chưa có gì được tạo trên AWS."
-               if vi else f"The code is ready for an Amazon EC2 web server in {spec['region']}. No AWS resources were created.")
+    message = (f"Xong rồi! Mình đã viết code cho một máy chủ web Amazon EC2 ở {REGIONS[spec['region']]}. Bạn xem sơ đồ bên cạnh nhé. Chưa có gì được tạo trên AWS đâu."
+               if vi else f"The code is ready for an Amazon EC2 web server in {REGIONS[spec['region']]}. No AWS resources were created.")
     if site:
-        message = ('Xong code cho trang của bạn: Amazon S3 giữ file, Amazon CloudFront gửi trang tới người xem. '
-                   'Chưa có gì được tạo trên AWS. Tên miền riêng chưa có sẵn, bạn gắn thêm sau được.' if vi else
+        message = ('Xong rồi! Trang của bạn sẽ cất file ở Amazon S3, còn Amazon CloudFront lo đưa trang tới người xem. '
+                   'Bạn xem sơ đồ bên cạnh nhé. Chưa có gì được tạo trên AWS đâu. Tên miền riêng thì gắn thêm sau cũng được.' if vi else
                    'The code for your site is ready: Amazon S3 keeps the files and Amazon CloudFront delivers the pages. '
                    'Nothing was created on AWS. You can add your own domain later.')
     return {'status': 'SUCCEEDED', 'report': report, 'files': files, 'assistant_message': message}

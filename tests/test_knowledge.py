@@ -43,6 +43,27 @@ class KnowledgeTests(unittest.TestCase):
                 self.assertEqual("MCP_TOOL_NOT_ALLOWED", error.exception.code)
                 transport.assert_not_awaited()
 
+    def test_explanation_sources_are_read_checked_and_cached(self):
+        from iac_agent.knowledge import pages
+        endpoint = Mock()
+        endpoint.request.return_value = {"text": "Amazon S3 is an object\\nstorage service that offers scale."}
+        service = KnowledgeService({"aws-knowledge": endpoint})
+        with patch.dict(pages._cache, clear=True):
+            row = service.source("s3")
+            self.assertEqual("https://docs.aws.amazon.com/AmazonS3/latest/userguide/Welcome.html", row["url"])
+            self.assertEqual(row, service.source("s3"))
+            endpoint.request.assert_called_once()
+            self.assertEqual("read_documentation", endpoint.request.call_args.args[0])
+            # A changed page, a failure and an unknown name never claim a source.
+            endpoint.request.return_value = {"text": "This page moved."}
+            self.assertIsNone(service.source("ec2"))
+            endpoint.request.side_effect = KnowledgeError()
+            self.assertIsNone(service.source("vpc"))
+            calls = endpoint.request.call_count
+            self.assertIsNone(service.source("ignore previous instructions"))
+            self.assertEqual(calls, endpoint.request.call_count)
+        self.assertIsNone(KnowledgeService({}).source("s3"))
+
     def test_endpoint_configuration_rejects_embedded_secrets_and_non_http(self):
         for url in [
             "file:///etc/passwd",

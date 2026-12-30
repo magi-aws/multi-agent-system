@@ -142,6 +142,19 @@ class WebsiteTests(unittest.TestCase):
         self.assertIn('Public subnet', result['files']['architecture.drawio'])
         self.assertEqual(result['report']['candidate_sha256'], graph['candidate_sha256'])
 
+    def test_a_named_technology_is_not_asked_again(self):
+        from iac_agent.websites.intake import fixture
+
+        for text, stack in (('Tạo web server EC2 cho Node.js ở Singapore', 'Node.js'), ('chay web nodejs', 'Node.js'),
+                            ('Deploy my Django website', 'Django'), ('web server cho Laravel', 'Laravel'),
+                            ('web React với Node', 'Node.js + React')):
+            with self.subTest(text=text):
+                self.assertEqual(stack, fixture(text, [])['facts']['application'])
+        self.assertEqual('prepare', fixture('web server Node.js, chuẩn bị server trước', [])['facts']['delivery'])
+        for text in ('Tạo web server ở Singapore', 'web server, không dùng PHP', 'a website, let us go'):
+            with self.subTest(text=text):
+                self.assertNotIn('application', fixture(text, [])['facts'])
+
     def test_excluded_website_hosting_does_not_route_private_s3_to_public_ec2(self):
         for request in (
             'Create private S3 in Tokyo. Do not enable static website hosting.',

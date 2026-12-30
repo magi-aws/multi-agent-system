@@ -1,3 +1,4 @@
+import re
 import tempfile
 import unittest
 from types import SimpleNamespace
@@ -128,19 +129,24 @@ class EditTests(unittest.TestCase):
             self.assertEqual((public, ["không public"] if public else []), (preview["public"], preview["quotes"]), source)
 
     def test_chat_note_uses_plain_words(self):
+        self.end = "Sơ đồ và code đã cập nhật theo, qua đủ N mục kiểm tra. Trên AWS chưa có gì thay đổi."
+
+        def note():
+            return re.sub(r"[1-9]\d* mục", "N mục", self.store.get(self.id)["messages"][-1]["text"])
+
         self.request("apply", token=self.request(language="vi")["token"], language="vi", confirmed=True)
-        self.assertEqual(self.store.get(self.id)["messages"][-1]["text"], "Đã áp dụng — cỡ máy chủ: t3.small.")
+        self.assertEqual(note(), "Mình đã lưu thay đổi cho Amazon EC2:\n\n- Cỡ máy chủ: t3.micro → **t3.small**\n\n" + self.end + " Giá có thể đổi theo, bạn ngó lại tab Chi phí tháng nhé.")
         self.body.update(version=3, scope=BUCKET, changes={"s3": True}, language="vi")
         self.request("apply", token=self.request()["token"])
-        self.assertEqual(self.store.get(self.id)["messages"][-1]["text"], "Đã áp dụng — thêm Amazon S3.")
+        self.assertEqual(note(), "Mình đã lưu thay đổi cho Amazon S3:\n\n- Thêm Amazon S3\n\n" + self.end + " Giá có thể đổi theo, bạn ngó lại tab Chi phí tháng nhé.")
         self.body.update(version=4, scope="aws_vpc.app", changes={"append": True}, language="en")
         added = self.store.get(self.id)
         scope = edit(self.engine, self.id, {"action": "schema"})["fields"]["append"]["node"]
         self.request("apply", scope=scope, token=self.request(scope=scope)["token"])
-        self.assertEqual(self.store.get(self.id)["messages"][-1]["text"], "Applied — added Network segment (subnet).")
+        self.assertRegex(self.store.get(self.id)["messages"][-1]["text"], r"(?s)^Saved your changes.*- Added Network segment \(subnet\)\n\n.*Nothing changed on AWS\.$")
         self.body.update(version=5, changes={}, undo=True, language="vi")
         self.request("apply", token=self.request()["token"])
-        self.assertEqual(self.store.get(self.id)["messages"][-1]["text"], "Đã hoàn tác — xóa subnet.")
+        self.assertEqual(note(), "Mình đã trả lại như trước:\n\n- Xoá subnet\n\n" + self.end)
         self.assertEqual(self.store.get(self.id)["requirements"]["spec"], added["requirements"]["spec"])
 
 
