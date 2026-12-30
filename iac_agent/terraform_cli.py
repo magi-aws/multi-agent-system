@@ -1,5 +1,8 @@
 """Run Terraform's static checks against a local provider mirror."""
 
+from collections import OrderedDict
+from copy import deepcopy
+from hashlib import sha256
 import json
 import os
 from pathlib import Path
@@ -24,6 +27,16 @@ VALIDATE_ARGS = ("validate", "-json")
 
 _slots = threading.BoundedSemaphore(4)
 _validator = threading.Lock()
+# The same file, provider and Terraform always validate the same way. A failure may be a passing problem, so only passes are kept.
+_passed = OrderedDict()
+
+
+def _remember(key, checks):
+    if all(check["status"] == "PASS" for check in checks):
+        _passed[key] = deepcopy(checks)
+        while len(_passed) > 256:
+            _passed.popitem(last=False)
+    return checks
 
 
 def run_bounded(command, root, env):
@@ -120,6 +133,9 @@ class TerraformCLI:
 
 def terraform_checks(candidate: str, cli: TerraformCLI | None, required: bool, progress=None) -> list[dict]:
     if required and cli:
+        key = sha256("\0".join((cli.executable, str(cli.mirror), cli.lock, candidate)).encode()).hexdigest()
+        if key in _passed:
+            return deepcopy(_passed[key])
         if not _slots.acquire(blocking=False):
             return [{"id": name, "required": True, "status": "UNKNOWN",
                      "evidence": {"reason": "Terraform validation queue full"}} for name in (INIT_CHECK, VALIDATE_CHECK)]
@@ -134,7 +150,8 @@ def terraform_checks(candidate: str, cli: TerraformCLI | None, required: bool, p
             try:
                 if waiting and progress:
                     progress("VALIDATING")
-                return cli.check(candidate)
+                # Someone else may have checked the same file while this run waited.
+                return deepcopy(_passed[key]) if key in _passed else _remember(key, cli.check(candidate))
             finally:
                 _validator.release()
         finally:

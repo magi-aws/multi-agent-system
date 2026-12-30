@@ -41,7 +41,8 @@ class TrialLimits(unittest.TestCase):
                     run("import time; time.sleep(10)")
 
     def test_queue(self):
-        cli = Mock()
+        cli = Mock(executable='terraform', mirror='mirror', lock='queue-test')
+        cli.check.return_value = [{'status': 'PASS'}]
         stages = []
         gate = threading.Lock()
         gate.acquire()
@@ -53,6 +54,17 @@ class TrialLimits(unittest.TestCase):
             terraform_checks('source', cli, True, progress)
         self.assertEqual(['WAITING_TERRAFORM', 'VALIDATING'], stages)
         with patch('iac_agent.terraform_cli._slots', threading.Semaphore(0)):
-            checks = terraform_checks('source', cli, True)
+            # A file that already passed needs no place in the queue; a new one does.
+            self.assertEqual([{'status': 'PASS'}], terraform_checks('source', cli, True))
+            checks = terraform_checks('other', cli, True)
             self.assertTrue(all(c['status'] == 'UNKNOWN' for c in checks))
         cli.check.assert_called_once()
+
+    def test_only_passes_are_remembered(self):
+        for status, calls in (('PASS', 1), ('FAIL', 2), ('UNKNOWN', 2)):
+            cli = Mock(executable='terraform', mirror='mirror', lock='remember-' + status)
+            cli.check.return_value = [{'status': status}]
+            first = terraform_checks('source', cli, True)
+            first[0]['status'] = 'changed by a caller'
+            self.assertEqual([{'status': status}] if status == 'PASS' else first, terraform_checks('source', cli, True))
+            self.assertEqual(calls, cli.check.call_count)
