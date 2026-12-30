@@ -84,8 +84,8 @@ def run_website(request, answers, update, *, language, prepare_only=False, gener
     files['manifest.json'] = json_text({'candidate_sha256': sha256(source), 'profile': validation,
         'architecture_standard': graph['standard'], 'artifacts': {
             name: {'sha256': sha256(text), 'bytes': len(text.encode())} for name, text in files.items()}})
-    message = (f"Đã viết Terraform cho Amazon EC2 (máy chủ web) tại {spec['region']}. Chưa có gì được tạo trên AWS."
-               if vi else f"Generated Terraform for an Amazon EC2 web server in {spec['region']}. No AWS resources were created.")
+    message = (f"Đã viết code cho Amazon EC2 (máy chủ web) tại {spec['region']}. Chưa có gì được tạo trên AWS."
+               if vi else f"The code is ready for an Amazon EC2 web server in {spec['region']}. No AWS resources were created.")
     if site:
         message = ('Xong code cho trang của bạn: Amazon S3 giữ file, Amazon CloudFront gửi trang tới người xem. '
                    'Chưa có gì được tạo trên AWS. Tên miền riêng chưa có sẵn, bạn gắn thêm sau được.' if vi else
