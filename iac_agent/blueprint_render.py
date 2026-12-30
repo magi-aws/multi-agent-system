@@ -361,49 +361,17 @@ class Plan:
                 self.assume(name, "deferred", "No attachment created because the policy was deferred.")
         require(self.document["resource"], "blueprint.empty")
         self.conflicts()
-        if self.b["output_format"] == "cloudformation" and not self.cloud_document():
+        if self.b["output_format"] == "cloudformation" and not self.cloud_template():
             selection = self.choose("/output_format", "CloudFormation is unavailable. Build Terraform?",
                                     "Chưa hỗ trợ CloudFormation cho gói này. Tạo Terraform?",
                                     [("terraform", "Terraform", "main.tf"), ("stop", "Dừng" if self.vi else "Stop", "CloudFormation")])
             require(selection == "terraform", "blueprint.cloudformation")
         return self.document
 
-    def cloud_document(self):
-        # The catalog projector expects a single bucket named app and one isolated routing domain.
-        resources = deepcopy(self.document["resource"])
-        if not resources or any("tags" in body or "availability_zone" in body or "key_name" in body or "count" in body
-                                for group in resources.values() for body in group.values()):
-            return None
-        allowed = {"aws_s3_bucket", "aws_s3_bucket_public_access_block", "aws_s3_bucket_versioning",
-                   "aws_s3_bucket_server_side_encryption_configuration", "aws_vpc", "aws_subnet", "aws_route_table",
-                   "aws_route_table_association", "aws_instance", "aws_security_group"}
-        if resources.keys() - allowed:
-            return None
-        if "aws_vpc" in resources:
-            subnets = resources.get("aws_subnet", {})
-            associations = resources.get("aws_route_table_association", {})
-            if len(resources.get("aws_route_table", {})) != 1 or len(associations) != len(subnets) or {
-                    a["subnet_id"] for a in associations.values()} != {ref(f"aws_subnet.{n}.id") for n in subnets}:
-                return None
-            for subnet in subnets.values():
-                subnet["assign_ipv6_address_on_creation"] = False
-        for t, group in resources.items():
-            if t not in ("aws_subnet", "aws_route_table_association"):
-                if len(group) != 1:
-                    return None
-                resources[t] = {"app": next(iter(group.values()))}
-        if "aws_security_group" in resources:
-            sg = resources["aws_security_group"]["app"]
-            if "aws_instance" not in resources or "name" in sg:
-                return None
-            sg.setdefault("description", "EC2")
-            sg.setdefault("ingress", [])
-            sg.setdefault("egress", [])
-            if "data" in self.document:
-                resources["aws_instance"]["app"]["ami"] = ref("var.ami_id")
-        if resources.get("aws_s3_bucket_versioning", {}).get("app", {}).get("versioning_configuration", {}).get("status") == "Disabled":
-            return None
-        return self.document | {"resource": resources}
+    def cloud_template(self):
+        """The same design as a CloudFormation template, or None when part of it has no projection."""
+        from .cloud_stack import supported
+        return supported(self.document)
 
     def resource(self, name, t, p):
         def default(key, value, reason):

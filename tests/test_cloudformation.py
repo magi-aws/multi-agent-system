@@ -107,7 +107,9 @@ class CloudFormationTests(unittest.TestCase):
                 continue
             if case['category'] == 'static-site':
                 files = Workflow().run(case['prompt'], case['answers'], lambda *_: None)['files']
-                self.assertNotIn('template.yaml', files)
+                kinds = {r['Type'] for r in yaml.safe_load(files['template.yaml'])['Resources'].values()}
+                self.assertEqual({'AWS::S3::Bucket', 'AWS::S3::BucketPolicy', 'AWS::CloudFront::Distribution',
+                                  'AWS::CloudFront::OriginAccessControl'}, kinds)
                 continue
             seen.add(shape)
             with self.subTest(case=case["id"]):

@@ -79,9 +79,9 @@ def package(plan, workflow=None, progress=None):
         if workflow and workflow.cost_estimator:
             cost = limited("tool")(workflow.cost_estimator)(cost)
         files["monthly-cost.json"] = json_text(cost)
-    cloud = plan.cloud_document()
+    cloud = plan.cloud_template()
     if cloud:
-        files.update(artifacts(cloud))
+        files.update(artifacts(parsed, cloud))
     else:
         unavailable.append("CloudFormation")
     notes.extend(item + " — " + UNAVAILABLE for item in unavailable)
@@ -144,7 +144,7 @@ def run(workflow, request, answers, update, frozen, language, *, prepare_only=Fa
             return dict(status="WAITING_FOR_INPUT", questions=plan.pending)
         return dict(status="READY", requirements=dict(profile="blueprint", blueprint=blueprint),
                     spec=dict(region=document["provider"]["aws"]["region"], resources=list(document["resource"])),
-                    cloudformation=bool(plan.cloud_document()))
+                    cloudformation=bool(plan.cloud_template()))
     result = build(blueprint, answers, language, workflow, update)
     if result["status"] == "WAITING_FOR_INPUT":
         require(len(answers) < MAX_ANSWERS, "blueprint.answer_limit")

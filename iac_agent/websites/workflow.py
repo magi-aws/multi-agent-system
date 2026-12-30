@@ -52,7 +52,7 @@ def run_website(request, answers, update, *, language, prepare_only=False, gener
             raise AgentError('CATALOG_VERSION_CHANGED', 'Website profile changed; start a new request.')
         requirements, spec = frozen, frozen['spec']
     if prepare_only:
-        return dict(status='READY', requirements=requirements, cloudformation=not site)
+        return dict(status='READY', requirements=requirements, cloudformation=True)
     update('DESIGN', {'requirements': requirements})
     update('GENERATING')
     source = template.render(spec)
@@ -80,8 +80,7 @@ def run_website(request, answers, update, *, language, prepare_only=False, gener
              'graph.json': json_text(graph), 'monthly-cost.json': json_text(cost), 'README.md': template.guide(spec)}
     if validation == 'terraform':
         files['.terraform.lock.hcl'] = validator.lock
-    if not site:
-        files.update(artifacts(document))
+    files.update(artifacts(document, static.stack(spec) if site else None))
     files['manifest.json'] = json_text({'candidate_sha256': sha256(source), 'profile': validation,
         'architecture_standard': graph['standard'], 'artifacts': {
             name: {'sha256': sha256(text), 'bytes': len(text.encode())} for name, text in files.items()}})

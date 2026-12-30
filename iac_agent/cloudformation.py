@@ -119,14 +119,14 @@ def render(document):
     return yaml.safe_dump(stack, sort_keys=False, width=120)
 
 
-def artifacts(document):
-    template = render(document)
+def artifacts(document, template=None):
+    template = template or render(document)
     region = document["provider"]["aws"]["region"]
     try:
         with tempfile.NamedTemporaryFile(suffix=".yaml") as file:
             file.write(template.encode())
             file.flush()
-            result = subprocess.run(["cfn-lint", "-r", region, "-t", file.name], capture_output=True,
+            result = subprocess.run(["cfn-lint", "--non-zero-exit-code", "error", "-r", region, "-t", file.name], capture_output=True,
                                     timeout=30, env={**os.environ, "AWS_EC2_METADATA_DISABLED": "true"})
         status = "passed" if result.returncode == 0 else "failed"
     except (OSError, subprocess.TimeoutExpired):
@@ -140,10 +140,15 @@ def guide(template):
     region = stack["Description"].rsplit(" ", 1)[-1]
     place = f"{REGIONS[region]} ({region})" if region in REGIONS else region
     iam = any(r["Type"].startswith("AWS::IAM::") for r in stack["Resources"].values())
+    named = any("RoleName" in r.get("Properties", {}) for r in stack["Resources"].values())
     asked = [name for name, value in stack.get("Parameters", {}).items() if "Default" not in value]
     values = "".join(f" ParameterKey={name},ParameterValue=..." for name in asked)
     command = (f"aws cloudformation create-stack --region {region} --stack-name magi-app --template-body file://template.yaml"
-               + (f" --parameters{values}" if asked else "") + (" --capabilities CAPABILITY_IAM" if iam else ""))
+               + (f" --parameters{values}" if asked else "") + (" --capabilities " + ("CAPABILITY_NAMED_IAM" if named else "CAPABILITY_IAM") if iam else ""))
+
+    site = "DistributionId" in stack.get("Outputs", {})
+    upload = ("aws s3 sync ./site s3://BucketName/\naws cloudfront create-invalidation --distribution-id DistributionId --paths '/*'\n"
+              if site else "")
 
     def steps(vi):
         lines = [
@@ -155,16 +160,19 @@ def guide(template):
         if asked:
             lines.append(("Điền: " if vi else "Fill in: ") + ", ".join(asked) + ".")
         if iam:
-            lines.append("Ở bước cuối, tick ô cho phép tạo IAM. Server cần quyền này để bạn quản trị qua Session Manager." if vi else
-                         "On the last step, tick the box that allows IAM resources. The server needs them for Session Manager access.")
+            lines.append("Ở bước cuối, tick ô cho phép tạo IAM. Thiết kế này có IAM role để server chạy được." if vi else
+                         "On the last step, tick the box that allows IAM resources. This design needs IAM roles to run.")
         lines.append("Xem lại chi phí ước tính trước khi tạo. AWS bắt đầu tính tiền khi stack chạy." if vi else
                      "Review the estimated cost first. AWS charges start once the stack is running.")
         lines.append("Không dùng nữa thì xóa stack để ngừng tính tiền. Kho S3 còn tệp sẽ chặn việc xóa." if vi else
                      "Delete the stack when you no longer need it. A bucket that still holds files blocks deletion.")
+        if site:
+            lines.insert(-2, "Khi stack chạy xong, mở tab Outputs, đặt trang web và 404.html vào ./site rồi chạy lệnh tải lên bên dưới." if vi else
+                         "When the stack is complete, open the Outputs tab, put your pages and 404.html in ./site and run the upload commands below.")
         return "\n".join(f"{n}. {line}" for n, line in enumerate(lines, 1))
 
     return (f"# CloudFormation\n\n## Tiếng Việt\n\n{steps(True)}\n\n## English\n\n{steps(False)}\n\n"
-            f"## AWS CLI\n\n```\n{command}\n```\n\n"
+            f"## AWS CLI\n\n```\n{command}\n{upload}```\n\n"
             "cfn-lint.json: static check only, not a deployment test / chỉ là kiểm tra tĩnh, chưa phải deploy thử.\n"
             "Do not also apply the Terraform package: it would create everything twice / "
             "Không chạy thêm gói Terraform, nếu không mọi thứ sẽ bị tạo hai lần.\n")

@@ -269,7 +269,7 @@ class BlueprintTests(unittest.TestCase):
                 build(label)
 
     def test_unsupported_projection_requires_a_choice(self):
-        label = blueprint(row("dynamodb.table", "orders"), output_format="cloudformation")
+        label = blueprint(row("ec2.instance", "vm"), row("ec2.eip", "address", "vm"), output_format="cloudformation")
         pending = build(label)
         self.assertQuestion(pending)
         with self.assertRaises(AgentError):

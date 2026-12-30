@@ -2,6 +2,7 @@
 import re
 
 from lark.exceptions import LarkError
+import yaml
 
 from .. import catalog
 from ..edits_common import invalid
@@ -212,6 +213,45 @@ GROUPS = {
     'source_arn': ['aws_s3_bucket_policy'],
     'contract': [],
 }
+
+
+def stack(spec):
+    """The same closed design for CloudFormation. It cannot upload files, so the first page is a separate step."""
+    sub = lambda text: {'Fn::Sub': text}
+    att = lambda name, field: {'Fn::GetAtt': [name, field]}
+    bucket = dict(
+        PublicAccessBlockConfiguration=dict.fromkeys(
+            ('BlockPublicAcls', 'BlockPublicPolicy', 'IgnorePublicAcls', 'RestrictPublicBuckets'), True),
+        OwnershipControls={'Rules': [{'ObjectOwnership': 'BucketOwnerEnforced'}]},
+        BucketEncryption={'ServerSideEncryptionConfiguration': [{'ServerSideEncryptionByDefault': {'SSEAlgorithm': 'AES256'}}]})
+    if spec['bucket_name'] != catalog.BUCKET_PREFIX:
+        bucket['BucketName'] = spec['bucket_name']
+    if spec['versioning']:
+        bucket['VersioningConfiguration'] = {'Status': 'Enabled'}
+    distribution = dict(
+        Enabled=True, DefaultRootObject=spec['default_page'],
+        Origins=[dict(Id='site', DomainName=att('Bucket', 'RegionalDomainName'), S3OriginConfig={'OriginAccessIdentity': ''},
+                      OriginAccessControlId={'Ref': 'OriginAccess'})],
+        # Managed-CachingOptimized and Managed-SecurityHeadersPolicy, the IDs AWS publishes for every account.
+        DefaultCacheBehavior=dict(TargetOriginId='site', AllowedMethods=['GET', 'HEAD'], CachedMethods=['GET', 'HEAD'],
+                                  ViewerProtocolPolicy='redirect-to-https', Compress=True,
+                                  CachePolicyId='658327ea-f89d-4fab-a63d-7e88639e58f6',
+                                  ResponseHeadersPolicyId='67f7725c-6f97-4210-82d7-5512b31e9d03'),
+        CustomErrorResponses=[dict(ErrorCode=code, ResponseCode=404, ResponsePagePath='/404.html') for code in (403, 404)])
+    policy = {'Version': '2012-10-17', 'Statement': [dict(
+        Effect='Allow', Principal={'Service': 'cloudfront.amazonaws.com'}, Action='s3:GetObject', Resource=sub('${Bucket.Arn}/*'),
+        Condition={'StringEquals': {'aws:SourceArn': sub('arn:${AWS::Partition}:cloudfront::${AWS::AccountId}:distribution/${Distribution}')}})]}
+    resource = lambda kind, **properties: {'Type': 'AWS::' + kind, 'Properties': properties}
+    return yaml.safe_dump({
+        'AWSTemplateFormatVersion': '2010-09-09', 'Description': f"AWS Region {spec['region']}",
+        'Resources': {
+            'Bucket': resource('S3::Bucket', **bucket),
+            'OriginAccess': resource('CloudFront::OriginAccessControl', OriginAccessControlConfig=dict(
+                Name=sub('${AWS::StackName}-site'), OriginAccessControlOriginType='s3', SigningBehavior='always', SigningProtocol='sigv4')),
+            'Distribution': resource('CloudFront::Distribution', DistributionConfig=distribution),
+            'BucketPolicy': resource('S3::BucketPolicy', Bucket={'Ref': 'Bucket'}, PolicyDocument=policy)},
+        'Outputs': {'Url': {'Value': sub('https://${Distribution.DomainName}')}, 'BucketName': {'Value': {'Ref': 'Bucket'}},
+                    'DistributionId': {'Value': {'Ref': 'Distribution'}}}}, sort_keys=False, width=120)
 
 
 def verify(source, spec):
