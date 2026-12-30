@@ -101,11 +101,11 @@ def _layout(doc, candidate_hash, blueprint, defaults):
     def icon(a, parent, cx, cy):
         kind = kinds.get(a, "internet")
         service, stencil, color = ICONS[kind]
-        large = kind in ("instance", "s3_bucket", "dynamodb_table")
+        large = kind in ("cloudfront_distribution", "instance", "s3_bucket", "dynamodb_table")
         size = 60 if large else 36
         body = bodies.get(a, {})
         raw = name(a) if body else ""
-        label = display(raw) if raw else service
+        label = display(raw) if raw and not items("cloudfront_distribution") else service
         if not raw and unnamed[kind] > 1:
             seen[kind] += 1
             label += f" {seen[kind]}"
@@ -143,6 +143,22 @@ def _layout(doc, candidate_hash, blueprint, defaults):
             points = ET.SubElement(geometry, "Array", {"as": "points"})
             for px, py in ((x + w + 60, y + h//2), (x + w + 60, ty - 32), (tx + tw//2, ty - 32)):
                 ET.SubElement(points, "mxPoint", x=str(px), y=str(py))
+
+    if items("cloudfront_distribution") and not blueprint:
+        cdn, bucket = items("cloudfront_distribution")[0], items("s3_bucket")[0]
+        frame("cloud", "1", "AWS Cloud", 180, 20, 650, 300)
+        frame("region", "cloud", "Region", 480, 60, 330, 240, ": " + REGIONS.get(region, region))
+        kinds["visitor"] = "visitor"
+        for key, parent, x, kind in (("visitor", "1", 70, "visitor"), (cdn, "cloud", 330, "cloudfront"),
+                                     (bucket, "region", 645, "s3")):
+            icon(key, parent, x, 165)
+            graph["nodes"].append(dict(id=key, type=kind, parent=parent))
+        for src, dst, field in (("visitor", cdn, "default_cache_behavior"), (cdn, bucket, "origin")):
+            edge("to:" + dst, src, dst)
+            graph["edges"].append({"kind": "traffic", "from": src, "to": dst,
+                                   "evidence": dict(terraform_address=cdn, field=field)})
+        ET.indent(root)
+        return graph, ET.tostring(root, encoding="unicode", xml_declaration=True) + "\n"
 
     parents = {}
     for a, body in bodies.items():

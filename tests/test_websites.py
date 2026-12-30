@@ -47,18 +47,52 @@ class WebsiteTests(unittest.TestCase):
             'đó tôi muốn hạ tầng để gen một cái website tĩnh đó',
             'Host a static website in Singapore, no EC2.',
         ):
-            for model in (None, Mock()):
-                with self.subTest(request=request, model=bool(model)), self.assertRaises(AgentError) as error:
-                    Workflow(model=model).run(request, answers(), lambda *_: None)
-                self.assertEqual('UNSUPPORTED_REQUIREMENT', error.exception.code)
+            named = Mock()
+            named.name = 'test-model'
+            for model in (None, named):
+                with self.subTest(request=request, model=bool(model)):
+                    result = Workflow(model=model).run(request, answers(), lambda *_: None)
+                    self.assertStaticSite(result)
                 if model:
                     model.generate.assert_not_called()
 
     def test_static_answer_cannot_be_replaced_by_earlier_server_size_choices(self):
         values = answers() + [{'question_id': 'website_application', 'value': 'static website built with Vite React'}]
-        with self.assertRaises(AgentError) as error:
-            Workflow().run(REQUEST, values, lambda *_: None)
-        self.assertEqual('UNSUPPORTED_REQUIREMENT', error.exception.code)
+        self.assertStaticSite(Workflow().run(REQUEST, values, lambda *_: None))
+
+    def assertStaticSite(self, result):
+        self.assertEqual('SUCCEEDED', result['status'])
+        resources = load_hcl(result['files']['main.tf'])['resource']
+        self.assertIn('aws_cloudfront_distribution', resources)
+        self.assertNotIn('aws_instance', resources)
+
+    def test_static_extras_are_refused_instead_of_dropped(self):
+        for extra in ('với tên miền riêng', 'và AWS WAF', 'có form liên hệ, database', 'with a login', 'uptime 99.99%'):
+            with self.subTest(extra=extra), self.assertRaises(AgentError) as error:
+                Workflow().run('Create a static website in Singapore ' + extra, [], lambda *_: None)
+            self.assertEqual('UNSUPPORTED_REQUIREMENT', error.exception.code)
+        self.assertStaticSite(Workflow().run('Create a static website in Singapore, no WAF, no EC2.', [], lambda *_: None))
+
+    def test_static_checks_catch_every_weakened_property(self):
+        from iac_agent.websites import static
+        spec = static.prepare('static website in Tokyo with versioning', [])['spec']
+        source = static.render(spec)
+        self.assertTrue(all(c['status'] == 'PASS' for c in static.verify(source, spec)[1]))
+        for old, new in [('restrict_public_buckets = true', 'restrict_public_buckets = false'),
+                         ('BucketOwnerEnforced', 'ObjectWriter'), ('"AES256"', '"aws:kms"'),
+                         ('signing_behavior                  = "always"', 'signing_behavior = "never"'),
+                         ('redirect-to-https', 'allow-all'), ('compress                   = true', 'compress = false'),
+                         ('{ Service = "cloudfront.amazonaws.com" }', '"*"'),
+                         ('      Condition = { StringEquals = { "aws:SourceArn" = aws_cloudfront_distribution.app.arn } }\n', ''),
+                         ('"s3:GetObject"', '"s3:*"'), ('"Enabled"', '"Suspended"'),
+                         ('Managed-SecurityHeadersPolicy', 'Managed-SimpleCORS'),
+                         ('response_code      = 404', 'response_code      = 200')]:
+            with self.subTest(change=new or old):
+                self.assertIn(old, source)
+                checks = static.verify(source.replace(old, new), spec)[1]
+                self.assertIn('FAIL', [c['status'] for c in checks])
+        extra = source + '\nresource "aws_s3_bucket_website_configuration" "x" {\n  bucket = aws_s3_bucket.app.id\n}\n'
+        self.assertIn('FAIL', [c['status'] for c in static.verify(extra, spec)[1]])
 
     def test_static_file_storage_is_still_a_supported_private_bucket(self):
         result = Workflow().run('Create private S3 in Singapore to store static files.', [], lambda *_: None)

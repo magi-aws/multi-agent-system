@@ -108,6 +108,8 @@ def plan_cost(document: dict, usage: dict, source_sha256: str) -> dict:
     included = {"aws_instance", "aws_s3_bucket", "aws_s3_bucket_public_access_block",
                 "aws_s3_bucket_server_side_encryption_configuration", "aws_s3_bucket_versioning",
                 "aws_vpc", "aws_subnet", "aws_security_group", "aws_route_table", "aws_route_table_association"}
+    if "aws_cloudfront_distribution" in resources:
+        omissions.append("Amazon CloudFront requests and data transfer out are excluded from S3 storage and request estimates.")
     for kind in resources.keys() - included:
         omissions.append(f"{kind}: no cost mapping yet; not included in the subtotal.")
     # A size written in Terraform wins, so the usage form must not offer a value that does nothing.

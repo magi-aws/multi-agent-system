@@ -9,18 +9,19 @@ import secrets
 from . import catalog, isolated_edits
 from .edits_common import SERVER, invalid, wide_open
 from .isolated_edits import BUCKET, VPC
-from .websites import edits as web_edits
+from .websites import edits as web_edits, static
 from .conversation import conversation
 from .contracts import RequestError
 from .providers import AgentError
 from .workflow import Workflow
 
 _PREVIEW_KEY = secrets.token_bytes(32)
-PACKAGES = {(None, isolated_edits.VERSION): isolated_edits,
+PACKAGES = {("static", static.VERSION): static, (None, isolated_edits.VERSION): isolated_edits,
             ("web_server", web_edits.VERSION): web_edits}
 
 
 NAMES = {
+    "default_page": "trang mặc định",
     "disk_size": "dung lượng đĩa (GiB)", "http_source": "nguồn HTTP", "application": "tên ứng dụng",
     "delivery": "cách cài đặt", "image": "gói Docker", "port": "cổng trong Docker",
     "instance_type": "cỡ máy chủ", "versioning": "giữ bản cũ của tệp", "bucket_name": "tên bucket",
@@ -109,7 +110,7 @@ def edit(service, run_id, body):
     schema = package.fields(old)
     for address in json.loads(run["files"]["graph.json"])["nodes"]:
         node = address["id"]
-        if node.startswith("aws_"):
+        if package is not static and node.startswith("aws_"):
             key = "tag_" + node
             schema[key] = dict(node=node, label="Name tag", default="", value=old.get(key, ""), limit=128)
     if body == {"action": "schema"}:

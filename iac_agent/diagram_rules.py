@@ -13,6 +13,8 @@ FRAMES = {
     "Security group": ("", "#DD344C", ""),
 }
 ICONS = {
+    "cloudfront_distribution": ("Amazon CloudFront", "cloudfront", "#8C4FFF"),
+    "visitor": ("Visitor", "user", "#232F3E"),
     "instance": ("Amazon EC2", "ec2", "#ED7100"),
     "s3_bucket": ("Amazon S3", "s3", "#7AA116"),
     "dynamodb_table": ("Amazon DynamoDB", "dynamodb", "#3B48CC"),
@@ -61,7 +63,7 @@ def facts(doc, graph, xml):
     """Every icon is in the accepted code and every arrow has evidence there."""
     cells = read(xml)
     known = {f"{kind}.{name}" for kind, rows in doc["resource"].items() for name in rows}
-    problems = [f"{n['id']} is not in the code" for n in graph["nodes"] if n["id"] in cells and n["id"] not in known | {"internet"}]
+    problems = [f"{n['id']} is not in the code" for n in graph["nodes"] if n["id"] in cells and n["id"] not in known | {"internet", "visitor"}]
     problems += [f"{k} is not in the code" for k in cells if k.startswith("aws_") and k.split(":")[0] not in known]
     pairs = {(e["from"], e["to"]) for e in graph["edges"] if e.get("evidence")}
     problems += [f"{k} has no evidence" for k, c in cells.items()

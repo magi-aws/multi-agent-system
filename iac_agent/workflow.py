@@ -194,18 +194,13 @@ class Workflow:
             raise AgentError('UNSUPPORTED_REQUIREMENT',
                 'Choose the website architecture before generation: static files or a running server. '
                 'No EC2 server was selected on your behalf.')
-        if static_requested(request, answers):
-            raise AgentError('UNSUPPORTED_REQUIREMENT',
-                'Static hosting requires a static-site architecture such as S3 + CloudFront. '
-                'That complete template is not supported yet; no EC2 server was substituted.')
-
         if checkpoint:
             expected = self._checkpoint_signature()
             if checkpoint.get('signature') != expected:
                 raise AgentError('CHECKPOINT_CONFIG_CHANGED', 'Workflow configuration changed; the saved candidate was not reused.')
             frozen = checkpoint['requirements']
 
-        if (frozen and frozen.get('profile') == 'web_server') or (frozen is None and requested(request, answers)):
+        if (frozen and frozen.get('profile') in ('web_server', 'static')) or (frozen is None and (static_requested(request, answers) or requested(request, answers))):
             self._input_context(request, answers)
             return run_website(request, answers, update, language=language, prepare_only=prepare_only, generate=self._generate if self.model else None,
                                frozen=frozen, validator=self.terraform, validation=self.validation,

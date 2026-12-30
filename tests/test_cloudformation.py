@@ -105,6 +105,10 @@ class CloudFormationTests(unittest.TestCase):
             shape = tuple(case["expected"]["resource_types"])
             if shape in seen and i % 17:
                 continue
+            if case['category'] == 'static-site':
+                files = Workflow().run(case['prompt'], case['answers'], lambda *_: None)['files']
+                self.assertNotIn('template.yaml', files)
+                continue
             seen.add(shape)
             with self.subTest(case=case["id"]):
                 files = Workflow().run(case["prompt"], case["answers"], lambda *_: None)["files"]

@@ -11,12 +11,19 @@ from ..providers import AgentError
 from ..choices import apply_defaults, record_defaults
 from ..clarification import clarify
 from .intake import PROMPT, VERSION, access_question, fixture, ground_unknown_application, missing_questions, parse, resolve
-from .terraform import guide, render, verify
+from . import static, terraform
+from .intake import static_requested
 
 
 def run_website(request, answers, update, *, language, prepare_only=False, generate=None, frozen=None, validator=None,
                 validation='catalog', provider='fixture', cost_estimator=None):
     vi = language == 'vi'
+    site = frozen.get('profile') == 'static' if frozen else static_requested(request, answers)
+    template = static if site else terraform
+    version = static.VERSION if site else VERSION
+    if site and frozen is None:
+        update('REQUIREMENTS')
+        frozen = static.prepare(request, answers)
     if frozen is None:
         update('REQUIREMENTS')
         if pending := access_question(request, answers, vi):
@@ -40,21 +47,21 @@ def run_website(request, answers, update, *, language, prepare_only=False, gener
                         'dod': [{'id': x, 'required': True} for x in ('web.region', 'web.network', 'web.http_only', 'web.instance', 'web.ssm_access')]}
         record_defaults(requirements, answers)
     else:
-        if frozen.get('catalog_version') != VERSION:
+        if frozen.get('catalog_version') != version:
             raise AgentError('CATALOG_VERSION_CHANGED', 'Website profile changed; start a new request.')
         requirements, spec = frozen, frozen['spec']
     if prepare_only:
-        return dict(status='READY', requirements=requirements)
+        return dict(status='READY', requirements=requirements, cloudformation=not site)
     update('DESIGN', {'requirements': requirements})
     update('GENERATING')
-    source = render(spec)
+    source = template.render(spec)
     update('VALIDATING')
-    document, checks = verify(source, spec)
+    document, checks = template.verify(source, spec)
     checks.extend(terraform_checks(source, validator, validation == 'terraform', update))
     checks.extend({'id': tool, 'required': False, 'status': 'SKIPPED',
                    'evidence': {'reason': 'Scanner is not integrated in this profile yet.'}}
                   for tool in ('tflint', 'checkov'))
-    report = {'profile': validation, 'provider': provider, 'catalog_version': VERSION, 'attempts': 1,
+    report = {'profile': validation, 'provider': provider, 'catalog_version': version, 'attempts': 1,
               'candidate_sha256': sha256(source), 'checks': checks}
     failed = [c for c in checks if c['required'] and c['status'] != 'PASS']
     if document is None or failed:
@@ -66,16 +73,22 @@ def run_website(request, answers, update, *, language, prepare_only=False, gener
     if cost_estimator:
         cost = limited('tool')(cost_estimator)(cost)
     files = {'main.tf': source, 'requirements.json': json_text(requirements),
-             'design.json': json_text({'topology': 'public_web_server', 'region': spec['region'],
+             'design.json': json_text(dict(topology='static', **spec) if site else {'topology': 'public_web_server', 'region': spec['region'],
                                        'application': spec['application'], 'delivery': spec['delivery']}),
              'check-report.json': json_text(report), 'architecture.drawio': xml,
-             'graph.json': json_text(graph), 'monthly-cost.json': json_text(cost), 'README.md': guide(spec)}
+             'graph.json': json_text(graph), 'monthly-cost.json': json_text(cost), 'README.md': template.guide(spec)}
     if validation == 'terraform':
         files['.terraform.lock.hcl'] = validator.lock
-    files.update(artifacts(document))
+    if not site:
+        files.update(artifacts(document))
     files['manifest.json'] = json_text({'candidate_sha256': sha256(source), 'profile': validation,
         'architecture_standard': graph['standard'], 'artifacts': {
             name: {'sha256': sha256(text), 'bytes': len(text.encode())} for name, text in files.items()}})
     message = (f"Đã viết Terraform cho Amazon EC2 (máy chủ web) tại {spec['region']}. Chưa có gì được tạo trên AWS."
                if vi else f"Generated Terraform for an Amazon EC2 web server in {spec['region']}. No AWS resources were created.")
+    if site:
+        message = ('Xong code cho trang của bạn: Amazon S3 giữ file, Amazon CloudFront gửi trang tới người xem. '
+                   'Chưa có gì được tạo trên AWS. Tên miền riêng chưa có sẵn, bạn gắn thêm sau được.' if vi else
+                   'The code for your site is ready: Amazon S3 keeps the files and Amazon CloudFront delivers the pages. '
+                   'Nothing was created on AWS. You can add your own domain later.')
     return {'status': 'SUCCEEDED', 'report': report, 'files': files, 'assistant_message': message}
