@@ -230,6 +230,7 @@ def review(source, fine):
 
 def run(workflow, choice, language, update, prepare_only):
     from .costs.planning import DEFAULT_USAGE, plan_cost
+    from . import activity
     from .diagram import diagram
     from .terraform_cli import terraform_checks
 
@@ -246,6 +247,7 @@ def run(workflow, choice, language, update, prepare_only):
     update('GENERATING')
     document, files = compile_design(fine)
     source = render_hcl(document)
+    activity.candidate(document, source)
     digest = sha256(source)
     parsed = review(source, fine)
     graph, xml = diagram(parsed, digest, blueprint=True)

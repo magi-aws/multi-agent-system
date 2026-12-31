@@ -7,7 +7,7 @@ from .catalog import valid_bucket
 from .providers import AgentError
 from .terraform import PUBLIC_ACCESS_FLAGS
 
-CAPACITIES = {(1, 1), (2, 2), (2, 6)}
+MOST_SERVERS = 10
 VERSION = "magi.aws-blueprint.v1"
 RULE = dict(protocol=str, from_port=int, to_port=int, cidr_blocks=[str])
 SERVICES = {
@@ -224,7 +224,7 @@ def validate_blueprint(b):
                 and len(set(deps)) == len(deps), t + ".depends_on")
         fields(p, PROPERTIES[t], t, True)
         if t == "ec2.instance" and "scaling" in p:
-            require((p["scaling"]["min_size"], p["scaling"]["max_size"]) in CAPACITIES and
+            require(1 <= p["scaling"]["min_size"] <= p["scaling"]["max_size"] <= MOST_SERVERS and
                     not p.get("associate_public_ip_address") and
                     not p.keys() & {"count", "availability_zone", "image_id", "key_name", "tags"}, t + ".scaling")
         if t in ("ecs.cluster", "ecs.service", "ecs.task_definition"):

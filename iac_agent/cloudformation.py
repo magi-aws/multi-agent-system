@@ -7,6 +7,7 @@ import tempfile
 
 import yaml
 
+from . import activity
 from .catalog import REGIONS
 from .terraform import json_text
 
@@ -122,15 +123,17 @@ def render(document):
 def artifacts(document, template=None):
     template = template or render(document)
     region = document["provider"]["aws"]["region"]
-    try:
-        with tempfile.NamedTemporaryFile(suffix=".yaml") as file:
-            file.write(template.encode())
-            file.flush()
-            result = subprocess.run(["cfn-lint", "--non-zero-exit-code", "error", "-r", region, "-t", file.name], capture_output=True,
-                                    timeout=30, env={**os.environ, "AWS_EC2_METADATA_DISABLED": "true"})
-        status = "passed" if result.returncode == 0 else "failed"
-    except (OSError, subprocess.TimeoutExpired):
-        status = "not validated"
+    with activity.step("Reviewer", "tool", "cfn-lint") as seen:
+        try:
+            with tempfile.NamedTemporaryFile(suffix=".yaml") as file:
+                file.write(template.encode())
+                file.flush()
+                result = subprocess.run(["cfn-lint", "--non-zero-exit-code", "error", "-r", region, "-t", file.name], capture_output=True,
+                                        timeout=30, env={**os.environ, "AWS_EC2_METADATA_DISABLED": "true"})
+            status = "passed" if result.returncode == 0 else "failed"
+        except (OSError, subprocess.TimeoutExpired):
+            status = "not validated"
+        seen["status"] = {"passed": "done", "failed": "failed"}.get(status, "skipped")
     return {"template.yaml": template, "cfn-lint.json": json_text({"status": status})}
 
 

@@ -3,7 +3,7 @@ from ipaddress import IPv4Network
 import re
 import unicodedata
 
-from .blueprint_contract import CAPACITIES, VERSION, require
+from .blueprint_contract import MOST_SERVERS, VERSION, require
 from .blueprint_render import GROUP, IGW, NAT, SUBNET, TABLE, VPC
 from .blueprint_services import ASSOC, DB, LB, LISTENER, ROUTE, SUBNETS, TG, VM
 from .catalog import REGIONS
@@ -199,7 +199,7 @@ def network(request, answers, vi, leftovers=None):
     total = number(servers[1]) if servers and servers[1] else int(bool(servers))
     if scaling:
         low, high = int(scaling[1]), int(scaling[2])
-        if (not servers or not balanced or (low, high) not in CAPACITIES or
+        if (not servers or not balanced or not 1 <= low <= high <= MOST_SERVERS or
                 servers[1] and total != low or counts and counts != {2}):
             raise Unsupported(request, '2 private EC2 public ALB 2 zones', vi)
         counts.add(2)

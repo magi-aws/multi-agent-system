@@ -1,5 +1,6 @@
 """Website assistance composes intake, typed rendering, checks, diagrams and costing."""
 
+from .. import activity
 from ..budget import limited
 
 from ..costs.planning import DEFAULT_USAGE, plan_cost
@@ -58,6 +59,9 @@ def run_website(request, answers, update, *, language, prepare_only=False, gener
     source = template.render(spec)
     update('VALIDATING')
     document, checks = template.verify(source, spec)
+    activity.candidate(document, source)
+    activity.note('Reviewer', 'check', 'design', 'failed' if any(c['required'] and c['status'] != 'PASS' for c in checks) else 'done',
+                  resources=sum(map(len, document['resource'].values())) if document else 0)
     checks.extend(terraform_checks(source, validator, validation == 'terraform', update))
     checks.extend({'id': tool, 'required': False, 'status': 'SKIPPED',
                    'evidence': {'reason': 'Scanner is not integrated in this profile yet.'}}
@@ -72,7 +76,8 @@ def run_website(request, answers, update, *, language, prepare_only=False, gener
     graph, xml = diagram(document, sha256(source))
     cost = plan_cost(document, DEFAULT_USAGE, sha256(source))
     if cost_estimator:
-        cost = limited('tool')(cost_estimator)(cost)
+        with activity.step("Draw", "tool", "AWS pricing"):
+            cost = limited('tool')(cost_estimator)(cost)
     files = {'main.tf': source, 'requirements.json': json_text(requirements),
              'design.json': json_text(dict(topology='static', **spec) if site else {'topology': 'public_web_server', 'region': spec['region'],
                                        'application': spec['application'], 'delivery': spec['delivery']}),

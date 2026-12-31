@@ -6,6 +6,7 @@ import re
 import textwrap
 import xml.etree.ElementTree as ET
 
+from . import activity
 from .catalog import REGIONS
 from .diagram_rules import FRAMES, ICONS, facts
 from .terraform import PUBLIC_ACCESS_FLAGS
@@ -776,8 +777,10 @@ def _layout(doc, candidate_hash, blueprint, defaults):
 
 
 def diagram(doc, candidate_hash, *, blueprint=False, defaults=()):
-    graph, xml = _layout(doc, candidate_hash, blueprint, defaults)
-    problems = facts(doc, graph, xml)
-    if problems:
-        raise ValueError("Diagram differs from accepted Terraform: " + problems[0])
+    with activity.step("Draw", "draw", "architecture.drawio") as seen:
+        graph, xml = _layout(doc, candidate_hash, blueprint, defaults)
+        problems = facts(doc, graph, xml)
+        if problems:
+            raise ValueError("Diagram differs from accepted Terraform: " + problems[0])
+        seen.update(nodes=len(graph["nodes"]), links=len(graph["edges"]))
     return graph, xml

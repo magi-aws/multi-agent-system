@@ -6,6 +6,7 @@ from pathlib import Path
 from lark.exceptions import LarkError
 
 from .catalog import REGIONS
+from . import activity
 from .blueprint_contract import VERSION, grounded, refuse, require, validate_blueprint
 from .blueprint_render import Plan, Question
 from .blueprint_review import compare, warnings
@@ -27,10 +28,18 @@ UNAVAILABLE = "not available for this package"
 
 
 def package(plan, workflow=None, progress=None):
+    progress = progress or (lambda stage, _details=None: None)
+    progress("DESIGN")
     document = plan.compile()
+    progress("GENERATING")
     source = render_hcl(document)
+    activity.candidate(document, source)
+    progress("VALIDATING")
     try:
-        parsed, errors = compare(plan.b, source, plan.additions, plan.deferred)
+        with activity.step("Reviewer", "check", "design", resources=sum(map(len, document["resource"].values()))) as seen:
+            parsed, errors = compare(plan.b, source, plan.additions, plan.deferred)
+            if errors:
+                seen["status"] = "failed"
     except (LarkError, ValueError, KeyError, TypeError):
         refuse("blueprint.hcl")
     if errors:
@@ -55,6 +64,7 @@ def package(plan, workflow=None, progress=None):
     report = dict(profile=profile, provider=workflow.intake_provider if workflow else "file",
                   catalog_version=VERSION, provider_version=PROVIDER_VERSION, attempts=1,
                   candidate_sha256=digest, checks=checks)
+    progress("FINALIZING")
     graph, xml = diagram(parsed, digest, blueprint=True, defaults={a["field"] for a in plan.assumptions})
     requirements = dict(profile="blueprint", catalog_version=VERSION, blueprint=plan.b,
                         assumptions=plan.assumptions, answers=plan.answers, deferred=plan.deferred)
@@ -77,7 +87,8 @@ def package(plan, workflow=None, progress=None):
         unavailable.append("monthly-cost")
     else:
         if workflow and workflow.cost_estimator:
-            cost = limited("tool")(workflow.cost_estimator)(cost)
+            with activity.step("Draw", "tool", "AWS pricing"):
+                cost = limited("tool")(workflow.cost_estimator)(cost)
         files["monthly-cost.json"] = json_text(cost)
     cloud = plan.cloud_template()
     if cloud:

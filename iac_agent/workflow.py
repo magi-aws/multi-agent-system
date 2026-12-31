@@ -1,5 +1,6 @@
 """Orchestrate planning, writing, review and publication."""
 
+from . import activity
 from .tracing import observe, current_update
 from .budget import run_model, current as current_budget, limited
 from .agent_loop import run_tool_loop
@@ -130,7 +131,8 @@ class Workflow:
     def _generate_with_model(self, model, prompt, context, validate):
         for attempt in range(2):
             try:
-                result = run_model(model, prompt, context)
+                with activity.step("Writer" if prompt.startswith(WRITER_PROMPT) else "Planner", "model", "think"):
+                    result = run_model(model, prompt, context)
                 return validate(result)
             except AgentError as error:
                 if attempt or not (error.retryable or error.code == "MODEL_OUTPUT_INVALID"):
@@ -339,7 +341,7 @@ class Workflow:
                              "tool_calls": tool_trace["calls"]}
         if (knowledge is None and self.knowledge and self.knowledge.endpoints
                 and self.llm_call_mode != "catalog_fast"):
-            knowledge = (self.knowledge.references(spec) if self.model else
+            knowledge = (self._references(spec) if self.model else
                          {"sources": [], "errors": [], "queried_services": [], "tool_calls": [],
                           "skipped": "no_generation_model"})
         if self.model and self.llm_call_mode == "full":
@@ -356,6 +358,12 @@ class Workflow:
         else:
             design = expected
         return {"stage": "write_and_check", "design": design, **({"knowledge": knowledge} if knowledge else {})}
+
+    def _references(self, spec):
+        with activity.step("Planner", "tool", "AWS documentation") as seen:
+            found = self.knowledge.references(spec)
+            seen["sources"] = len(found["sources"])
+            return found
 
     @observe('workflow.write_and_check', 'agent')
     def _write_and_check(self, state: GraphState) -> GraphState:
@@ -387,6 +395,7 @@ class Workflow:
         source = render(bindings, spec)
         context.update("VALIDATING")
         document, checks = inspect_hcl(source)
+        activity.candidate(document, source)
         if document is not None:
             checks.extend(terraform_checks(source, self.terraform, self.validation == "terraform", context.update))
         attempt = previous.attempt + 1 if previous else 1
@@ -408,7 +417,10 @@ class Workflow:
         if candidate.document is None:
             return self._failed(candidate, candidate.checks, "RENDERER_ERROR", "File main.tf không qua kiểm tra cấu trúc.")
 
-        intent = report_checks(candidate.document, state["context"].requirements["dod"])
+        with activity.step("Reviewer", "check", "design", resources=sum(map(len, candidate.document["resource"].values()))) as seen:
+            intent = report_checks(candidate.document, state["context"].requirements["dod"])
+            if any(check["status"] != "PASS" for check in intent):
+                seen["status"] = "failed"
         checks = [*candidate.checks, *intent]
         can_repair = candidate.attempt <= MAX_REPAIRS
         failed_intent = {check["id"] for check in intent if check["status"] != "PASS"}
@@ -476,7 +488,8 @@ class Workflow:
 
         cost = plan_cost(candidate.document, DEFAULT_USAGE, report["candidate_sha256"])
         if self.cost_estimator:
-            cost = limited('tool')(self.cost_estimator)(cost)
+            with activity.step("Draw", "tool", "AWS pricing"):
+                cost = limited('tool')(self.cost_estimator)(cost)
         files["monthly-cost.json"] = json_text(cost)
         if state.get("knowledge"):
             files["knowledge.json"] = json_text(state["knowledge"])

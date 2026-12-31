@@ -11,6 +11,7 @@ import os
 from threading import Event, Lock, Thread
 from time import monotonic
 import uuid
+from . import activity
 from .conversation import assistant_turn, conversation, reply_language
 from .providers import AgentError
 from .workflow import check_input
@@ -256,6 +257,7 @@ class RunService:
         started = monotonic()
         stages = []
         requirements = run.get("requirements")
+        record = activity.Activity(None)
 
         def progress(stage, details=None):
             nonlocal requirements
@@ -269,6 +271,8 @@ class RunService:
                         "elapsed_ms": round((monotonic() - started) * 1000),
                     }
                 )
+            if record.rows:
+                details = {'activity': record.rows, **(details or {})}
             if not self.store.update(run_id, job, {"status": stage, "stage": stage} | (details or {}), owner=owner):
                 raise AgentError('JOB_LEASE_LOST', 'Job ownership changed; no further work was authorized.')
 
@@ -285,7 +289,8 @@ class RunService:
             topic = run.get('default_topic')
             use_rest = topic == 'rest' or any(a.get('rest') for a in answers)
             while True:
-                result = self.workflow.run(run['text'], answers, progress, **options)
+                with activity.recording(lambda data: self.store.update(run_id, job, data, owner=owner)) as record:
+                    result = self.workflow.run(run['text'], answers, progress, **options)
                 if result['status'] != 'WAITING_FOR_INPUT' or len(answers) >= MAX_ANSWERS:
                     break
                 if requirements and requirements.get("profile") == "blueprint":
@@ -322,6 +327,8 @@ class RunService:
                     "message": "Pipeline gặp lỗi nội bộ.",
                 },
             }
+        if record.rows:
+            result.update(activity=record.rows, draft_source=None)
         reply = assistant_turn(result, language)
         if result['status'] == 'SUCCEEDED' and reply:
             if requirements and 'facts' in requirements:

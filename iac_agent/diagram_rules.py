@@ -1,6 +1,7 @@
 """Rules from docs/diagram-standard.md that a machine can prove, read back from the serialized file."""
 
 import itertools
+import re
 import xml.etree.ElementTree as ET
 
 FRAMES = {
@@ -92,7 +93,7 @@ def facts(doc, graph, xml):
         title = f"Auto Scaling group: {low}" + (f"–{high}" if low != high else "")
         servers = [c for k, c in cells.items() if k.split(":")[0] == address]
         subnets = {s[2:-4] for s in group["vpc_zone_identifier"][:group["desired_capacity"]]}
-        if (frame.get("value") != title or len(servers) != group["desired_capacity"]
+        if (frame.get("value") != title or len(servers) != len(subnets)
                 or {c["parent"] for c in servers} != subnets):
             problems.append(address + " capacity")
         for edge in graph["edges"]:
@@ -169,7 +170,7 @@ def layout(xml):
             need(x - ox >= 5 and y - oy >= 5 and ox + ow - x - w >= 5 and oy + oh - y - h >= 5, 9, c)
         if title == "Auto Scaling group":
             private = [f for f in frames.values() if f["value"] == "Private subnet" and overlap(f["abs"], c["abs"])]
-            need(len(private) == (1 if c["value"].endswith(": 1") else 2), 5, c)
+            need(len(private) == (1 if re.search(r": 1\b", c["value"]) else 2), 5, c)
             for icon in icons.values():
                 if overlap(icon["abs"], c["abs"]):
                     need(icon["parent"] in {f["id"] for f in private} and
@@ -219,7 +220,7 @@ def layout(xml):
             for f in frames.values():
                 fx, fy, fw, fh = f["abs"]
                 if f["value"].startswith("Auto Scaling group:"):
-                    need(not overlap((x, y, w, h), (fx+10, fy, 7*len(f["value"]), 20)), 15, c)
+                    need(not overlap((x, y, w, h), (fx+10, fy, 6.6*len(f["value"]), 20)), 15, c)
                 need(hidden(f) or not (w < 1 < h and min(abs(x-fx), abs(x-fx-fw)) < 3 and y < fy+fh and fy < y+h
                                        or h < 1 < w and min(abs(y-fy), abs(y-fy-fh)) < 3 and x < fx+fw and fx < x+w), 18, c)
         for other in icons.values():

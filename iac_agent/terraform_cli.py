@@ -15,6 +15,7 @@ from selectors import DefaultSelector, EVENT_READ
 import subprocess
 from tempfile import TemporaryDirectory
 
+from . import activity
 from .terraform import FILE_NAME
 from .budget import limited, timeout as budget_timeout
 
@@ -109,6 +110,12 @@ class TerraformCLI:
 
     @limited('tool')
     def _run_check(self, name, args, root, env):
+        with activity.step("Reviewer", "tool", name.replace(".", " ")) as seen:
+            check = self._run_command(name, args, root, env)
+            seen["status"] = "done" if check["status"] == "PASS" else "failed"
+            return check
+
+    def _run_command(self, name, args, root, env):
         try:
             completed = run_bounded([self.executable, *args], root, env)
             passed = completed.returncode == 0
@@ -135,6 +142,7 @@ def terraform_checks(candidate: str, cli: TerraformCLI | None, required: bool, p
     if required and cli:
         key = sha256("\0".join((cli.executable, str(cli.mirror), cli.lock, candidate)).encode()).hexdigest()
         if key in _passed:
+            activity.note("Reviewer", "tool", "terraform validate", cached=True)
             return deepcopy(_passed[key])
         if not _slots.acquire(blocking=False):
             return [{"id": name, "required": True, "status": "UNKNOWN",

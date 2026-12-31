@@ -29,8 +29,11 @@ def snapshot(run):
         "report",
         "error",
         "execution",
+        "activity",
     )
     result = {key: run[key] for key in keys if key in run}
+    if run.get("draft_source"):
+        result["draft_source"] = run["draft_source"]
     result["messages"] = conversation(run)
     if run["status"] == "SUCCEEDED":
         base = f"/api/v1/runs/{run['run_id']}/artifacts/"

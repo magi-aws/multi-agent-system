@@ -17,7 +17,7 @@ from iac_agent.providers import AgentError
 
 class NetworkTests(unittest.TestCase):
     def test_scaling(self):
-        for low, high, title in [(1, 1, '1'), (2, 2, '2'), (2, 6, '2–6')]:
+        for low, high, title in [(1, 1, '1'), (2, 2, '2'), (2, 6, '2–6'), (3, 3, '3'), (1, 4, '1–4'), (3, 10, '3–10')]:
             with self.subTest(title=title):
                 request = (f'{low} private EC2 auto scaling {low} to {high} public ALB 2 zones in Tokyo '
                            'RDS PostgreSQL private S3 uploads SQS queue')
@@ -40,8 +40,8 @@ class NetworkTests(unittest.TestCase):
                 self.assertIn('${aws_sqs_queue.jobs.arn}', r['aws_iam_role_policy']['server_1']['policy'])
                 self.assertTrue(any(rule.get('source_security_group_id') == '${aws_security_group.outbound.id}'
                                     and rule['from_port'] == 443 for rule in r['aws_security_group_rule'].values()))
-                self.assertEqual(high == 6, 'aws_autoscaling_policy' in r)
-                if high == 6:
+                self.assertEqual(high > low, 'aws_autoscaling_policy' in r)
+                if high > low:
                     policy, = r['aws_autoscaling_policy'].values()
                     self.assertEqual('TargetTrackingScaling', policy['policy_type'])
                     self.assertEqual(dict(target_value=50, predefined_metric_specification=dict(
@@ -49,12 +49,12 @@ class NetworkTests(unittest.TestCase):
                 cloud = yaml.safe_load(files['template.yaml'])['Resources']
                 types = {v['Type'] for v in cloud.values()}
                 self.assertTrue({'AWS::EC2::LaunchTemplate', 'AWS::AutoScaling::AutoScalingGroup'} <= types)
-                self.assertEqual(high == 6, 'AWS::AutoScaling::ScalingPolicy' in types)
+                self.assertEqual(high > low, 'AWS::AutoScaling::ScalingPolicy' in types)
                 xml = files['architecture.drawio']
                 self.assertIn('value="Auto Scaling group: ' + title + '"', xml)
                 self.assertEqual(low == 1, read(xml).get('aws_subnet.private_2', dict(parent='details'))['parent'] == 'details')
                 self.assertTrue(layout(xml.replace('strokeColor=#ED7100', 'strokeColor=#ED7101')))
-                self.assertEqual(low, xml.count('resIcon=mxgraph.aws4.ec2;'))
+                self.assertEqual(min(low, 2), xml.count('resIcon=mxgraph.aws4.ec2;'))
                 self.assertEqual([], layout(xml))
                 self.assertEqual([], facts(doc, json.loads(files['graph.json']), xml))
                 lines = json.loads(files['monthly-cost.json'])['lines']
@@ -66,7 +66,7 @@ class NetworkTests(unittest.TestCase):
         self.assertEqual(2, len(resources['aws_instance']))
         self.assertEqual(2, len(resources['aws_lb_target_group_attachment']))
         self.assertNotIn('aws_autoscaling_group', resources)
-        for request in [plain + ' auto scaling 1 to 1', plain + ' auto scaling 2 to 7',
+        for request in [plain + ' auto scaling 1 to 1', plain + ' auto scaling 2 to 11',
                         '2 private EC2 auto scaling 2 to 6', plain.replace('public', 'internal') + ' auto scaling 2 to 2',
                         plain.replace('2 zones', '3 zones') + ' auto scaling 2 to 6']:
             with self.subTest(request=request), self.assertRaises(AgentError):
