@@ -4,7 +4,7 @@ from .conversation import conversation
 
 TERMINAL = {"SUCCEEDED", "FAILED"}
 MAX_REQUEST_LENGTH = 8000
-MAX_ANSWERS = 20
+MAX_ANSWERS = 128
 
 
 class RequestError(Exception):
@@ -29,11 +29,16 @@ def snapshot(run):
         "report",
         "error",
         "execution",
+        "activity",
     )
     result = {key: run[key] for key in keys if key in run}
+    if run.get("draft_source"):
+        result["draft_source"] = run["draft_source"]
     result["messages"] = conversation(run)
     if run["status"] == "SUCCEEDED":
         base = f"/api/v1/runs/{run['run_id']}/artifacts/"
         result["artifacts"] = {name: base + name for name in run["files"]}
         result["artifacts"]["terraform.zip"] = base + "terraform.zip"
+        if "template.yaml" in run["files"]:
+            result["artifacts"]["cloudformation.zip"] = base + "cloudformation.zip"
     return result

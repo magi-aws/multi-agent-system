@@ -3,6 +3,7 @@
 from dataclasses import dataclass
 from typing import Callable
 
+from . import activity
 from .llm.contracts import AgentError
 from .llm.choices import compact_reference
 
@@ -83,7 +84,8 @@ def run_tool_loop(generate, prompt, context, registry, validate_final, *, max_ca
         name = action["tool"]
         seen.add(name)
         try:
-            result = registry.invoke(name, action["arguments"])
+            with activity.step("Planner", "tool", name):
+                result = registry.invoke(name, action["arguments"])
             status = "ok"
         except AgentError as error:
             result = {"error": error.code}

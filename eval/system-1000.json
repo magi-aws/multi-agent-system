@@ -8007,13 +8007,27 @@
     "source": "synthetic-template-v2"
   },
   {
-    "task": "reject",
+    "task": "generate",
     "level": "easy",
-    "category": "unsupported-cloudfront",
+    "category": "static-site",
     "prompt": "Tạo website tĩnh bằng S3 và CloudFront ở Tokyo. This supports product team internal documentation in an easy evaluation scenario.",
+    "answers": [],
     "expected": {
-      "status": "FAILED",
-      "error_code": "UNSUPPORTED_REQUIREMENT"
+      "status": "SUCCEEDED",
+      "provider_region": "ap-northeast-1",
+      "resource_types": [
+        "aws_s3_bucket",
+        "aws_cloudfront_distribution",
+        "aws_cloudfront_origin_access_control",
+        "aws_s3_bucket_policy"
+      ],
+      "forbidden_resource_types": [
+        "aws_instance",
+        "aws_s3_bucket_website_configuration"
+      ],
+      "attributes": {
+        "aws_s3_bucket_public_access_block.app.restrict_public_buckets": true
+      }
     },
     "id": "MAGI-000314",
     "case_code": "MAGI-000314",
@@ -8231,13 +8245,27 @@
     "source": "synthetic-template-v2"
   },
   {
-    "task": "reject",
+    "task": "generate",
     "level": "easy",
-    "category": "unsupported-cloudfront",
+    "category": "static-site",
     "prompt": "Tạo website tĩnh bằng S3 và CloudFront ở N. Virginia. This supports engineering team team collaboration in an easy evaluation scenario.",
+    "answers": [],
     "expected": {
-      "status": "FAILED",
-      "error_code": "UNSUPPORTED_REQUIREMENT"
+      "status": "SUCCEEDED",
+      "provider_region": "us-east-1",
+      "resource_types": [
+        "aws_s3_bucket",
+        "aws_cloudfront_distribution",
+        "aws_cloudfront_origin_access_control",
+        "aws_s3_bucket_policy"
+      ],
+      "forbidden_resource_types": [
+        "aws_instance",
+        "aws_s3_bucket_website_configuration"
+      ],
+      "attributes": {
+        "aws_s3_bucket_public_access_block.app.restrict_public_buckets": true
+      }
     },
     "id": "MAGI-000330",
     "case_code": "MAGI-000330",
@@ -8455,13 +8483,27 @@
     "source": "synthetic-template-v2"
   },
   {
-    "task": "reject",
+    "task": "generate",
     "level": "easy",
-    "category": "unsupported-cloudfront",
+    "category": "static-site",
     "prompt": "Tạo website tĩnh bằng S3 và CloudFront ở Ireland. This supports design team business continuity in an easy evaluation scenario.",
+    "answers": [],
     "expected": {
-      "status": "FAILED",
-      "error_code": "UNSUPPORTED_REQUIREMENT"
+      "status": "SUCCEEDED",
+      "provider_region": "eu-west-1",
+      "resource_types": [
+        "aws_s3_bucket",
+        "aws_cloudfront_distribution",
+        "aws_cloudfront_origin_access_control",
+        "aws_s3_bucket_policy"
+      ],
+      "forbidden_resource_types": [
+        "aws_instance",
+        "aws_s3_bucket_website_configuration"
+      ],
+      "attributes": {
+        "aws_s3_bucket_public_access_block.app.restrict_public_buckets": true
+      }
     },
     "id": "MAGI-000346",
     "case_code": "MAGI-000346",
@@ -17142,13 +17184,27 @@
     "source": "synthetic-template-v2"
   },
   {
-    "task": "reject",
+    "task": "generate",
     "level": "medium",
-    "category": "unsupported-cloudfront",
+    "category": "static-site",
     "prompt": "Tạo website tĩnh bằng S3 và CloudFront ở Tokyo. This supports product team internal documentation in a medium evaluation scenario.",
+    "answers": [],
     "expected": {
-      "status": "FAILED",
-      "error_code": "UNSUPPORTED_REQUIREMENT"
+      "status": "SUCCEEDED",
+      "provider_region": "ap-northeast-1",
+      "resource_types": [
+        "aws_s3_bucket",
+        "aws_cloudfront_distribution",
+        "aws_cloudfront_origin_access_control",
+        "aws_s3_bucket_policy"
+      ],
+      "forbidden_resource_types": [
+        "aws_instance",
+        "aws_s3_bucket_website_configuration"
+      ],
+      "attributes": {
+        "aws_s3_bucket_public_access_block.app.restrict_public_buckets": true
+      }
     },
     "id": "MAGI-000674",
     "case_code": "MAGI-000674",
@@ -17366,13 +17422,27 @@
     "source": "synthetic-template-v2"
   },
   {
-    "task": "reject",
+    "task": "generate",
     "level": "medium",
-    "category": "unsupported-cloudfront",
+    "category": "static-site",
     "prompt": "Tạo website tĩnh bằng S3 và CloudFront ở N. Virginia. This supports engineering team team collaboration in a medium evaluation scenario.",
+    "answers": [],
     "expected": {
-      "status": "FAILED",
-      "error_code": "UNSUPPORTED_REQUIREMENT"
+      "status": "SUCCEEDED",
+      "provider_region": "us-east-1",
+      "resource_types": [
+        "aws_s3_bucket",
+        "aws_cloudfront_distribution",
+        "aws_cloudfront_origin_access_control",
+        "aws_s3_bucket_policy"
+      ],
+      "forbidden_resource_types": [
+        "aws_instance",
+        "aws_s3_bucket_website_configuration"
+      ],
+      "attributes": {
+        "aws_s3_bucket_public_access_block.app.restrict_public_buckets": true
+      }
     },
     "id": "MAGI-000690",
     "case_code": "MAGI-000690",

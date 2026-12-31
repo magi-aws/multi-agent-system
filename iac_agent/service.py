@@ -11,7 +11,8 @@ import os
 from threading import Event, Lock, Thread
 from time import monotonic
 import uuid
-from .conversation import assistant_turn, conversation
+from . import activity
+from .conversation import assistant_turn, conversation, reply_language
 from .providers import AgentError
 from .workflow import check_input
 from .budget import Budget, Limits
@@ -24,6 +25,7 @@ from .contracts import (
     submission,
 )
 from .repository import RunStore
+from .choices import resolve_answer, summary
 from .tracing import observe, current_update, headers as trace_headers, incoming, span
 
 __all__ = [
@@ -84,6 +86,7 @@ class RunService:
         self._stopping.set()
         self._dispatcher.join(timeout=5)
         self.executor.shutdown(wait=True)
+        self.store.close()
         if self.telemetry:
             self.telemetry.close()
 
@@ -111,18 +114,62 @@ class RunService:
         else:
             self._process(run_id, job)
 
+    def prepare(self, body):
+        """Resolve catalog questions without submitting a job or rendering code."""
+        from .network_request import requested, Unsupported
+        text = normalize_input(body.get('text'), MAX_REQUEST_LENGTH)
+        if body.get('network_only') and not requested(text):
+            return {}
+        language = body.get('reply_language', 'en')
+        answers = body.get('answers', [])
+        topic = body.get('default_topic')
+        if (language not in ('en', 'vi') or not isinstance(answers, list) or len(answers) > MAX_ANSWERS
+                or not all(isinstance(a, dict) and isinstance(a.get('question_id'), str)
+                           and isinstance(a.get('value'), str) and set(a) <= {'question_id', 'value', 'default', 'rest'}
+                           for a in answers)):
+            raise RequestError(400, 'INVALID_INPUT', 'Invalid design inputs.')
+        for answer in answers:
+            normalize_input(answer['value'], 1000)
+        try:
+            with Budget(self.budget_limits).activate():
+                while True:
+                    result = self.workflow.run(text, answers, lambda *_: None, language=language, prepare_only=True)
+                    if result['status'] == 'READY':
+                        design = dict(requirements=result['requirements'], answers=answers)
+                        design['stamp'] = self.store.certify(text, design)
+                        return dict(design=design, spec=result.get('spec') or result['requirements']['spec'],
+                                    cloudformation=result.get('cloudformation', True))
+                    question = result['questions'][0]
+                    default = resolve_answer(question, 'default') if topic in ('rest', question['id']) else None
+                    if not default or any(a['question_id'] == question['id'] for a in answers):
+                        if len(result['questions']) > 1:
+                            question = {**question, 'fields': result['questions']}
+                        return dict(question=question, answers=answers)
+                    if len(answers) >= MAX_ANSWERS:
+                        raise RequestError(409, 'ANSWER_LIMIT', 'Too many answers.')
+                    answers.append(default)
+        except Unsupported as error:
+            return dict(unsupported=str(error), offer=error.offer)
+        except AgentError as error:
+            return dict(error=assistant_turn(dict(status='FAILED', error=dict(code=error.code, message=str(error))),
+                                             language)['error'])
+
     def create(self, body, key):
-        if set(body) != {"text"}:
-            raise RequestError(400, "INVALID_INPUT", "Body phải chứa đúng trường text.")
+        if (set(body) - {"reply_language", "default_topic", "design"} != {"text"}
+                or body.get('default_topic') not in (None, 'region', 'website_region', 'website_application',
+                                                     'website_size', 'website_delivery', 'rest')
+                or body.get("reply_language", "en") not in ("vi", "en")):
+            raise RequestError(400, "INVALID_INPUT", "Cần có text và nếu có reply_language thì giá trị phải là en hoặc vi.")
         accepted, created = self.store.create(
-            normalize_input(body["text"], MAX_REQUEST_LENGTH), key
+            normalize_input(body["text"], MAX_REQUEST_LENGTH), key, body.get("reply_language"), body.get("default_topic"), body.get("design")
         )
         if created:
             self._submit(accepted["run_id"], 1)
         return accepted
 
     def answer(self, run_id, body, key):
-        if set(body) != {"question_set_id", "expected_run_version", "answers"}:
+        if (set(body) - {"reply_language"} != {"question_set_id", "expected_run_version", "answers"}
+                or body.get("reply_language", "en") not in ("vi", "en")):
             raise RequestError(
                 400,
                 "INVALID_ANSWER",
@@ -206,10 +253,16 @@ class RunService:
         run = self.store.get(run_id)
         if run["job"] != job or run["status"] in TERMINAL | {"WAITING_FOR_INPUT"}:
             return
+        language = run.get("reply_language") or reply_language(run["text"], run["answers"])
         started = monotonic()
         stages = []
+        requirements = run.get("requirements")
+        record = activity.Activity(None)
 
         def progress(stage, details=None):
+            nonlocal requirements
+            if details and 'requirements' in details:
+                requirements = details['requirements']
             budget.check()
             if self.telemetry:
                 stages.append(
@@ -218,17 +271,38 @@ class RunService:
                         "elapsed_ms": round((monotonic() - started) * 1000),
                     }
                 )
+            if record.rows:
+                details = {'activity': record.rows, **(details or {})}
             if not self.store.update(run_id, job, {"status": stage, "stage": stage} | (details or {}), owner=owner):
                 raise AgentError('JOB_LEASE_LOST', 'Job ownership changed; no further work was authorized.')
 
         try:
             budget.check()
             options = {'frozen': run.get('requirements')}
+            if 'reply_language' in run:
+                options['language'] = language
             if getattr(self.workflow, 'supports_checkpoints', False):
                 options.update(checkpoint=execution.get('checkpoint'),
                     checkpoint_callback=lambda value: self.store.save_execution(
                         run_id, job, owner, checkpoint=value, budget=budget.snapshot()))
-            result = self.workflow.run(run['text'], run['answers'], progress, **options)
+            answers = run['answers']
+            topic = run.get('default_topic')
+            use_rest = topic == 'rest' or any(a.get('rest') for a in answers)
+            while True:
+                with activity.recording(lambda data: self.store.update(run_id, job, data, owner=owner)) as record:
+                    result = self.workflow.run(run['text'], answers, progress, **options)
+                if result['status'] != 'WAITING_FOR_INPUT' or len(answers) >= MAX_ANSWERS:
+                    break
+                if requirements and requirements.get("profile") == "blueprint":
+                    options["frozen"] = requirements
+                question = result['questions'][0]
+                if not use_rest and topic != question['id']:
+                    break
+                answer = resolve_answer(question, 'default')
+                if not answer or any(a['question_id'] == answer['question_id'] for a in answers):
+                    break
+                answers.append(answer)
+                progress('REQUIREMENTS', {'answers': answers})
             budget.check()
             if result["status"] == "WAITING_FOR_INPUT":
                 result["question_set"] = {
@@ -253,7 +327,16 @@ class RunService:
                     "message": "Pipeline gặp lỗi nội bộ.",
                 },
             }
-        reply = assistant_turn(result)
+        if record.rows:
+            result.update(activity=record.rows, draft_source=None)
+        reply = assistant_turn(result, language)
+        if result['status'] == 'SUCCEEDED' and reply:
+            if requirements and 'facts' in requirements:
+                detail = summary(requirements, language == 'vi')
+                if reply['kind'] == 'text':
+                    reply['text'] += '\n\n' + detail
+                else:
+                    reply['choices'] = detail
         if reply is not None:
             result["messages"] = [*conversation(run), reply]
         try:

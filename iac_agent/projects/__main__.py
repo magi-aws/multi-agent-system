@@ -4,9 +4,10 @@ import argparse
 import json
 from pathlib import Path
 
+from ..storage import Postgres, configured_database
 from .domain import ProjectError
 from .importing import import_path
-from .repository import SQLiteProjectRepository
+from .repository import ProjectRepository
 from .service import ProjectService
 
 
@@ -19,9 +20,10 @@ def main(argv=None):
     args = parser.parse_args(argv)
     if args.out is not None and (args.out.exists() or args.out.is_symlink()):
         parser.error("Output directory already exists")
+    database = configured_database(args.db)
     try:
         files = import_path(args.source)
-        service = ProjectService(SQLiteProjectRepository(args.db))
+        service = ProjectService(ProjectRepository(database))
         project = service.create(args.name or args.source.name, files)
         revision = project["revision"]
         inspection = revision["inspection"]
@@ -32,6 +34,9 @@ def main(argv=None):
                 (args.out / artifact).write_bytes(payload)
     except (OSError, UnicodeError, ProjectError) as error:
         parser.error(str(error))
+    finally:
+        if isinstance(database, Postgres):
+            database.close()
     print(json.dumps({
         "project_id": project["project_id"], "revision": revision["number"],
         "content_hash": revision["content_hash"], "evidence_level": inspection["evidence_level"],

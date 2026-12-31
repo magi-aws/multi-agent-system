@@ -59,7 +59,7 @@ class ExecutionTests(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
         self.addCleanup(self.temp.cleanup)
-        self.store = RunStore(Path(self.temp.name) / 'engine.sqlite')
+        self.store = RunStore(getattr(self, "database", Path(self.temp.name) / 'engine.sqlite'))
 
     def test_checkpoint_resumes_next_node_without_repeating_planner(self):
         checkpoints = []

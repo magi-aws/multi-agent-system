@@ -50,7 +50,7 @@ def main(argv=None) -> int:
         knowledge = json.loads(files["knowledge.json"])
         # Keep untrusted document text out of CLI summaries.
         result["mcp"] = {
-            "mode": "planner" if "tool_calls" in knowledge else "automatic",
+            "mode": "skipped" if knowledge.get("skipped") else "planner" if "tool_calls" in knowledge else "automatic",
             "tool_calls": knowledge.get("tool_calls", []),
             "sources": [item["source"] for item in knowledge["sources"]],
             "errors": knowledge["errors"],

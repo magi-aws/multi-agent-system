@@ -1,23 +1,25 @@
-"""SQLite adapter, coexisting with the legacy run tables in the same database.
+"""Transactional project storage.
 
-Revisions are append-only. BEGIN IMMEDIATE makes the version check and insert a
+Revisions are append-only. A write lock makes the version check and insert a
 single operation. Ownership is supplied by the application, never by upload JSON.
 """
 
-from contextlib import closing
 import json
 from pathlib import Path
-import sqlite3
 import uuid
 
+from ..storage import Postgres, connect
 from .domain import ProjectError, Revision, digest
 
 
-class SQLiteProjectRepository:
-    def __init__(self, path: Path):
+class ProjectRepository:
+    def __init__(self, path):
+        if isinstance(path, Postgres):
+            self.path = path
+            return
         self.path = Path(path)
         self.path.parent.mkdir(parents=True, exist_ok=True)
-        with closing(self._connect()) as connection, connection:
+        with connect(self.path) as connection:
             connection.execute("PRAGMA journal_mode=WAL")
             connection.executescript("""
                 CREATE TABLE IF NOT EXISTS projects (
@@ -34,12 +36,6 @@ class SQLiteProjectRepository:
                     response TEXT NOT NULL, PRIMARY KEY (scope, key)
                 );
             """)
-
-    def _connect(self):
-        connection = sqlite3.connect(self.path, timeout=15)
-        connection.row_factory = sqlite3.Row
-        connection.execute("PRAGMA foreign_keys=ON")
-        return connection
 
     @staticmethod
     def _project(connection, project_id, owner):
@@ -80,8 +76,7 @@ class SQLiteProjectRepository:
     def create(self, name: str, revision: Revision, *, owner: str, key: str | None = None) -> dict:
         scope = f"project:create:{owner}"
         body_hash = digest(json.dumps([name, revision.content_hash]))
-        with closing(self._connect()) as connection, connection:
-            connection.execute("BEGIN IMMEDIATE")
+        with connect(self.path, scope, named=True) as connection:
             if (saved := self._replay(connection, scope, key, body_hash)) is not None:
                 return saved
             project_id = uuid.uuid4().hex
@@ -93,7 +88,7 @@ class SQLiteProjectRepository:
             return result
 
     def get(self, project_id: str, *, owner: str, revision: int | None = None) -> dict:
-        with closing(self._connect()) as connection:
+        with connect(self.path, named=True) as connection:
             project = self._project(connection, project_id, owner)
             row = connection.execute("SELECT payload FROM project_revisions WHERE project_id=? AND number=?",
                                      (project_id, revision if revision is not None else project["latest_revision"])).fetchone()
@@ -102,7 +97,7 @@ class SQLiteProjectRepository:
             return self._snapshot(project, json.loads(row["payload"]))
 
     def history(self, project_id: str, *, owner: str) -> list[dict]:
-        with closing(self._connect()) as connection:
+        with connect(self.path, named=True) as connection:
             self._project(connection, project_id, owner)
             return [dict(row) for row in connection.execute(
                 "SELECT number, content_hash, created_at FROM project_revisions WHERE project_id=? ORDER BY number",
@@ -112,8 +107,7 @@ class SQLiteProjectRepository:
                *, owner: str, key: str | None = None) -> dict:
         scope = f"project:revise:{owner}:{project_id}"
         body_hash = digest(json.dumps([expected_revision, revision.content_hash]))
-        with closing(self._connect()) as connection, connection:
-            connection.execute("BEGIN IMMEDIATE")
+        with connect(self.path, scope, named=True) as connection:
             project = self._project(connection, project_id, owner)
             if (saved := self._replay(connection, scope, key, body_hash)) is not None:
                 return saved
@@ -126,3 +120,6 @@ class SQLiteProjectRepository:
             result = self._snapshot(self._project(connection, project_id, owner), revision.to_dict())
             self._remember(connection, scope, key, body_hash, result)
             return result
+
+
+SQLiteProjectRepository = ProjectRepository  # Existing local callers.

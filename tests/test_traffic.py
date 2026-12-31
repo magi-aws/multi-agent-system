@@ -19,13 +19,14 @@ class TrafficTests(unittest.TestCase):
         self.assertEqual([('internet', 'aws_internet_gateway.app'),
                           ('aws_internet_gateway.app', 'aws_instance.app')],
                          [(edge['from'], edge['to']) for edge in traffic])
-        self.assertTrue(all(edge['direction'] == 'request_response' and edge['evidence'] for edge in traffic))
+        self.assertTrue(all(edge['direction'] == 'request' and edge['evidence'] for edge in traffic))
         cells = {cell.get('id'): cell for cell in ET.fromstring(xml).iter('mxCell')}
         self.assertEqual('1', cells['internet'].get('parent'))
-        self.assertIn('HTTP 80', cells['traffic:0:0'].get('value'))
+        self.assertEqual('HTTP', cells['traffic:0:0'].get('value'))
+        self.assertEqual('80', cells['info:port:traffic:0:0'].get('value'))
         for key in ('traffic:0:0', 'traffic:0:1'):
             self.assertNotIn('magiDetail=1', cells[key].get('style'))
-            self.assertIn('startArrow=classic', cells[key].get('style'))
+            self.assertIn('startArrow=none', cells[key].get('style'))
         self.assertIn('runtime', graph['traffic_assumptions'][0])
 
     def test_missing_or_mismatched_network_permission_never_draws_a_public_path(self):
@@ -48,13 +49,21 @@ class TrafficTests(unittest.TestCase):
                 self.assertEqual([], public_ingress(doc['resource']))
                 graph, xml = diagram(doc, 'candidate')
                 self.assertFalse(any(edge['kind'] == 'traffic' for edge in graph['edges']))
-                self.assertNotIn('Internet / clients', xml)
+                self.assertNotIn('id="internet"', xml)
 
     def test_private_ingress_and_ipv6_only_rules_are_not_public_ipv4_paths(self):
         for rule in ({'cidr_blocks': ['10.0.0.0/8']}, {'cidr_blocks': [], 'ipv6_cidr_blocks': ['::/0']}):
             doc = deepcopy(self.document)
             doc['resource']['aws_security_group']['app']['ingress'][0].update(rule)
             self.assertEqual([], public_ingress(doc['resource']))
+
+    def test_a_limited_public_source_keeps_its_internet_path(self):
+        doc = deepcopy(self.document)
+        doc['resource']['aws_security_group']['app']['ingress'][0]['cidr_blocks'] = ['203.0.113.0/24']
+        self.assertEqual('HTTP 80 · limited', public_ingress(doc['resource'])[0]['label'])
+        graph, xml = diagram(doc, 'candidate')
+        self.assertEqual(2, sum(edge['kind'] == 'traffic' for edge in graph['edges']))
+        self.assertNotIn('No verified inbound', xml)
 
     def test_no_s3_data_flow_is_invented(self):
         self.document['resource']['aws_s3_bucket'] = {'app': {}}

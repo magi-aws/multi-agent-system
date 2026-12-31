@@ -10,6 +10,10 @@ def add_knowledge_routes(app: FastAPI, knowledge):
     def status():
         return knowledge.status()
 
+    @app.get("/api/v1/knowledge/pages/{key}", tags=["Knowledge"])
+    def page(key: str):
+        return {"source": knowledge.source(key)}
+
     @app.get("/api/v1/knowledge/aws-identity", tags=["Knowledge"])
     def identity():
         try:

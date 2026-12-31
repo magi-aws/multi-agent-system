@@ -4,7 +4,7 @@ import hashlib
 import json
 import re
 
-from .catalog import BUCKET_PREFIX, BUCKET_VARIABLE, INSTANCE_TYPES, REGIONS, valid_bucket
+from .catalog import BUCKET_PREFIX, BUCKET_VARIABLE, INSTANCE_TYPES, REGIONS, ingress, valid_bucket
 from .hcl import render_hcl
 from .providers import AgentError
 
@@ -112,7 +112,7 @@ def render(bindings: dict, spec: dict) -> str:
                                                       "route_table_id": ref("aws_route_table.isolated.id")})
     if spec["ec2"]:
         put("aws_security_group", "app", {"vpc_id": ref("aws_vpc.app.id"), "description": "Isolated EC2",
-                                          "ingress": [], "egress": []})
+                                          "ingress": ingress(spec), "egress": []})
         ami = bindings["ami"] if bindings["ami"] != "variable" else variable("ami_id", "x86_64 AMI in the chosen region.")
         index = bindings["ec2_subnet_index"] + 1
         put("aws_instance", "app", {
@@ -137,4 +137,12 @@ def render(bindings: dict, spec: dict) -> str:
         })
         if bindings["versioning"]:
             put("aws_s3_bucket_versioning", "app", address | {"versioning_configuration": {"status": "Enabled"}})
+    apply_names(resources, spec)
     return render_hcl(doc)
+
+
+def apply_names(resources, spec):
+    for kind, rows in resources.items():
+        for key, body in rows.items():
+            if value := spec.get(f"tag_{kind}.{key}"):
+                body["tags"] = {"Name": value}

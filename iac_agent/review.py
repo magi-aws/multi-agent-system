@@ -85,7 +85,7 @@ def _isolated_subnet_cidrs(resources: dict) -> list[str] | None:
     return [fields.get("cidr_block") for fields in subnets.values()]
 
 
-def _ec2_observations(resources: dict, variables: dict) -> dict:
+def _ec2_observations(resources: dict, variables: dict, criteria) -> dict:
     instance = _app_resource(resources, "aws_instance")
     security_group = _app_resource(resources, "aws_security_group")
     subnets = resources.get("aws_subnet", {})
@@ -100,7 +100,7 @@ def _ec2_observations(resources: dict, variables: dict) -> dict:
         and instance.get("metadata_options", {}).get("http_tokens") == "required"
         and instance.get("root_block_device", {}).get("encrypted") is True
         and security_group.get("vpc_id") == ref("aws_vpc.app.id")
-        and security_group.get("ingress") == []
+        and security_group.get("ingress") == next((c["expected"] for c in criteria if c["id"] == "ec2.ingress"), [])
         and security_group.get("egress") == []
     )
     ami = instance.get("ami")
@@ -110,6 +110,7 @@ def _ec2_observations(resources: dict, variables: dict) -> dict:
         "ec2.subnet_cidr": (selected_subnet.get("cidr_block"), "aws_instance.app.subnet_id"),
         "ec2.instance_type": (instance.get("instance_type"), "aws_instance.app.instance_type"),
         "ec2.ami": (ami, "aws_instance.app.ami"),
+        "ec2.ingress": (security_group.get("ingress"), "aws_security_group.app"),
         "ec2.isolated": (isolated, "aws_instance.app"),
     }
 
@@ -156,7 +157,7 @@ def report_checks(document: dict, criteria: list[dict]) -> list[dict]:
         "catalog.workloads": (_workloads(resources, criteria), "resource"),
         "vpc.cidr": (_app_resource(resources, "aws_vpc").get("cidr_block"), "aws_vpc.app.cidr_block"),
         "subnet.isolated": (_isolated_subnet_cidrs(resources), "aws_subnet"),
-        **_ec2_observations(resources, variables),
+        **_ec2_observations(resources, variables, criteria),
         **_s3_observations(resources, variables),
     }
     checks = []

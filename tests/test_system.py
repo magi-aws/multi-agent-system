@@ -83,7 +83,7 @@ class WorkflowTests(unittest.TestCase):
         self.assertEqual("Enabled", doc["resource"]["aws_s3_bucket_versioning"]["app"]["versioning_configuration"]["status"])
         graph = json.loads(files["graph.json"])
         self.assertEqual(result["report"]["candidate_sha256"], graph["candidate_sha256"])
-        self.assertEqual("magi-aws.drawio.v1", graph["standard"])
+        self.assertEqual("magi-aws.drawio.v2", graph["standard"])
         self.assertEqual(graph["standard"], json.loads(files["manifest.json"])["architecture_standard"])
         nodes = {node["id"]: node for node in graph["nodes"]}
         self.assertEqual("region", nodes["aws_s3_bucket.app"]["parent"])
@@ -93,7 +93,7 @@ class WorkflowTests(unittest.TestCase):
                          json.loads(xml.attrib["vars"]))
         cells = {cell.attrib["id"]: cell.attrib for cell in xml.iter("mxCell")}
         self.assertIn("grIcon=mxgraph.aws4.group_aws_cloud_alt", cells["cloud"]["style"])
-        self.assertIn("ap-southeast-1", cells["cloud"]["value"])
+        self.assertEqual("ap-southeast-1", cells["info:region"]["value"])
         self.assertEqual("cloud", cells["region"]["parent"])
         self.assertIn("grIcon=mxgraph.aws4.group_vpc2", cells["aws_vpc.app"]["style"])
         self.assertIn("resIcon=mxgraph.aws4.s3", cells["aws_s3_bucket.app"]["style"])
@@ -101,12 +101,14 @@ class WorkflowTests(unittest.TestCase):
         relations = [edge for edge in graph["edges"] if edge["kind"] != "contains"]
         self.assertEqual({
             ("aws_subnet.isolated_1", "aws_route_table.isolated", "subnet_id, route_table_id"),
-            ("aws_instance.app", "aws_security_group.app", "vpc_security_group_ids"),
+
         }, {(edge["from"], edge["to"], edge["evidence"]["field"]) for edge in relations})
+        self.assertEqual("details", cells["aws_security_group.app"]["parent"])
+        self.assertIn("container=1", cells["aws_security_group.app"]["style"])
         connectors = [cell for cell in cells.values() if cell.get("edge") == "1"]
         self.assertEqual({(edge["from"], edge["to"]) for edge in relations},
                          {(cell["source"], cell["target"]) for cell in connectors})
-        self.assertTrue(all("edgeStyle=orthogonalEdgeStyle" in cell["style"] and "dashed=1" in cell["style"]
+        self.assertTrue(all("edgeStyle=orthogonalEdgeStyle" in cell["style"] and "dashed=0" in cell["style"]
                             for cell in connectors))
         ordered = list(xml.iter('mxCell'))
         backgrounds = [i for i, cell in enumerate(ordered) if 'container=1;' in cell.get('style', '')]
@@ -230,13 +232,14 @@ class WorkflowTests(unittest.TestCase):
         self.assertEqual("UNSUPPORTED_REQUIREMENT", err.exception.code)
         self.assertEqual("SUCCEEDED", local_run("Tạo S3 Public Access Block cho bucket ở Tokyo.")["status"])
 
-    def test_s3_only_diagram_has_no_network_arrows(self):
+    def test_private_s3_diagram_shows_only_people_with_access(self):
         result = local_run("Tạo S3 private ở Singapore.")
         graph = json.loads(result["files"]["graph.json"])
-        self.assertEqual([{"id": "aws_s3_bucket.app", "type": "s3", "parent": "region"}], graph["nodes"])
-        self.assertEqual([], graph["edges"])
+        self.assertEqual([{"id": "aws_s3_bucket.app", "type": "s3", "parent": "region"},
+                          {"id": "visitor", "type": "visitor", "parent": "1"}], graph["nodes"])
+        self.assertEqual([("visitor", "aws_s3_bucket.app")], [(e["from"], e["to"]) for e in graph["edges"]])
         xml = ET.fromstring(result["files"]["architecture.drawio"])
-        self.assertIsNone(xml.find(".//mxCell[@edge='1']"))
+        self.assertEqual("People with IAM access", xml.find(".//mxCell[@id='visitor']").get("value"))
 
 
 class ProviderTests(unittest.TestCase):
@@ -290,13 +293,29 @@ class CLITests(unittest.TestCase):
                                       {"action": "final", "design": design_for(spec)}, bindings_for(spec)]
         endpoint = Mock()
         endpoint.request.return_value = {"text": "untrusted reference body"}
-        for provider, mode, calls in [(None, "automatic", []), (model, "planner", [call])]:
-            workflow = Workflow(model=provider, knowledge=KnowledgeService({"aws-knowledge": endpoint}))
+        automatic = Mock()
+        automatic.name = "scripted"
+        automatic.generate.side_effect = [intake, design_for(spec), bindings_for(spec)]
+        for provider, mode, calls in [(automatic, "automatic", []), (model, "planner", [call])]:
+            knowledge = KnowledgeService({"aws-knowledge": endpoint})
+            if provider is automatic:
+                knowledge.planner_tools = Mock(return_value=Mock(definitions=lambda: []))
+            workflow = Workflow(model=provider, knowledge=knowledge)
             with patch("iac_agent.cli.configured_workflow", return_value=workflow), redirect_stdout(io.StringIO()) as out:
                 self.assertEqual(0, run_cli([request]))
             self.assertNotIn("untrusted reference body", out.getvalue())
             self.assertEqual({"mode": mode, "tool_calls": calls, "sources": ["aws-knowledge"], "errors": []},
                              json.loads(out.getvalue())["mcp"])
+
+    def test_offline_cli_reports_skipped_documentation(self):
+        from iac_agent.knowledge import KnowledgeService
+        endpoint = Mock()
+        workflow = Workflow(knowledge=KnowledgeService({"aws-knowledge": endpoint}))
+        with patch("iac_agent.cli.configured_workflow", return_value=workflow), redirect_stdout(io.StringIO()) as out:
+            self.assertEqual(0, run_cli(["Create a private S3 bucket with versioning in Tokyo."]))
+        self.assertEqual({"mode": "skipped", "tool_calls": [], "sources": [], "errors": []},
+                         json.loads(out.getvalue())["mcp"])
+        endpoint.request.assert_not_called()
 
     def test_offline_questions_and_artifact_export(self):
         prompt = "Tạo S3 private, cần lấy lại file bị ghi đè."
@@ -317,11 +336,11 @@ class CLITests(unittest.TestCase):
 
 
 @contextmanager
-def local_server():
+def local_server(database=None):
     with tempfile.TemporaryDirectory() as temp, socket.socket() as listener:
         listener.bind(("127.0.0.1", 0))
         port = listener.getsockname()[1]
-        service = RunService(RunStore(Path(temp) / "runs.sqlite"), Workflow())
+        service = RunService(RunStore(database or Path(temp) / "runs.sqlite"), Workflow())
         app = create_app(service, origin="http://localhost:5173", token="local-test-token")
         server = uvicorn.Server(uvicorn.Config(app, access_log=False, log_level="warning"))
         thread = threading.Thread(target=server.run, kwargs={"sockets": [listener]}, daemon=True)
@@ -344,7 +363,7 @@ class APITests(unittest.TestCase):
     def test_monthly_cost_api_and_idempotency(self):
         from iac_agent.costs.planning import DEFAULT_USAGE
 
-        with local_server() as base, patch.dict('os.environ', {'IAC_COST_PROVIDER': 'disabled'}):
+        with local_server(getattr(self, "database", None)) as base, patch.dict('os.environ', {'IAC_COST_PROVIDER': 'disabled'}):
             code, created = self.request(base, '/api/v1/runs', data={'text': 'Tạo S3 private ở Singapore.'})
             self.assertEqual(202, code)
             path = '/api/v1/runs/' + created['run_id']
@@ -361,7 +380,7 @@ class APITests(unittest.TestCase):
             self.assertEqual(completed['run_version'], self.request(base, path)[1]['run_version'])
 
     def test_swagger_docs_and_schema_with_token_enabled(self):
-        with local_server() as base:
+        with local_server(getattr(self, "database", None)) as base:
             for path, marker in (("/docs", b"SwaggerUIBundle"), ("/redoc", b"redoc")):
                 code, body = self.request(base, path, token=False)
                 self.assertEqual(200, code)
@@ -388,7 +407,7 @@ class APITests(unittest.TestCase):
             self.assertEqual("INVALID_INPUT", json.loads(raised.exception.read())["error"]["code"])
 
     def test_http_validation_errors_and_cors(self):
-        with local_server() as base:
+        with local_server(getattr(self, "database", None)) as base:
             def request(path, *, method="GET", headers=None, data=None):
                 req = urllib.request.Request(base + path, method=method, headers=headers or {}, data=data)
                 try:
@@ -450,7 +469,7 @@ class APITests(unittest.TestCase):
         self.fail(f"Run did not finish: {snapshot['status']}")
 
     def test_create_poll_resume_and_download(self):
-        with local_server() as base:
+        with local_server(getattr(self, "database", None)) as base:
             self.assertEqual(401, self.request(base, "/api/v1/runs", data={"text": "test"}, token=False)[0])
             request = {"text": "Tạo S3 private, cần lấy lại file bị ghi đè."}
             status, created = self.request(base, "/api/v1/runs", data=request, key="create-1")

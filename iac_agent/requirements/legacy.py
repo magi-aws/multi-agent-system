@@ -7,6 +7,7 @@ from .contract import empty_spec
 REGIONS = {
     "tokyo": "ap-northeast-1",
     "singapore": "ap-southeast-1",
+    "sydney": "ap-southeast-2",
     "oregon": "us-west-2",
     "frankfurt": "eu-central-1",
     "ireland": "eu-west-1",

@@ -247,6 +247,13 @@ def reject_case(level, index):
     elif level == "medium" and index % 3 == 0:
         prompt = f"Tạo S3 private ở {region}, giữ file 30 ngày rồi chuyển Glacier."
         reason = "s3-retention"
+    if reason == "cloudfront":
+        return {"task": "generate", "level": level, "category": "static-site", "prompt": prompt, "answers": [],
+                "expected": {"status": "SUCCEEDED", "provider_region": REGION_CODES[REGIONS.index(region)],
+                             "resource_types": ["aws_s3_bucket", "aws_cloudfront_distribution",
+                                                "aws_cloudfront_origin_access_control", "aws_s3_bucket_policy"],
+                             "forbidden_resource_types": ["aws_instance", "aws_s3_bucket_website_configuration"],
+                             "attributes": {"aws_s3_bucket_public_access_block.app.restrict_public_buckets": True}}}
     return {"task": "reject", "level": level, "category": "unsupported-" + reason,
             "prompt": prompt, "expected": {"status": "FAILED", "error_code": "UNSUPPORTED_REQUIREMENT"}}
 

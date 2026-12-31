@@ -8,6 +8,7 @@ import os
 import re
 
 from .client import McpEndpoint, KnowledgeError
+from . import pages
 from ..terraform import PROVIDER_VERSION
 from ..agent_loop import Tool, ToolRegistry
 from ..llm.contracts import AgentError
@@ -36,6 +37,9 @@ class KnowledgeService:
                 for name in names
             ]
         return {"checked_at": datetime.now(timezone.utc).isoformat(), "checks": checks}
+
+    def source(self, key):
+        return pages.source(self.endpoints.get('aws-knowledge'), key)
 
     def references(self, spec):
         # Only public service names are sent to documentation servers, never user prompts/source or credentials.

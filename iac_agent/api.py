@@ -4,6 +4,7 @@ from contextlib import asynccontextmanager
 import hmac
 import io
 import json
+import re
 from pathlib import PurePosixPath
 from typing import Annotated
 import zipfile
@@ -17,6 +18,8 @@ from fastapi.security import HTTPBearer
 from starlette.exceptions import HTTPException
 
 from .service import RequestError, RunService, snapshot
+from .cloudformation import guide
+from .terraform import sha256
 
 
 MAX_BODY_BYTES = 40_000
@@ -63,11 +66,34 @@ def _download(run: dict, filename: str) -> Response:
     if run["status"] != "SUCCEEDED":
         raise RequestError(404, "ARTIFACT_NOT_FOUND", "Run chưa có artifact đã công bố.")
     files = run["files"]
-    if filename == "terraform.zip":
+    cloud = filename == "cloudformation.zip" and "template.yaml" in files
+    cloud_files = {"template.yaml", "cfn-lint.json"}
+    if cloud or filename in cloud_files and filename in files:
+        hashes = json.loads(files["manifest.json"])["artifacts"]
+        if any(name not in files or hashes.get(name, {}).get("sha256") != sha256(files[name])
+               for name in cloud_files):
+            raise RequestError(409, "SOURCE_MISMATCH", "CloudFormation artifact does not match its manifest.")
+    if filename == "terraform.zip" or cloud:
         output = io.BytesIO()
         with zipfile.ZipFile(output, "w", compression=zipfile.ZIP_DEFLATED) as archive:
-            for name, content in files.items():
+            entries = {name: content for name, content in files.items()
+                       if name != "manifest.json" and cloud == (name in cloud_files)}
+            if cloud:
+                entries["README.md"] = guide(files["template.yaml"])
+            manifest = json.loads(files["manifest.json"])
+            artifacts = {}
+            for name, content in entries.items():
+                if not re.fullmatch(r"[A-Za-z0-9_.-]{1,80}", name) or name in {".", ".."}:
+                    raise RequestError(409, "INVALID_ARTIFACT", "Invalid artifact name.")
+                metadata = manifest["artifacts"].get(name, {})
+                if cloud and name == "README.md":
+                    metadata = {}
+                digest = sha256(content)
+                if metadata.get("sha256", digest) != digest:
+                    raise RequestError(409, "SOURCE_MISMATCH", "Artifact does not match its manifest.")
+                artifacts[name] = {**metadata, "sha256": digest}
                 archive.writestr(name, content.encode())
+            archive.writestr("manifest.json", json.dumps({**manifest, "artifacts": artifacts}))
         payload, media_type = output.getvalue(), "application/zip"
     elif filename in files:
         payload = files[filename].encode()
@@ -106,6 +132,12 @@ def create_app(
 
     @app.middleware("http")
     async def request_policy(request: Request, call_next):
+        # Reject oversized bodies even on endpoints that do not parse JSON.
+        length = request.headers.get('content-length', '0')
+        if not length.isdecimal() or len(length) > 10 or int(length) > 10 * 1024 * 1024:
+            return JSONResponse({'error': {'code': 'BODY_TOO_LARGE'}}, status_code=413)
+        if 'transfer-encoding' in request.headers:
+            return JSONResponse({'error': {'code': 'LENGTH_REQUIRED'}}, status_code=411)
         request_origin = request.headers.get("Origin")
         allowed_origin = origin if request_origin == origin else None
         same_origin = allow_same_origin and request_origin == f"{request.url.scheme}://{request.url.netloc}"
@@ -157,6 +189,12 @@ def create_app(
             return _error(404, "ROUTE_NOT_FOUND", "Không tìm thấy endpoint.")
         return await http_exception_handler(request, error)
 
+    if token:
+        @app.delete("/internal/runs/{run_id}")
+        def delete_run(run_id: RunID):
+            service.store.delete(run_id)
+            return {"deleted": True}
+
     @app.get("/healthz")
     def health():
         return {"status": "ok"}
@@ -165,6 +203,11 @@ def create_app(
     def observability():
         from .telemetry import operational_status
         return operational_status(service)
+
+    @app.post("/api/v1/designs")
+    async def prepare_design(request: Request):
+        body, _ = await read_submission(request, maximum=1_000_000)
+        return await run_in_threadpool(service.prepare, body)
 
     @app.post("/api/v1/runs", status_code=202)
     async def create_run(request: Request):
@@ -181,6 +224,12 @@ def create_app(
     def get_run(run_id: RunID):
         return snapshot(service.store.get(run_id))
 
+    @app.post("/api/v1/runs/{run_id}/edits")
+    async def edit_run(run_id: RunID, request: Request):
+        from .edits import edit
+        body, _ = await read_submission(request, maximum=1_000_000)  # includes the user's earlier messages
+        return await run_in_threadpool(edit, service, run_id, body)
+
     @app.post("/api/v1/runs/{run_id}/answers", status_code=202)
     async def answer_run(run_id: RunID, request: Request):
         body, key = await read_submission(request)
@@ -191,11 +240,11 @@ def create_app(
         return _download(service.store.get(run_id), filename)
 
     # Composition root: the run API and project API share storage, not business logic.
-    from .projects.repository import SQLiteProjectRepository
+    from .projects.repository import ProjectRepository
     from .projects.routes import add_project_routes
     from .projects.service import ProjectService
 
-    add_project_routes(app, ProjectService(SQLiteProjectRepository(service.store.path)))
+    add_project_routes(app, ProjectService(ProjectRepository(service.store.path)))
     from .costs.routes import add_cost_routes
     from .costs.service import CostRepository, MonthlyCostService
 

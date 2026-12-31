@@ -10,6 +10,7 @@ from .providers import AgentError
 CATALOG_VERSION = "aws-isolated-v1"
 REGIONS = {
     "ap-southeast-1": "Singapore",
+    "ap-southeast-2": "Sydney",
     "ap-northeast-1": "Tokyo",
     "us-east-1": "N. Virginia",
     "us-west-2": "Oregon",
@@ -78,8 +79,8 @@ class Question:
 CHECKLIST = {
     "workload": Question("workload", "Bạn muốn tạo mạng riêng, máy EC2 cô lập hay nơi lưu file S3?",
                          "Mục đích này quyết định mẫu hạ tầng cần dùng."),
-    "region": Question("region", "Bạn muốn đặt tài nguyên ở khu vực nào?",
-                       "Có thể chọn khu vực AWS hoặc cho biết nơi dữ liệu bắt buộc phải lưu.",
+    "region": Question("region", "Bạn muốn đặt resource ở Region nào?",
+                       "Có thể chọn AWS Region hoặc cho biết nơi dữ liệu bắt buộc phải lưu.",
                        ("Singapore", "Tokyo", "Frankfurt", "us-east-1")),
     "ec2_access": Question("ec2_access", "Máy EC2 có cần kết nối ra ngoài hoặc có người truy cập vào không?",
                            "Mẫu cô lập phù hợp khi máy không cần kết nối Internet hoặc nhận truy cập.",
@@ -160,6 +161,38 @@ def valid_bucket(name: str) -> bool:
         or name.startswith(("xn--", "sthree-", "amzn-s3-demo-"))
         or name.endswith(("-s3alias", "--ol-s3", ".mrap", "--x-s3", "--table-s3"))
     )
+
+
+def complete_subnets(facts: dict, count: int) -> dict:
+    """Honour "two subnets" when the user gave fewer address ranges than subnets."""
+    given = facts.get("subnet_cidrs") or []
+    if not (facts.get("vpc") or facts.get("ec2")) or count <= max(1, len(given)):
+        return facts
+    if count > 4:
+        raise AgentError("UNSUPPORTED_REQUIREMENT", "Catalog hỗ trợ từ một đến bốn subnet.")
+    try:
+        used = [_network(value) for value in given]
+        network = _network(facts.get("vpc_cidr") or (
+            str(used[0].supernet(new_prefix=16)) if used else "10.42.0.0/16"))
+        size = used[0].prefixlen if used else min(network.prefixlen + 4, 28)
+        for candidate in network.subnets(new_prefix=size):
+            if len(used) == count:
+                break
+            if not any(candidate.overlaps(other) for other in used):
+                used.append(candidate)
+    except ValueError:
+        return facts  # ready() asks about an invalid range
+    return dict(facts, subnet_cidrs=[str(value) for value in used])
+
+
+def _vpc_range(text: str, cidrs: list[str]) -> str | None:
+    """Find the VPC's own range; the remaining ranges belong to subnets."""
+    match = re.search(r"\bvpc\s*(?:cidr\s*)?(\d[\d.]+/\d+)", text) or re.search(
+        r"(\d[\d.]+/\d+)\s+vpc\b", text) or re.search(
+        r"(?<!in the )(?<!in )(?<!of the )(?<!trong )\bvpc\b"
+        r"(?:(?!\bvpc\b|\bsubnets?\b|\bthứ\b|\bthu\b|\bđầu\b|\bdau tien\b|\bfirst\b|\bsecond\b|\d[\d.]+/\d)[^;\n]){0,120}?"
+        r"(\d[\d.]+/\d+)", text)
+    return match[1] if match and match[1] in cidrs else None
 
 
 def ready(facts: dict, unsupported: list[str]) -> tuple[dict, list[dict], list[dict]]:
@@ -256,7 +289,21 @@ def ready(facts: dict, unsupported: list[str]) -> tuple[dict, list[dict], list[d
         "ami": ami if ec2 else None, "bucket_name": bucket if s3 else None,
         "versioning": facts.get("versioning", False) if s3 else False,
     }
+    if ec2 and facts.get("tcp_port"):
+        port = facts["tcp_port"]
+        if type(port) is not int or not 1 <= port <= 65535:
+            raise ValueError
+        spec["tcp_port"] = port
+        spec["tcp_source"] = str(ipaddress.IPv4Network(facts["tcp_source"]))
     return spec, [], assumptions
+
+
+def ingress(spec):
+    if not spec.get("tcp_port"):
+        return []
+    return [dict(description="TCP", protocol="tcp", from_port=spec["tcp_port"], to_port=spec["tcp_port"],
+                 cidr_blocks=[spec["tcp_source"]], ipv6_cidr_blocks=[], prefix_list_ids=[], security_groups=[],
+                 **{"self": False})]
 
 
 def compile_dod(spec: dict) -> list[dict]:
@@ -268,7 +315,7 @@ def compile_dod(spec: dict) -> list[dict]:
 
     add("aws.region", spec["region"], "region", "Region của AWS Provider.")
     add("catalog.workloads", [spec[key] for key in ("vpc", "ec2", "s3")],
-        "workload", "Số lượng và loại tài nguyên đúng mẫu.")
+        "workload", "Số lượng và loại resource đúng mẫu.")
     if spec["vpc"]:
         add("vpc.cidr", spec["vpc_cidr"], "vpc_cidr", "Dải IPv4 của VPC.")
         add("subnet.isolated", spec["subnet_cidrs"], "subnet_cidrs", "Subnet thuộc đúng VPC và route table cô lập.")
@@ -276,7 +323,9 @@ def compile_dod(spec: dict) -> list[dict]:
         add("ec2.subnet_cidr", spec["subnet_cidrs"][spec["ec2_subnet_index"]], "ec2_subnet", "Subnet của EC2.")
         add("ec2.instance_type", spec["instance_type"], "instance_type", "Loại EC2.")
         add("ec2.ami", spec["ami"], "ami", "AMI hoặc biến AMI.")
-        add("ec2.isolated", True, "catalog_policy", "Tắt IPv4 công khai, IMDSv2, EBS mã hóa và không có rule ingress/egress.")
+        if spec.get("tcp_port"):
+            add("ec2.ingress", ingress(spec), "tcp_port", "Chỉ cho phép quy tắc TCP đã chọn.")
+        add("ec2.isolated", True, "catalog_policy", "Tắt IPv4 công khai, IMDSv2, EBS mã hóa và chặn traffic đi.")
     if spec["s3"]:
         add("s3.private", True, "catalog_policy", "Đúng bucket được chặn public access và dùng SSE-S3.")
         add("s3.name", spec["bucket_name"], "bucket_name", "Tên bucket hoặc cách chọn tên.")
@@ -284,9 +333,17 @@ def compile_dod(spec: dict) -> list[dict]:
     return criteria
 
 
+def file_storage_requested(text):
+    if re.search(r"\b(?:file storage|kho (?:tệp|tep|file))\b", text):
+        return True
+    return bool(re.search(
+        r"\b(?:store|keep|save|lưu(?: trữ)?|luu(?: tru)?)\s+(?:(?:my|our|the|các|cac|website|web|blog)\s+){0,3}"
+        r"(?:files?|tệp|tep|ảnh|anh|photos?|images?|tài liệu|tai lieu|documents?|backups?|hồ sơ|ho so|(?:customer|client) records)\b", text))
+
+
 def fixture_intake(request: str, answers: list[dict]) -> dict:
     """Bounded local demo parser. Live providers handle open-ended language."""
-    text = request.lower()
+    text = " ".join([request, *(a["value"] for a in answers if a["question_id"] == "workload")]).lower()
     facts = {}
     unsupported = []
     for word in ("eks", "rds", "dynamodb", "react", "node.js", "nodejs", "ecs", "lambda",
@@ -299,6 +356,12 @@ def fixture_intake(request: str, answers: list[dict]) -> dict:
     for word in ("vpc", "ec2", "s3"):
         if re.search(rf"\b{word}\b", text):
             facts[word] = word not in excluded
+    if "s3" not in facts and (re.search(r"\bbuckets?\b", text) or file_storage_requested(text)):
+        facts["s3"] = True
+    if "ec2" not in facts and not facts.get("s3") and re.search(r"\b(?:server|máy chủ|may chu)\b", text):
+        facts["ec2"] = True
+    if "vpc" not in facts and re.search(r"\b(?:subnets?|route tables?)\b", text):
+        facts["vpc"] = True  # these cannot exist without a network
     # The offline fixture must refuse requirements its templates cannot implement.
     # Keep a negated feature mention from turning a supported request into a refusal.
     lifecycle_text = re.sub(
@@ -319,22 +382,27 @@ def fixture_intake(request: str, answers: list[dict]) -> dict:
     if re.search(r"\b(?:existing vpc|vpc (?:có sẵn|hiện có|hiện tại))\b", text):
         unsupported.append("Dùng VPC có sẵn")
     if facts.get("vpc") or facts.get("ec2"):
-        vpc_match = re.search(r"\bvpc\s*(?:cidr\s*)?(\d[\d.]+/\d+)", text)
-        cidrs = re.findall(r"\d[\d.]+/\d+", text)
-        if vpc_match:
-            facts.update(vpc_cidr=vpc_match[1])
-            cidrs.remove(vpc_match[1])
+        # 0.0.0.0/0 is "anyone", never an address range to build.
+        cidrs = [value for value in dict.fromkeys(re.findall(r"\d[\d.]+/\d+", text)) if value != "0.0.0.0/0"]
+        if own := _vpc_range(text, cidrs):
+            facts.update(vpc_cidr=own)
+            cidrs.remove(own)
         if cidrs:
             facts["subnet_cidrs"] = cidrs
-    instance = re.search(r"\b[a-z][a-z0-9]+[.](?:micro|small|medium|large|xlarge)\b", text)
+    instance = re.search(r"\b[a-z][a-z0-9]+[.](?:nano|micro|small|medium|\d*x?large|metal)\b", text)
     if instance:
         facts["instance_type"] = instance[0]
     ami = re.search(r"\bami-[0-9a-f]+\b", text)
     if ami:
         facts["ami"] = ami[0]
+    if facts.get("s3") and (name := re.search(
+            r"\b(?:tên là|ten la|named|called|with the name)\s+([a-z0-9][a-z0-9.-]*[-.0-9][a-z0-9.-]*[a-z0-9])", text)):
+        facts["bucket_name"] = name[1]
     if "tên bucket từ biến" in text or "bucket name from a variable" in text:
         facts["bucket_name"] = BUCKET_VARIABLE
-    if "versioning" in text or re.search(r"(?:lấy lại|khôi phục).*(?:ghi đè|xóa nhầm)", text):
+    if "versioning" in text or re.search(
+            r"(?:lấy lại|khôi phục|recover|restore).*(?:ghi đè|xóa|xoá|delet|overwrit)|"
+            r"(?:xóa|xoá|delet|overwrit).*(?:lấy lại|khôi phục|recover|restore)", text):
         facts["versioning"] = not bool(re.search(r"(?:tắt|disable|không bật)\s+versioning", text))
     region_answers = [answer["value"].lower() for answer in answers if answer["question_id"] == "region"]
     for region_text in region_answers[-1:] or [text]:

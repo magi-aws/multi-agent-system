@@ -23,6 +23,8 @@ def render(spec):
                'cidr_blocks': ['0.0.0.0/0'], 'ipv6_cidr_blocks': [], 'prefix_list_ids': [],
                'security_groups': [], 'self': False}
     egress = {**ingress, 'description': 'HTTPS downloads and SSM', 'from_port': 443, 'to_port': 443}
+    if 'http_source' in spec:
+        ingress = {**ingress, 'description': 'Restricted HTTP', 'cidr_blocks': [spec['http_source']]}
     resources = {
         'aws_vpc': {'app': {'cidr_block': '10.42.0.0/16', 'enable_dns_support': True, 'enable_dns_hostnames': True}},
         'aws_subnet': {'public': {'vpc_id': ref('aws_vpc.app.id'), 'cidr_block': '10.42.1.0/24',
@@ -43,11 +45,13 @@ def render(spec):
                                  'subnet_id': ref('aws_subnet.public.id'), 'vpc_security_group_ids': [ref('aws_security_group.app.id')],
                                  'associate_public_ip_address': True, 'iam_instance_profile': ref('aws_iam_instance_profile.server.name'),
                                  'metadata_options': {'http_tokens': 'required', 'http_put_response_hop_limit': 1},
-                                 'root_block_device': {'encrypted': True, 'volume_type': 'gp3', 'volume_size': 20},
+                                 'root_block_device': {'encrypted': True, 'volume_type': 'gp3', 'volume_size': spec.get('disk_size', 20)},
                                  'user_data': bootstrap(spec), 'user_data_replace_on_change': True,
                                  'depends_on': [ref('aws_route.internet'), ref('aws_route_table_association.public'),
                                                 ref('aws_iam_role_policy_attachment.ssm')]}}
     }
+    from ..terraform import apply_names
+    apply_names(resources, spec)
     return render_hcl({'terraform': TERRAFORM_SETTINGS, 'provider': {'aws': {'region': spec['region']}},
         'data': {'aws_ssm_parameter': {'al2023': {'name': '/aws/service/ami-amazon-linux-latest/al2023-ami-kernel-6.1-x86_64'}}},
         'resource': resources, 'output': {'public_ip': {'value': ref('aws_instance.app.public_ip')},
@@ -88,7 +92,7 @@ def verify(source, spec):
             and association == {'subnet_id': ref('aws_subnet.public.id'), 'route_table_id': ref('aws_route_table.public.id')}),
         'web.http_only': (group.get('vpc_id') == ref('aws_vpc.app.id') and len(ingress) == 1 and len(egress) == 1
             and ingress[0].get('from_port') == 80 and ingress[0].get('to_port') == 80
-            and ingress[0].get('protocol') == 'tcp' and ingress[0].get('cidr_blocks') == ['0.0.0.0/0']
+            and ingress[0].get('protocol') == 'tcp' and ingress[0].get('cidr_blocks') == [spec.get('http_source', '0.0.0.0/0')]
             and egress[0].get('protocol') == 'tcp' and egress[0].get('cidr_blocks') == ['0.0.0.0/0']
             and egress[0].get('from_port') == 443 and egress[0].get('to_port') == 443
             and all(not rule.get(key) for rule in ingress + egress
@@ -99,7 +103,7 @@ def verify(source, spec):
             and instance.get('vpc_security_group_ids') == [ref('aws_security_group.app.id')]
             and instance.get('associate_public_ip_address') is True
             and instance.get('metadata_options', {}).get('http_tokens') == 'required'
-            and instance.get('root_block_device') == {'encrypted': True, 'volume_type': 'gp3', 'volume_size': 20}
+            and instance.get('root_block_device') == {'encrypted': True, 'volume_type': 'gp3', 'volume_size': spec.get('disk_size', 20)}
             and instance.get('user_data') == bootstrap(spec)),
         'web.ssm_access': (trust == {'Version': '2012-10-17', 'Statement': [{'Effect': 'Allow', 'Principal': {'Service': 'ec2.amazonaws.com'}, 'Action': 'sts:AssumeRole'}]}
             and resources.get('aws_iam_role_policy_attachment', {}).get('ssm') == {'role': ref('aws_iam_role.server.name'), 'policy_arn': 'arn:aws:iam::aws:policy/AmazonSSMManagedInstanceCore'}
@@ -121,7 +125,7 @@ def guide(spec):
     return f'''# Website server handoff
 
 Application: {spec['application']}
-Region: {spec['region']}; instance: {spec['instance_type']}; root disk: encrypted 20 GiB gp3.
+Region: {spec['region']}; instance: {spec['instance_type']}; root disk: encrypted {spec.get('disk_size', 20)} GiB gp3.
 
 This package is generated infrastructure, not a deployed or tested website.
 {mode}
@@ -129,7 +133,7 @@ This package is generated infrastructure, not a deployed or tested website.
 Review the Terraform, IAM role and bootstrap before running init/plan/apply in your AWS account.
 You need AWS permissions for the declared EC2/VPC/IAM resources, iam:PassRole and ssm:GetParameter.
 The AMI is resolved from AWS's public Amazon Linux 2023 kernel-6.1 x86_64 parameter in the chosen region.
-Apply requires AWS credentials; MAGI-AWS has not applied it.
+No resources have been created. Applying this configuration requires AWS credentials.
 
 After your own successful apply, obtain public_ip and instance_id from Terraform outputs.
 Open http://PUBLIC_IP and inspect cloud-init logs if bootstrap fails. The public IP may change.
@@ -137,7 +141,7 @@ For administration, open EC2 > Connect > Session Manager with an authorized IAM 
 SSM connectivity and package/image downloads require working outbound Internet access.
 No inbound SSH port or SSH private key is configured.
 
-This starting configuration exposes HTTP 80. TLS, domain setup, HA, backups, database,
+This starting configuration exposes HTTP 80{" to " + spec['http_source'] if 'http_source' in spec else ''}. TLS, domain setup, HA, backups, database,
 secret injection, persistent container data and deployment pipelines require additional design.
 Do not use this HTTP-only starting configuration to transmit credentials or payment data.
 Monthly cost excludes additional items listed in monthly-cost.json, including public IPv4.

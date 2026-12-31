@@ -105,9 +105,9 @@ class PublicPricing:
         try:
             if not re.fullmatch(r"[a-z]{2}(?:-[a-z]+)+-\d", region or ""):
                 raise PricingError("This AWS region cannot be priced.")
-            if line["service"] == "AmazonS3":
+            if line["service"] in ("AmazonS3", "AWSELB", "AmazonECS", "AmazonRDS") or line["filters"].get("productFamily") == "NAT Gateway":
                 url = (
-                    f"{PRICE_LIST}/offers/v1.0/aws/AmazonS3/current/{region}/index.json"
+                    f"{PRICE_LIST}/offers/v1.0/aws/{line['service']}/current/{region}/index.json"
                 )
                 document, fetched = fetch(url)
                 matches = []
@@ -120,6 +120,13 @@ class PublicPricing:
                         attributes.get(key) == value
                         for key, value in line["filters"].items()
                     ):
+                        continue
+                    if line["service"] == "AmazonECS" and not attributes.get("usagetype", "").endswith(
+                            "Fargate-vCPU-Hours:perCPU" if line["unit"] == "hours"
+                            else "Fargate-GB-Hours"):
+                        continue
+                    if not any(d["unit"] == line["unit"] for term in document["terms"]["OnDemand"].get(sku, {}).values()
+                               for d in term["priceDimensions"].values()):
                         continue
                     if line["unit"] == "Requests":
                         tier = (
@@ -176,6 +183,8 @@ class PublicPricing:
                         and row.get("Operating System") == system
                         and row.get("Pre Installed S/W") == "NA"
                     ]
+                    # AWS lists one rate under both a readable key and a hash key.
+                    matches = list({(row["rateCode"], row["price"]): row for row in matches}.values())
                     if len(matches) != 1 or line["unit"] != "Hrs":
                         raise PricingError(
                             "No unique public AWS instance price matches this resource."
