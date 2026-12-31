@@ -50,6 +50,45 @@ def access(resources, paths):
     return dict(paths=[p["label"] for p in paths], sources=sorted(set(sources)), danger=sorted(danger))
 
 
+def permission(resources, source, target):
+    """The role behind one line and what its policies allow on the other end, read from the code. None without a role."""
+    def body(address):
+        kind, _, key = address.partition(".")
+        return resources.get(kind, {}).get(key, {})
+
+    def roles(address):
+        value = body(address)
+        if address.startswith("aws_ecs_service."):
+            task = body(reference(value["task_definition"]))
+            found = [task.get("task_role_arn"), task.get("execution_role_arn")]
+        elif address.startswith("aws_autoscaling_group."):
+            found = [body(reference(group_instance(resources, value).get("iam_instance_profile"))).get("role")]
+        else:
+            found = [value.get("role"), value.get("role_arn"), value.get("target", {}).get("role_arn")]
+        return [role for role in map(reference, found) if role]
+
+    def used(role, address):
+        actions = []
+        for grant in resources.get("aws_iam_role_policy", {}).values():
+            if reference(grant["role"]) != role:
+                continue
+            for rule in json.loads(grant["policy"])["Statement"]:
+                on, does = ([v] if isinstance(v, str) else v for v in (rule["Resource"], rule["Action"]))
+                if any("${" + address + "." in r for r in on) or address == "bedrock" and does[0].startswith("bedrock:"):
+                    actions += does
+        if address.startswith("aws_cloudwatch_log_group.") and any(
+                reference(a["role"]) == role and a["policy_arn"].endswith("/AmazonECSTaskExecutionRolePolicy")
+                for a in resources.get("aws_iam_role_policy_attachment", {}).values()):
+            actions += ["logs:CreateLogStream", "logs:PutLogEvents"]
+        return list(dict.fromkeys(actions))
+
+    for owner, other in ((source, target), (target, source)):
+        for role in roles(owner):
+            if actions := used(role, other):
+                return dict(role=role, actions=actions)
+    return None
+
+
 def _layout(doc, candidate_hash, blueprint, defaults):
     resources = doc["resource"]
     region = doc.get("provider", {}).get("aws", {}).get("region", "")
@@ -298,7 +337,8 @@ def _layout(doc, candidate_hash, blueprint, defaults):
             icon(a, parent, cx, cy)
         for i, (src, dst, address, field) in enumerate(links):
             graph["edges"].append({"kind": "traffic", "from": src, "to": dst,
-                                   "evidence": dict(terraform_address=address, field=field)})
+                                   "evidence": dict(terraform_address=address, field=field),
+                                   "cell": f"pipeline:{i}", "access": permission(resources, src, dst)})
             edge(f"pipeline:{i}", src, dst)
             cell = cells[-1]
             x, y = positions[src]
@@ -556,7 +596,7 @@ def _layout(doc, candidate_hash, blueprint, defaults):
         icon(a, "region", left+cw//2+(2*(i%3)-columns+1)*(SLOT//2), 54+icons_at+44+(i//3)*148)
     if blueprint:
         for i, a in enumerate(global_items):
-            icon(a, "cloud" if kinds[a] == "iam_role" else "details", left+95+(i%across)*150, 54+rh+30+(i//across)*76)
+            icon(a, "details", left+95+(i%across)*150, 54+rh+30+(i//across)*76)
         for i, a in enumerate(hidden):
             icon(a, "details", left+EDGE+lead+84, (54+tops[vpcs[0]]+34+CENTER if vpcs else 100)+70+i*62)
         for a, vm in scaling.items():
@@ -599,10 +639,11 @@ def _layout(doc, candidate_hash, blueprint, defaults):
 
     for i, (source, target, address, field) in enumerate(traffic):
         graph["edges"].append({"kind": "traffic", "from": source, "to": target,
-                               "evidence": dict(terraform_address=address, field=field)})
+                               "evidence": dict(terraform_address=address, field=field), "cell": f"app:{i}",
+                               "access": permission(resources, copies.get(source, source), copies.get(target, target))})
         # Written once, on the way in. Lines to a database carry no word: it would sit on a frame or a bend.
         protocol = "" if source in copies or target.startswith("aws_db_instance.") else bodies[address].get("protocol", "").upper()
-        edge(f"app:{i}", source, target, protocol)
+        edge(f"app:{i}", source, target, protocol, detail=kinds.get(target) == "iam_role")
         cell = cells[-1]
         geometry = cell.find("mxGeometry")
         geometry.clear()
@@ -614,7 +655,7 @@ def _layout(doc, candidate_hash, blueprint, defaults):
         sx, ex = x+w//2, tx+tw//2
         if kinds.get(target) == "iam_role":
             cell.set("style", ARROW.replace("endArrow=open", "endArrow=none").replace("dashed=0", "dashed=1")
-                     + FONT + "exitX=0;exitY=0.5;entryX=0.5;entryY=0;")
+                     + FONT + "magiDetail=1;exitX=0;exitY=0.5;entryX=0.5;entryY=0;")
             ET.SubElement(points, "mxPoint", x=str(ex), y=str(y+h//2))
             continue
         if copies.get(target) == source:
@@ -711,7 +752,7 @@ def _layout(doc, candidate_hash, blueprint, defaults):
             drawn[j] += 1
             edge(key, source, target, label)
             graph["edges"].append({"kind": "traffic", "from": source, "to": target,
-                "direction": "request", "label": label,
+                "direction": "request", "label": label, "cell": key, "access": None,
                 "evidence": [item for path in carried for item in path["evidence"]]})
             x, y, w, h = boxes[source]
             mid = (x+w+boxes[target][0])//2

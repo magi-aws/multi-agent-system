@@ -39,5 +39,8 @@ class LLMOpsTests(unittest.TestCase):
         self.assertEqual(steps[-1]['Arguments']['ModelApprovalStatus'], 'PendingManualApproval')
         event = json.loads(resources['aws_cloudwatch_event_rule']['approved']['event_pattern'])
         self.assertEqual(event['detail']['ModelApprovalStatus'], ['Approved'])
+        lines = [(e['access'] or {}).get('role', '').removeprefix('aws_iam_role.')
+                 for e in json.loads(files['graph.json'])['edges'] if 'cell' in e]
+        self.assertEqual(lines, ['timer', 'pipeline', 'pipeline', 'pipeline', '', '', 'function', 'function'])
         for name in ['train.py', 'processing.py', 'evaluation.py']:
             self.assertIn('PLACEHOLDER', files[name])

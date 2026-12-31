@@ -68,6 +68,15 @@ class ApplicationTests(unittest.TestCase):
                       for c in cells.values() if c.get("edge") and c["target"].startswith("aws_db_instance.db:")])
         self.assertEqual({"Role: pull image + logs", "Role: read Amazon SQS"},
                          {c["value"] for k, c in cells.items() if k.startswith("aws_iam_role.")})
+        # Role icons wait in the hidden layer. Each line carries its own role instead.
+        self.assertEqual({"details"}, {c["parent"] for k, c in cells.items() if k.startswith("aws_iam_role.")})
+        lines = {(e["from"], e["to"]): e["access"] for e in json.loads(result["files"]["graph.json"])["edges"] if "cell" in e}
+        queue = lines["aws_ecs_service.web", "aws_sqs_queue.q"]
+        self.assertTrue(queue["role"].startswith("aws_iam_role.worker_"))
+        self.assertIn("sqs:ReceiveMessage", queue["actions"])
+        logs = next(v for (_, to), v in lines.items() if to.startswith("aws_cloudwatch_log_group."))
+        self.assertTrue(logs["role"].startswith("aws_iam_role.execution_"))
+        self.assertIsNone(lines["aws_ecs_service.web", "aws_db_instance.db"])  # Signs in with a password.
         price = json.loads(result["files"]["monthly-cost.json"])["lines"]
         self.assertEqual(["Multi-AZ"], [line["filters"]["deploymentOption"] for line in price if "RDS" in line["label"]])
 
