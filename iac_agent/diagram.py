@@ -53,7 +53,7 @@ def access(resources, paths):
 def permission(resources, source, target):
     """The role behind one line and what its policies allow on the other end, read from the code. None without a role."""
     def body(address):
-        kind, _, key = address.partition(".")
+        kind, _, key = (address or "").partition(".")
         return resources.get(kind, {}).get(key, {})
 
     def roles(address):

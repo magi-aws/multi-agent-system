@@ -8,6 +8,7 @@ from iac_agent.blueprint_contract import SERVICES
 from iac_agent.blueprint_render import Plan
 from iac_agent.blueprint_review import compare
 from iac_agent.costs.public import PublicPricing
+from iac_agent.diagram import permission
 from iac_agent.diagram_rules import layout, read
 from iac_agent.providers import AgentError
 from iac_agent.terraform import ref
@@ -19,6 +20,11 @@ def answers(result):
 
 
 class ApplicationTests(unittest.TestCase):
+    def test_servers_without_a_role_have_no_access_card(self):
+        servers = {"aws_launch_template": {"web": {}}, "aws_autoscaling_group": {"web": {
+            "launch_template": {"id": "${aws_launch_template.web.id}"}}}, "aws_db_instance": {"db": {}}}
+        self.assertIsNone(permission(servers, "aws_autoscaling_group.web", "aws_db_instance.db"))
+
     def test_each_type_alone(self):
         self.assertEqual(11, len(SERVICES))
         for t, (kind, _) in SERVICES.items():
