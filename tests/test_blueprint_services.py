@@ -21,8 +21,11 @@ def answers(result):
 
 class ApplicationTests(unittest.TestCase):
     def test_servers_without_a_role_have_no_access_card(self):
-        servers = {"aws_launch_template": {"web": {}}, "aws_autoscaling_group": {"web": {
-            "launch_template": {"id": "${aws_launch_template.web.id}"}}}, "aws_db_instance": {"db": {}}}
+        template = {"instance_type": "t3.small", "image_id": "ami", "block_device_mappings": {"ebs": {}},
+                    "network_interfaces": {"security_groups": [], "associate_public_ip_address": False}}
+        servers = {"aws_launch_template": {"web": template}, "aws_db_instance": {"db": {}},
+                   "aws_autoscaling_group": {"web": {"vpc_zone_identifier": ["a"],
+                       "launch_template": {"id": "${aws_launch_template.web.id}"}}}}
         self.assertIsNone(permission(servers, "aws_autoscaling_group.web", "aws_db_instance.db"))
 
     def test_each_type_alone(self):
