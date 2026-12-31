@@ -8,6 +8,7 @@ import xml.etree.ElementTree as ET
 
 from .catalog import REGIONS
 from .diagram_rules import FRAMES, ICONS, facts
+from .terraform import PUBLIC_ACCESS_FLAGS
 from .traffic import group_instance, public_ingress
 
 ARCHITECTURE_STANDARD = "magi-aws.drawio.v2"
@@ -242,6 +243,27 @@ def _layout(doc, candidate_hash, blueprint, defaults):
         elif parent in bodies:
             graph["edges"].append({"kind": "contains", "from": parent, "to": a})
         graph["nodes"].append(node)
+
+    # A private bucket on its own: public access is off, so only people this AWS account lets in can reach it.
+    guard = next((a for a in resources.get("aws_s3_bucket_public_access_block", {}).items()
+                  if all(a[1].get(flag) is True for flag in PUBLIC_ACCESS_FLAGS)), None)
+    if [kinds[a] for a in bodies if kinds[a] in ICONS] == ["s3_bucket"] and guard:
+        bucket = items("s3_bucket")[0]
+        frame("cloud", "1", "AWS Cloud", 180, 20, 300, 236)
+        frame("region", "cloud", "Region", 192, 54, 276, 186, ": " + REGIONS.get(region, region))
+        kinds["visitor"] = "visitor"
+        icon("visitor", "1", 75, 136)
+        cells[-1].set("value", "People with IAM access")
+        icon(bucket, "region", 330, 136)
+        graph["nodes"].append(dict(id="visitor", type="visitor", parent="1"))
+        edge("to:" + bucket, "visitor", bucket)
+        arrow = cells[-1]  # Lines sit under the icons.
+        cells.remove(arrow)
+        cells.insert(next(i for i, c in enumerate(cells) if c.get("id") == "visitor"), arrow)
+        graph["edges"].append({"kind": "traffic", "from": "visitor", "to": bucket, "evidence": dict(
+            terraform_address="aws_s3_bucket_public_access_block." + guard[0], field="restrict_public_buckets")})
+        ET.indent(root)
+        return graph, ET.tostring(root, encoding="unicode", xml_declaration=True) + "\n"
 
     if items("scheduler_schedule") and items("lambda_function"):
         # A service target, not a provisioned endpoint. The import is asynchronous.

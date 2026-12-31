@@ -6,7 +6,7 @@ import xml.etree.ElementTree as ET
 from iac_agent.diagram import diagram
 from iac_agent.diagram_rules import facts, layout
 from iac_agent.hcl import load_hcl
-from iac_agent.terraform import ref
+from iac_agent.terraform import PUBLIC_ACCESS_FLAGS, ref
 from iac_agent.websites.terraform import render
 
 WEB = dict(application='Nginx website', region='ap-southeast-1', instance_type='t3.small',
@@ -87,6 +87,17 @@ class DiagramRules(unittest.TestCase):
         self.assertEqual({'aws_instance.app', 'aws_instance.two', 'aws_instance.three'},
                          {e['to'] for e in graph['edges'] if e['kind'] == 'traffic'} - {GATEWAY})
         self.assertEqual([], layout(xml))
+
+    def test_private_bucket_shows_who_can_reach_it(self):
+        flags = dict.fromkeys(PUBLIC_ACCESS_FLAGS, True)
+        doc = dict(provider=dict(aws=dict(region='ap-southeast-1')), resource=dict(
+            aws_s3_bucket=dict(app={}), aws_s3_bucket_public_access_block=dict(app=dict(flags, bucket=ref('aws_s3_bucket.app.id')))))
+        graph, xml = diagram(doc, 'candidate')
+        self.assertEqual([], layout(xml) + facts(doc, graph, xml))
+        self.assertIn('People with IAM access', xml)
+        self.assertEqual([('visitor', 'aws_s3_bucket.app')], [(e['from'], e['to']) for e in graph['edges']])
+        doc['resource']['aws_s3_bucket_public_access_block']['app']['block_public_policy'] = False
+        self.assertNotIn('IAM access', diagram(doc, 'candidate')[1])
 
 
 if __name__ == '__main__':

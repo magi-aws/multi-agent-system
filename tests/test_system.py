@@ -232,13 +232,14 @@ class WorkflowTests(unittest.TestCase):
         self.assertEqual("UNSUPPORTED_REQUIREMENT", err.exception.code)
         self.assertEqual("SUCCEEDED", local_run("Tạo S3 Public Access Block cho bucket ở Tokyo.")["status"])
 
-    def test_s3_only_diagram_has_no_network_arrows(self):
+    def test_private_s3_diagram_shows_only_people_with_access(self):
         result = local_run("Tạo S3 private ở Singapore.")
         graph = json.loads(result["files"]["graph.json"])
-        self.assertEqual([{"id": "aws_s3_bucket.app", "type": "s3", "parent": "region"}], graph["nodes"])
-        self.assertEqual([], graph["edges"])
+        self.assertEqual([{"id": "aws_s3_bucket.app", "type": "s3", "parent": "region"},
+                          {"id": "visitor", "type": "visitor", "parent": "1"}], graph["nodes"])
+        self.assertEqual([("visitor", "aws_s3_bucket.app")], [(e["from"], e["to"]) for e in graph["edges"]])
         xml = ET.fromstring(result["files"]["architecture.drawio"])
-        self.assertIsNone(xml.find(".//mxCell[@edge='1']"))
+        self.assertEqual("People with IAM access", xml.find(".//mxCell[@id='visitor']").get("value"))
 
 
 class ProviderTests(unittest.TestCase):
